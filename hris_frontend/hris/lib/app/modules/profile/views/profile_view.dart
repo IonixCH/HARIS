@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/profile_controller.dart';
-import 'package:get/get.dart';
-import '../../../services/auth_service.dart';
-import '../../../utils/time_utils.dart';
+import '../../../services/auth_service.dart';  
+import '../../../utils/time_utils.dart';     
 
-class ProfileView extends StatelessWidget {
+class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
 
   static const purple = Color(0xFF7C4DFF);
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(ProfileController());
-
     return Scaffold(
       backgroundColor: const Color(0xFF4A90E2),
       body: Stack(
@@ -46,7 +43,8 @@ class ProfileView extends StatelessWidget {
                             backgroundColor: Colors.white,
                             radius: 18,
                             child: IconButton(
-                              icon: const Icon(Icons.arrow_back, color: purple, size: 20),
+                              icon: const Icon(Icons.arrow_back,
+                                  color: purple, size: 20),
                               onPressed: () => Get.back(),
                             ),
                           ),
@@ -61,19 +59,19 @@ class ProfileView extends StatelessWidget {
                               ),
                             ),
                           ),
-                          SizedBox(width: 50), 
+                          const SizedBox(width: 50),
                         ],
                       ),
                     ),
-                    // Avatar
                     Positioned(
-                      top: 100, 
+                      top: 100,
                       left: 0,
                       right: 0,
                       child: CircleAvatar(
                         radius: 60,
                         backgroundColor: Colors.grey[300],
-                        child: const Icon(Icons.person, size: 80, color: Colors.white),
+                        child: const Icon(Icons.person,
+                            size: 80, color: Colors.white),
                       ),
                     ),
                   ],
@@ -81,24 +79,24 @@ class ProfileView extends StatelessWidget {
               ),
               const SizedBox(height: 15),
               Obx(() => Text(
-                controller.userName.value,
-                style: const TextStyle(
-                  color: Colors.black87,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              )),
+                    controller.userName.value,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  )),
               Obx(() => Text(
-                controller.userPosition.value,
-                style: const TextStyle(
-                  color: Colors.black87,
-                  fontSize: 14,
-                ),
-              )),
+                    controller.userPosition.value,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 14,
+                    ),
+                  )),
             ],
           ),
           Positioned.fill(
-            top: 270, 
+            top: 270,
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -124,25 +122,31 @@ class ProfileView extends StatelessWidget {
                       child: Column(
                         children: [
                           Obx(() => ListTile(
-                            leading: const Icon(Icons.email, color: purple),
-                            title: Text(
-                              controller.userEmail.value,
-                              style: const TextStyle(fontSize: 16, color: Colors.black87),
-                            ),
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-                            visualDensity: VisualDensity.compact,
-                          )),
+                                leading:
+                                    const Icon(Icons.email, color: purple),
+                                title: Text(
+                                  controller.userEmail.value,
+                                  style: const TextStyle(
+                                      fontSize: 16, color: Colors.black87),
+                                ),
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 0),
+                                visualDensity: VisualDensity.compact,
+                              )),
                           Obx(() => ListTile(
-                            leading: const Icon(Icons.phone, color: purple),
-                            title: Text(
-                              controller.userPhone.value,
-                              style: const TextStyle(fontSize: 16, color: Colors.black87),
-                            ),
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-                            visualDensity: VisualDensity.compact,
-                          )),
+                                leading:
+                                    const Icon(Icons.phone, color: purple),
+                                title: Text(
+                                  controller.userPhone.value,
+                                  style: const TextStyle(
+                                      fontSize: 16, color: Colors.black87),
+                                ),
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 0),
+                                visualDensity: VisualDensity.compact,
+                              )),
                         ],
                       ),
                     ),
@@ -178,9 +182,13 @@ class ProfileView extends StatelessWidget {
                             label: 'Change Password',
                             onTap: () {},
                           ),
-                          const Divider(height: 0, thickness: 1, color: Color(0xFFE0E0E0)),
+                          const Divider(
+                              height: 0,
+                              thickness: 1,
+                              color: Color(0xFFE0E0E0)),
                           ListTile(
-                            leading: const Icon(Icons.logout, color: Colors.red),
+                            leading:
+                                const Icon(Icons.logout, color: Colors.red),
                             title: const Text(
                               'Logout',
                               style: TextStyle(
@@ -193,10 +201,12 @@ class ProfileView extends StatelessWidget {
                               final confirm = await Get.dialog<bool>(
                                 AlertDialog(
                                   title: const Text('Logout'),
-                                  content: const Text('Are you sure you want to logout?'),
+                                  content: const Text(
+                                      'Are you sure you want to logout?'),
                                   actions: [
                                     TextButton(
-                                      onPressed: () => Get.back(result: false),
+                                      onPressed: () =>
+                                          Get.back(result: false),
                                       child: const Text('Cancel'),
                                     ),
                                     ElevatedButton(
@@ -215,7 +225,8 @@ class ProfileView extends StatelessWidget {
                               }
                             },
                             dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
                             visualDensity: VisualDensity.compact,
                           ),
                         ],
@@ -243,10 +254,12 @@ class ProfileView extends StatelessWidget {
         label,
         style: const TextStyle(fontSize: 16, color: Colors.black87),
       ),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+      trailing:
+          const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
       onTap: onTap,
       dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       visualDensity: VisualDensity.compact,
     );
   }
