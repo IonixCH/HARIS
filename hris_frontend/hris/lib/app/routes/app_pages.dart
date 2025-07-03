@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import '../modules/attendance/views/attendance_view.dart';
 import '../modules/auth/bindings/auth_binding.dart';
 import '../modules/auth/views/auth_view.dart';
+import '../modules/changePass/bindings/change_pass_binding.dart';
+import '../modules/changePass/views/change_pass_view.dart';
 import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/personalData/bindings/personal_data_binding.dart';
@@ -55,6 +57,11 @@ class AppPages {
       name: _Paths.RESIGN,
       page: () => const ResignView(),
       binding: ResignBinding(),
+    ),
+    GetPage(
+      name: _Paths.CHANGE_PASS,
+      page: () => const ChangePassView(),
+      binding: ChangePassBinding(),
     ),
   ];
 }

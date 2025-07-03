@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 class AppTheme {
   // Primary Colors - Modern gradient palette
-  static const Color primaryColor = Color(0xFF6366F1); // Indigo-500
+  static const Color primaryColor = Color(0xFF1976D2); // Contoh warna utama
   static const Color primaryDark = Color(0xFF4F46E5); // Indigo-600
   static const Color primaryLight = Color(0xFF8B5CF6); // Violet-500
   
@@ -13,7 +13,7 @@ class AppTheme {
   static const Color secondaryLight = Color(0xFFF472B6); // Pink-400
   
   // Accent Colors
-  static const Color accentColor = Color(0xFF10B981); // Emerald-500
+  static const Color accentColor = Color(0xFF7C4DFF); // Contoh warna aksen (ungu)
   static const Color accentLight = Color(0xFF34D399); // Emerald-400
   
   // Gradient Collections
@@ -96,7 +96,7 @@ class AppTheme {
         brightness: Brightness.light,
         tertiary: accentColor,
         onTertiary: textWhite,
-        surfaceVariant: surfaceSecondary,
+        surfaceContainerHighest: surfaceSecondary,
         onSurfaceVariant: textSecondary,
         outline: borderMedium,
         outlineVariant: borderLight,

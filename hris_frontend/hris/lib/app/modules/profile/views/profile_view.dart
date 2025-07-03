@@ -11,7 +11,7 @@ class ProfileView extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF4A90E2),
+      backgroundColor: const Color(0xFF4285F4),
       body: Stack(
         children: [
           Positioned.fill(

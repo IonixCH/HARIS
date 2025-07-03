@@ -10,7 +10,7 @@ class AuthService extends GetxController {
   
   // Observable variables
   final Rx<User?> _currentUser = Rx<User?>(null);
-  final RxBool _isLoading = false.obs;
+  final RxBool _isLoading = false.obs;  
   final RxBool _isInitialized = false.obs; 
   final RxString _sessionToken = ''.obs;
   
@@ -25,11 +25,6 @@ class AuthService extends GetxController {
   static const String _userKey = AppConstants.userDataKey;
   static const String _sessionKey = AppConstants.sessionTokenKey;
   
-  @override
-  void onInit() {
-    super.onInit();
-    // Don't call _loadUserFromStorage here since it's async
-  }
   
   /// Load initial data - called from main.dart
   Future<void> loadInitialData() async {
@@ -40,7 +35,7 @@ class AuthService extends GetxController {
       _isInitialized.value = true;
       
       print('✅ AuthService: Initial data loaded successfully');
-      print('📊 AuthService: isLoggedIn = ${isLoggedIn}, user = ${currentUser?.name}');
+      print('📊 AuthService: isLoggedIn = $isLoggedIn, user = ${currentUser?.name}');
       
       // If user is logged in, optionally navigate to home
       // But we let AuthController handle this to avoid double navigation

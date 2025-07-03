@@ -42,7 +42,6 @@ class ApiService extends GetxService {
       final data = json.decode(response.body);
       
       if (response.statusCode == 200 && data['success'] == true) {
-        // Handle case where data['data'] might be null (e.g., logout response)
         final rawData = data['data'];
         
         if (rawData != null) {
@@ -53,7 +52,6 @@ class ApiService extends GetxService {
             data: parsedData,
           );
         } else {
-          // For responses without data (like logout), return success without parsed data
           return ApiResponse<T>(
             success: true,
             message: data['message'] ?? 'Request successful',
@@ -93,7 +91,6 @@ class ApiService extends GetxService {
     }
   }
 
-  // Health Check
   Future<ApiResponse<String>> healthCheck() async {
     try {
       final response = await _client.get(
@@ -122,7 +119,6 @@ class ApiService extends GetxService {
       );
     }
   }
-  // Login
   Future<ApiResponse<User>> login(LoginRequest request) async {
     return _handleRequest<User>(
       () => _client.post(
@@ -134,7 +130,6 @@ class ApiService extends GetxService {
     );
   }
 
-  // Register
   Future<ApiResponse<User>> register(RegisterRequest request) async {
     return _handleRequest<User>(
       () => _client.post(
@@ -146,7 +141,6 @@ class ApiService extends GetxService {
     );
   }
 
-  // Logout (with session)
   Future<ApiResponse<String>> logout(String sessionId) async {
     try {
       final response = await _client.post(
@@ -205,7 +199,6 @@ class ApiService extends GetxService {
     }
   }
 
-  // Get Profile (with session)
   Future<ApiResponse<User>> getProfile(String sessionId) async {
     return _handleRequest<User>(
       () => _client.get(
@@ -219,7 +212,6 @@ class ApiService extends GetxService {
     );
   }
 
-  // Attendance Dashboard
   Future<ApiResponse<AttendanceDashboard>> getAttendanceDashboard(String sessionToken) async {
     return _handleRequest<AttendanceDashboard>(
       () => _client.get(
@@ -233,7 +225,6 @@ class ApiService extends GetxService {
     );
   }
 
-  // Toggle Check-in/Check-out
   Future<ApiResponse<CheckInOutResponse>> toggleCheckInOut(String sessionToken) async {
     try {
       final response = await _client.post(
@@ -243,7 +234,7 @@ class ApiService extends GetxService {
           'Authorization': 'Bearer $sessionToken',
         },
         body: json.encode({}),
-      ).timeout(Duration(seconds: 15)); // Shorter timeout for attendance actions
+      ).timeout(Duration(seconds: 15)); 
       
       if (response.body.isEmpty) {
         return ApiResponse<CheckInOutResponse>(
