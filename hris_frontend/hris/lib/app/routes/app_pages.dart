@@ -9,10 +9,6 @@ import '../modules/changePass/bindings/change_pass_binding.dart';
 import '../modules/changePass/views/change_pass_view.dart';
 import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
-import '../modules/leave/bindings/leave_binding.dart';
-import '../modules/leave/views/leave_view.dart';
-import '../modules/overtime/bindings/overtime_binding.dart';
-import '../modules/overtime/views/overtime_view.dart';
 import '../modules/profile/views/profile_view.dart';
 import '../modules/reports/views/reports_view.dart';
 import '../modules/rfid/bindings/rfid_binding.dart';
@@ -50,16 +46,6 @@ class AppPages {
     GetPage(
       name: _Paths.REPORTS,
       page: () => const ReportsView(),
-    ),
-    GetPage(
-      name: _Paths.OVERTIME,
-      page: () => const OvertimeView(),
-      binding: OvertimeBinding(),
-    ),
-    GetPage(
-      name: _Paths.LEAVE,
-      page: () => const LeaveView(),
-      binding: LeaveBinding(),
     ),
     GetPage(
       name: _Paths.RFID,
