@@ -7,8 +7,12 @@ abstract class Routes {
   static const PROFILE = _Paths.PROFILE;
   static const ATTENDANCE = _Paths.ATTENDANCE;
   static const REPORTS = _Paths.REPORTS;
+  static const LEAVE = _Paths.LEAVE;
+  static const OVERTIME = _Paths.OVERTIME;
   static const RFID = _Paths.RFID;
   static const QR = _Paths.QR;
+  static const GPS = _Paths.GPS;
+  static const CAMERA = _Paths.CAMERA;
 }
 
 abstract class _Paths {
@@ -18,6 +22,10 @@ abstract class _Paths {
   static const PROFILE = '/profile';
   static const ATTENDANCE = '/attendance';
   static const REPORTS = '/reports';
+  static const LEAVE = '/leave';
+  static const OVERTIME = '/overtime';
   static const RFID = '/rfid';
   static const QR = '/qr';
+  static const GPS = '/gps';
+  static const CAMERA = '/camera';
 }

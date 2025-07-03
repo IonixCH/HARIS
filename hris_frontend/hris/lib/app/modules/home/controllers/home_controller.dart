@@ -365,13 +365,19 @@ class HomeController extends GetxController {
               icon: Icons.sick,
               title: 'Leave Request',
               subtitle: 'Request time off',
-              onTap: () => Get.back(),
+              onTap: () {
+                Get.back();
+                Get.toNamed('/leave');
+              },
             ),
             _buildRequestOption(
               icon: Icons.access_time,
               title: 'Overtime Request',
               subtitle: 'Request overtime work',
-              onTap: () => Get.back(),
+              onTap: () {
+                Get.back();
+                Get.toNamed('/overtime');
+              },
             ),
             _buildRequestOption(
               icon: Icons.error_outline,

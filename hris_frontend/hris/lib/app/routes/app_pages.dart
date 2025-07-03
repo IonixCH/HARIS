@@ -5,11 +5,18 @@ import '../modules/QR/views/qr_view.dart';
 import '../modules/attendance/views/attendance_view.dart';
 import '../modules/auth/bindings/auth_binding.dart';
 import '../modules/auth/views/auth_view.dart';
-import '../modules/changePass/bindings/change_pass_binding.dart';
-import '../modules/changePass/views/change_pass_view.dart';
+import '../modules/camera/bindings/camera_binding.dart';
+import '../modules/camera/views/camera_view.dart';
+import '../modules/gps/bindings/gps_binding.dart';
+import '../modules/gps/views/gps_view.dart';
 import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
+import '../modules/leave/bindings/leave_binding.dart';
+import '../modules/leave/views/leave_view.dart';
+import '../modules/overtime/bindings/overtime_binding.dart';
+import '../modules/overtime/views/overtime_view.dart';
 import '../modules/profile/views/profile_view.dart';
+import '../modules/profile/controllers/profile_controller.dart';
 import '../modules/reports/views/reports_view.dart';
 import '../modules/rfid/bindings/rfid_binding.dart';
 import '../modules/rfid/views/rfid_view.dart';
@@ -48,6 +55,16 @@ class AppPages {
       page: () => const ReportsView(),
     ),
     GetPage(
+      name: _Paths.LEAVE,
+      page: () => const LeaveView(),
+      binding: LeaveBinding(),
+    ),
+    GetPage(
+      name: _Paths.OVERTIME,
+      page: () => const OvertimeView(),
+      binding: OvertimeBinding(),
+    ),
+    GetPage(
       name: _Paths.RFID,
       page: () => const RfidView(),
       binding: RfidBinding(),
@@ -56,6 +73,16 @@ class AppPages {
       name: _Paths.QR,
       page: () => const QrView(),
       binding: QrBinding(),
+    ),
+    GetPage(
+      name: _Paths.GPS,
+      page: () => const GpsView(),
+      binding: GpsBinding(),
+    ),
+    GetPage(
+      name: _Paths.CAMERA,
+      page: () => const CameraView(),
+      binding: CameraBinding(),
     ),
   ];
 }
