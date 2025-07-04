@@ -194,7 +194,9 @@ class ProfileView extends GetView<ProfileController> {
                           _accountMenu(
                             icon: Icons.lock,
                             label: 'Change Password',
-                            onTap: () {},
+                            onTap: () {
+                              Get.toNamed('/change-pass');
+                            },
                           ),
                           const Divider(
                               height: 0,

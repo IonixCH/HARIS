@@ -60,7 +60,7 @@ class AppPages {
     ),
     GetPage(
       name: _Paths.CHANGE_PASS,
-      page: () => const ChangePassView(),
+      page: () => const ChangePasswordView(),
       binding: ChangePassBinding(),
     ),
   ];

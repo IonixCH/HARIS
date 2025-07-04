@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 
 class ChangePassController extends GetxController {
-  //TODO: Implement ChangePassController
 
   final count = 0.obs;
   @override

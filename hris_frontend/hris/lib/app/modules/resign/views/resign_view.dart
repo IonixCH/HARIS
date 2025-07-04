@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hris/app/modules/resign/controllers/resign_controller.dart';
 
-class ResignView extends GetWidget<ResignController> {
+class ResignView extends GetView<ResignController> {
   const ResignView({super.key});
 
   static const primary = Color(0xFF2567E8);
@@ -151,7 +151,7 @@ class ResignView extends GetWidget<ResignController> {
   InputDecoration _dec({required String hint, required IconData icon}) =>
       InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, color: primary),
+        prefixIcon: Icon(icon, color: const Color(0xFF7C4DFF)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
