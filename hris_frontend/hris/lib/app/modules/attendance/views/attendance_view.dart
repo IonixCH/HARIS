@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'package:get/get.dart';
-
 class AttendanceView extends StatelessWidget {
-  const AttendanceView({super.key});
+  const AttendanceView({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -16,18 +14,8 @@ class AttendanceView extends StatelessWidget {
     const cardHistoryBg = Color(0xFFF5F8FE);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF4A90E2),
-      appBar: AppBar(
-        title: const Text('Attendance'),
-        backgroundColor: const Color(0xFF4A90E2),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: Column(
+      backgroundColor: bgGrey,
+      body: Stack(
         children: [
           // Header biru polos tanpa bengkok
           Container(
@@ -331,9 +319,10 @@ class AttendanceHistoryCard extends StatelessWidget {
         borderRadius: BorderRadius.all(Radius.circular(cardRadius)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Info kiri
           Expanded(
-            flex: 2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

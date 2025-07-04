@@ -51,7 +51,7 @@ class ShiftSection extends GetView<HomeController> {
 
   Widget _buildCheckButton() {
     return Obx(() => ElevatedButton(
-      onPressed: controller.isLoading.value ? null : controller.toggleCheckInOut,
+      onPressed: controller.isLoading.value ? null : () => Get.toNamed('/gps'),
       style: ElevatedButton.styleFrom(
         backgroundColor: controller.isCheckedIn.value ? Colors.orange : const Color(0xFF4A90E2),
         foregroundColor: Colors.white,

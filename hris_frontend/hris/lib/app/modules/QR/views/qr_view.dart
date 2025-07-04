@@ -59,7 +59,7 @@ class QrView extends GetView<QrController> {
             left: 0,
             right: 0,
             child: Container(
-              height: 140,
+              height: 70,
               decoration: const BoxDecoration(
                 color: Color(0xFF4285F4),
               ),

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../modules/QR/bindings/qr_binding.dart';
 import '../modules/QR/views/qr_view.dart';
+import '../modules/attendance/bindings/attendance_binding.dart';
 import '../modules/attendance/views/attendance_view.dart';
 import '../modules/auth/bindings/auth_binding.dart';
 import '../modules/auth/views/auth_view.dart';
@@ -51,6 +52,7 @@ class AppPages {
     GetPage(
       name: _Paths.ATTENDANCE,
       page: () => const AttendanceView(),
+      binding: AttendanceBinding(),
     ),
     GetPage(
       name: _Paths.REPORTS,

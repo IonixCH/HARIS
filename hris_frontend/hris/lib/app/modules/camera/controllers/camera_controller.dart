@@ -117,8 +117,49 @@ class CameraController extends GetxController {
 
   @override
   void onClose() {
-    cameraController?.dispose();
+    developer.log('Disposing camera controller...', name: 'CameraController');
+    
+    // Stop camera preview and dispose
+    if (cameraController != null) {
+      cameraController!.dispose();
+      cameraController = null;
+    }
+    
+    // Reset state
+    isCameraInitialized.value = false;
+    isFlashOn.value = false;
+    
     super.onClose();
+  }
+
+  // Enhanced method to manually stop camera
+  Future<void> stopCamera() async {
+    try {
+      developer.log('Stopping camera...', name: 'CameraController');
+      
+      if (cameraController != null) {
+        // Turn off flash first if it's on
+        if (isFlashOn.value) {
+          await cameraController!.setFlashMode(cam.FlashMode.off);
+        }
+        
+        // Dispose the camera controller
+        await cameraController!.dispose();
+        cameraController = null;
+        
+        // Reset all states
+        isCameraInitialized.value = false;
+        isFlashOn.value = false;
+        
+        developer.log('Camera stopped successfully', name: 'CameraController');
+      }
+    } catch (e) {
+      developer.log('Error stopping camera: $e', name: 'CameraController');
+      // Force reset even if there's an error
+      cameraController = null;
+      isCameraInitialized.value = false;
+      isFlashOn.value = false;
+    }
   }
 }
 
