@@ -7,6 +7,9 @@ import werkzeug.wrappers
 
 _logger = logging.getLogger(__name__)
 
+# Session storage untuk mapping token ke user ID
+SESSION_STORAGE = {}
+
 class AuthController(http.Controller):
     
     def _cors_headers(self):
@@ -66,6 +69,11 @@ class AuthController(http.Controller):
                 uid = request.session.authenticate(request.session.db, username, password)
                 
                 if uid:
+                    # Buat session token dengan user ID untuk identifikasi yang benar
+                    import uuid
+                    session_token = f"{uid}_{str(uuid.uuid4()).replace('-', '')}"
+                    SESSION_STORAGE[session_token] = uid
+                    
                     # Get user info
                     user = request.env['res.users'].sudo().browse(uid)
                     employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
@@ -76,7 +84,7 @@ class AuthController(http.Controller):
                         'username': user.login,
                         'name': user.name,
                         'email': user.email,
-                        'session_token': request.session.sid,
+                        'session_token': session_token,
                         'login_time': datetime.now().isoformat(),
                         'employee_id': employee.id if employee else None,
                         'employee_name': employee.name if employee else None,
@@ -140,45 +148,46 @@ class AuthController(http.Controller):
             session_token = auth_header.replace('Bearer ', '')
             _logger.info(f"Profile request with token: {session_token}")
             
-            # For development: return a mock profile based on the last logged in user
-            # In production, you would validate the session token properly
-            try:
-                # Find the most recent active user (simplified for development)
-                recent_user = request.env['res.users'].sudo().search([
-                    ('active', '=', True),
-                    ('login', '!=', False)
-                ], order='login_date desc', limit=1)
-                
-                if recent_user:
-                    employee = request.env['hr.employee'].sudo().search([('user_id', '=', recent_user.id)], limit=1)
-                    
-                    profile_data = {
-                        'user_id': recent_user.id,
-                        'username': recent_user.login,
-                        'name': recent_user.name,
-                        'email': recent_user.email,
-                        'employee_id': employee.id if employee else None,
-                        'employee_name': employee.name if employee else None,
-                        'department': employee.department_id.name if employee and employee.department_id else None,
-                        'job_title': employee.job_id.name if employee and employee.job_id else None,
-                        'work_phone': employee.work_phone if employee else None,
-                        'mobile_phone': employee.mobile_phone if employee else None,
-                        'work_email': employee.work_email if employee else None,
-                        'manager': employee.parent_id.name if employee and employee.parent_id else None,
-                        'last_login': recent_user.login_date.isoformat() if recent_user.login_date else None,
-                    }
-                    
-                    return self._json_response(
-                        data=profile_data,
-                        message="Profile retrieved successfully"
-                    )
-                else:
-                    return self._error_response("No user found", 404)
-                    
-            except Exception as e:
-                _logger.error(f"Profile lookup error: {str(e)}")
-                return self._error_response("Failed to retrieve profile", 500)
+            # Ambil user ID dari session token untuk mendapatkan profile yang benar
+            # Parse user ID dari session token format "user_id_uuid"
+            user_id = SESSION_STORAGE.get(session_token)
+            if not user_id and '_' in session_token:
+                try:
+                    user_id = int(session_token.split('_')[0])
+                except (ValueError, IndexError):
+                    return self._error_response("Invalid session token", 401)
             
+            if not user_id:
+                return self._error_response("Invalid session token", 401)
+            
+            # Ambil user yang spesifik berdasarkan ID
+            user = request.env['res.users'].sudo().browse(user_id)
+            if not user.exists():
+                return self._error_response("User not found", 404)
+            
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            
+            profile_data = {
+                'user_id': user.id,
+                'username': user.login,
+                'name': user.name,
+                'email': user.email,
+                'employee_id': employee.id if employee else None,
+                'employee_name': employee.name if employee else None,
+                'department': employee.department_id.name if employee and employee.department_id else None,
+                'job_title': employee.job_id.name if employee and employee.job_id else None,
+                'work_phone': employee.work_phone if employee else None,
+                'mobile_phone': employee.mobile_phone if employee else None,
+                'work_email': employee.work_email if employee else None,
+                'manager': employee.parent_id.name if employee and employee.parent_id else None,
+                'last_login': user.login_date.isoformat() if user.login_date else None,
+            }
+            
+            return self._json_response(
+                data=profile_data,
+                message="Profile retrieved successfully"
+            )
+                
         except Exception as e:
             _logger.error(f"Profile error: {str(e)}")
             return self._error_response("Failed to retrieve profile", 500)
