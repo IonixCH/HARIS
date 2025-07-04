@@ -1,155 +1,238 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../services/auth_service.dart';
+import '../controllers/profile_controller.dart';
+import '../../../services/auth_service.dart';  
+import '../../../utils/time_utils.dart';     
 
-class ProfileView extends StatelessWidget {
+class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
+
+  static const purple = Color(0xFF7C4DFF);
 
   @override
   Widget build(BuildContext context) {
-    final AuthService authService = Get.find<AuthService>();
-    final user = authService.currentUser;
-
     return Scaffold(
       backgroundColor: const Color(0xFF4A90E2),
-      appBar: AppBar(
-        title: const Text('Profile'),
-        backgroundColor: const Color(0xFF4A90E2),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Get.back(),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              final confirm = await Get.dialog<bool>(
-                AlertDialog(
-                  title: const Text('Logout'),
-                  content: const Text('Are you sure you want to logout?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Get.back(result: false),
-                      child: const Text('Cancel'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () => Get.back(result: true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Logout'),
-                    ),
-                  ],
-                ),
-              );
-              
-              if (confirm == true) {
-                await authService.logout();
-                Get.offAllNamed('/auth');
-              }
-            },
-          ),
-        ],
-      ),
-      body: Column(
+      body: Stack(
         children: [
-          // Header Section
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                // Profile Picture
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        spreadRadius: 0,
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.person,
-                    size: 40,
-                    color: Color(0xFF4A90E2),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                
-                // User Info
-                Text(
-                  user?.name ?? 'User Name',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  user?.email ?? 'user@example.com',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          // Main Content
-          Expanded(
+          Positioned.fill(
+            top: 140,
             child: Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(25),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+            ),
+          ),
+          Column(
+            children: [
+              Container(
+                height: 220,
+                alignment: Alignment.topCenter,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      top: 40,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 16),
+                          CircleAvatar(
+                            backgroundColor: Colors.white,
+                            radius: 18,
+                            child: IconButton(
+                              icon: const Icon(Icons.arrow_back,
+                                  color: purple, size: 20),
+                              onPressed: () => Get.back(),
+                            ),
+                          ),
+                          const Expanded(
+                            child: Text(
+                              'My Profile',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 50),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: 100,
+                      left: 0,
+                      right: 0,
+                      child: CircleAvatar(
+                        radius: 60,
+                        backgroundColor: Colors.grey[300],
+                        child: const Icon(Icons.person,
+                            size: 80, color: Colors.white),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+              const SizedBox(height: 15),
+              Obx(() => Text(
+                    controller.userName.value,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  )),
+              Obx(() => Text(
+                    controller.userPosition.value,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 14,
+                    ),
+                  )),
+            ],
+          ),
+          Positioned.fill(
+            top: 270,
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildProfileOption(
-                      icon: Icons.person,
-                      title: 'Personal Information',
-                      subtitle: 'Update your personal details',
-                      onTap: () {},
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Contact',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Colors.black87,
+                      ),
                     ),
-                    _buildProfileOption(
-                      icon: Icons.security,
-                      title: 'Change Password',
-                      subtitle: 'Update your password',
-                      onTap: () {},
+                    const SizedBox(height: 10),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F6FA),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        children: [
+                          Obx(() => ListTile(
+                                leading:
+                                    const Icon(Icons.email, color: purple),
+                                title: Text(
+                                  controller.userEmail.value,
+                                  style: const TextStyle(
+                                      fontSize: 16, color: Colors.black87),
+                                ),
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 0),
+                                visualDensity: VisualDensity.compact,
+                              )),
+                          Obx(() => ListTile(
+                                leading:
+                                    const Icon(Icons.phone, color: purple),
+                                title: Text(
+                                  controller.userPhone.value,
+                                  style: const TextStyle(
+                                      fontSize: 16, color: Colors.black87),
+                                ),
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 0),
+                                visualDensity: VisualDensity.compact,
+                              )),
+                        ],
+                      ),
                     ),
-                    _buildProfileOption(
-                      icon: Icons.notifications,
-                      title: 'Notifications',
-                      subtitle: 'Manage notification preferences',
-                      onTap: () {},
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Account',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: Colors.black87,
+                      ),
                     ),
-                    _buildProfileOption(
-                      icon: Icons.help,
-                      title: 'Help & Support',
-                      subtitle: 'Get help and support',
-                      onTap: () {},
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F6FA),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          _accountMenu(
+                            icon: Icons.person,
+                            label: 'Personal Data',
+                            onTap: () {},
+                          ),
+                          _accountMenu(
+                            icon: Icons.folder,
+                            label: 'Resign',
+                            onTap: () {},
+                          ),
+                          _accountMenu(
+                            icon: Icons.lock,
+                            label: 'Change Password',
+                            onTap: () {},
+                          ),
+                          const Divider(
+                              height: 0,
+                              thickness: 1,
+                              color: Color(0xFFE0E0E0)),
+                          ListTile(
+                            leading:
+                                const Icon(Icons.logout, color: Colors.red),
+                            title: const Text(
+                              'Logout',
+                              style: TextStyle(
+                                color: Colors.red,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            onTap: () async {
+                              final confirm = await Get.dialog<bool>(
+                                AlertDialog(
+                                  title: const Text('Logout'),
+                                  content: const Text(
+                                      'Are you sure you want to logout?'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Get.back(result: false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Get.back(result: true),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Logout'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true) {
+                                Get.offAllNamed('/auth');
+                              }
+                            },
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
                     ),
-                    _buildProfileOption(
-                      icon: Icons.info,
-                      title: 'About',
-                      subtitle: 'App version and information',
-                      onTap: () {},
-                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -160,61 +243,24 @@ class ProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileOption({
+  Widget _accountMenu({
     required IconData icon,
-    required String title,
-    required String subtitle,
+    required String label,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 0,
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+    return ListTile(
+      leading: Icon(icon, color: purple),
+      title: Text(
+        label,
+        style: const TextStyle(fontSize: 16, color: Colors.black87),
       ),
-      child: ListTile(
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: const Color(0xFF4A90E2).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(
-            icon,
-            color: const Color(0xFF4A90E2),
-            size: 20,
-          ),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
-          ),
-        ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          size: 16,
-          color: Colors.grey,
-        ),
-        onTap: onTap,
-      ),
+      trailing:
+          const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+      onTap: onTap,
+      dense: true,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      visualDensity: VisualDensity.compact,
     );
   }
 }
