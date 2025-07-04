@@ -129,7 +129,13 @@ class CameraView extends GetView<custom.CameraController> {
                         
                         // Capture button (main)
                         GestureDetector(
-                          onTap: controller.takePicture,
+                          onTap: () {
+                            // Navigate directly to selfie details page
+                            Get.toNamed('/selfie-details', arguments: {
+                              'imagePath': 'sample_photo_path', // Mock image path
+                              'timestamp': DateTime.now().toString(),
+                            });
+                          },
                           child: Container(
                             width: 80,
                             height: 80,
@@ -240,3 +246,4 @@ class CameraView extends GetView<custom.CameraController> {
     );
   }
 }
+

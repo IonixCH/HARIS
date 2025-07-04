@@ -20,6 +20,8 @@ import '../modules/profile/controllers/profile_controller.dart';
 import '../modules/reports/views/reports_view.dart';
 import '../modules/rfid/bindings/rfid_binding.dart';
 import '../modules/rfid/views/rfid_view.dart';
+import '../modules/selfie_details/bindings/selfie_details_binding.dart';
+import '../modules/selfie_details/views/selfie_details_view.dart';
 
 part 'app_routes.dart';
 
@@ -83,6 +85,11 @@ class AppPages {
       name: _Paths.CAMERA,
       page: () => const CameraView(),
       binding: CameraBinding(),
+    ),
+    GetPage(
+      name: _Paths.SELFIE_DETAILS,
+      page: () => const SelfieDetailsView(),
+      binding: SelfieDetailsBinding(),
     ),
   ];
 }
