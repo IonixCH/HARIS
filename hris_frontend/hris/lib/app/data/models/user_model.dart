@@ -4,6 +4,8 @@ class User {
   final String email;
   final String? username;
   final String? sessionId;
+  final String? phone; 
+  final String? position;
 
   User({
     required this.id,
@@ -11,6 +13,8 @@ class User {
     required this.email,
     this.username,
     this.sessionId,
+    this.phone, 
+    this.position,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -20,6 +24,8 @@ class User {
       email: json['email'] ?? json['login'] ?? '',
       username: json['username'] ?? json['login'],
       sessionId: json['session_token'] ?? json['session_id'],
+      phone: json['phone'], // Tambahkan ini
+      position: json['position'],
     );
   }
 

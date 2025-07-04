@@ -221,51 +221,51 @@ class AuthController(http.Controller):
             if existing_user_by_email:
                 return self._error_response("Email already exists", 409)
             
-            # Create new user - SUPER SIMPLE APPROACH
+            # Create new user
             try:
-                _logger.info(f"Creating user with username: {username}, email: {email}")
+                # Get basic user group and company first
+                user_group = request.env.ref('base.group_user')
+                main_company = request.env['res.company'].sudo().search([], limit=1)
                 
-                # Get default company
-                default_company = request.env['res.company'].sudo().search([], limit=1)
-                if not default_company:
-                    return self._error_response("No company found in system", 500)
+                # Create partner first
+                partner_vals = {
+                    'name': name,
+                    'email': email,
+                    'is_company': False,
+                }
+                partner = request.env['res.partner'].sudo().create(partner_vals)
                 
-                # Create user using SQL directly to bypass all Odoo hooks and auto-creations
-                with request.env.cr.savepoint():
-                    # First create partner record
-                    request.env.cr.execute("""
-                        INSERT INTO res_partner (name, email, is_company, company_id, create_date, write_date)
-                        VALUES (%s, %s, false, %s, NOW(), NOW())
-                        RETURNING id
-                    """, (name, email, default_company.id))
-                    
-                    partner_id = request.env.cr.fetchone()[0]
-                    _logger.info(f"Partner created with ID: {partner_id}")
-                    
-                    # Then create user record (res_users doesn't have 'name' column, it uses partner.name)
-                    request.env.cr.execute("""
-                        INSERT INTO res_users (
-                            login, password, partner_id, active, 
-                            company_id, create_date, write_date, notification_type
-                        )
-                        VALUES (%s, %s, %s, true, %s, NOW(), NOW(), 'email')
-                        RETURNING id
-                    """, (username, password, partner_id, default_company.id))
-                    
-                    user_id = request.env.cr.fetchone()[0]
-                    _logger.info(f"User created with ID: {user_id}")
-                    
-                    # Add user to company
-                    request.env.cr.execute("""
-                        INSERT INTO res_company_users_rel (user_id, cid)
-                        VALUES (%s, %s)
-                    """, (user_id, default_company.id))
-                    
-                    _logger.info(f"User registered successfully: {username} (ID: {user_id})")
+                # Create user
+                user_vals = {
+                    'login': username,
+                    'password': password,
+                    'partner_id': partner.id,
+                    'company_id': 1,
+                    'company_ids': [(6, 0, [1])],
+                    'active': True,
+                    'groups_id': [(6, 0, [1])],
+                }
                 
-                # Return success response
+                new_user = request.env['res.users'].sudo().with_context(
+                    no_reset_password=True,
+                    mail_create_nosubscribe=True,
+                    mail_notrack=True,
+                    tracking_disable=True
+                ).create(user_vals)
+                
+                # Cek apakah sudah ada employee untuk user ini
+                employee = request.env['hr.employee'].sudo().search([('user_id', '=', new_user.id)], limit=1)
+                if not employee:
+                    request.env['hr.employee'].sudo().create({
+                        'name': name,
+                        'work_email': email,
+                        'user_id': new_user.id,
+                        'company_id': 1,
+                    })
+                
+                # Return success response  
                 user_data = {
-                    'user_id': user_id,
+                    'user_id': new_user.id,
                     'username': username,
                     'name': name,
                     'email': email,

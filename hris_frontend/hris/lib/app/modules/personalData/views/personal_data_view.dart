@@ -4,14 +4,13 @@ import 'package:get/get.dart';
 
 import '../controllers/personal_data_controller.dart';
 import '../../profile/controllers/profile_controller.dart';
-import '../../../services/auth_service.dart';
 
 class PersonalDataView extends GetView<PersonalDataController> {
   const PersonalDataView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final Color primary = const Color(0xFF4A90E2);
+    final Color primary = const Color(0xFF4285F4);
     return Scaffold(
       backgroundColor: primary,
       body: Stack(
@@ -61,7 +60,6 @@ class PersonalDataView extends GetView<PersonalDataController> {
                 ),
               ),
               const SizedBox(height: 16),
-              // Konten utama
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(

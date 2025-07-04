@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/profile_controller.dart';
-import '../../../services/auth_service.dart';  
-import '../../../utils/time_utils.dart';     
+import '../../../routes/app_pages.dart';
 
 class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
@@ -12,7 +11,7 @@ class ProfileView extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF4A90E2),
+      backgroundColor: const Color(0xFF4285F4),
       body: Stack(
         children: [
           Positioned.fill(
@@ -67,12 +66,23 @@ class ProfileView extends GetView<ProfileController> {
                       top: 100,
                       left: 0,
                       right: 0,
-                      child: CircleAvatar(
-                        radius: 60,
-                        backgroundColor: Colors.grey[300],
-                        child: const Icon(Icons.person,
-                            size: 80, color: Colors.white),
-                      ),
+                      child: Obx(() {
+                        final photo = controller.userPhoto.value;
+                        if (photo != null) {
+                          return CircleAvatar(
+                            radius: 60,
+                            backgroundColor: Colors.grey[300],
+                            backgroundImage: MemoryImage(photo),
+                          );
+                        } else {
+                          return CircleAvatar(
+                            radius: 60,
+                            backgroundColor: Colors.grey[300],
+                            child: const Icon(Icons.person,
+                                size: 80, color: Colors.white),
+                          );
+                        }
+                      }),
                     ),
                   ],
                 ),
@@ -170,17 +180,23 @@ class ProfileView extends GetView<ProfileController> {
                           _accountMenu(
                             icon: Icons.person,
                             label: 'Personal Data',
-                            onTap: () {},
+                            onTap: () {
+                              Get.toNamed(Routes.PERSONAL_DATA);
+                            },
                           ),
                           _accountMenu(
                             icon: Icons.folder,
                             label: 'Resign',
-                            onTap: () {},
+                            onTap: () {
+                              Get.toNamed('/resign');
+                            },
                           ),
                           _accountMenu(
                             icon: Icons.lock,
                             label: 'Change Password',
-                            onTap: () {},
+                            onTap: () {
+                              Get.toNamed('/change-pass');
+                            },
                           ),
                           const Divider(
                               height: 0,
