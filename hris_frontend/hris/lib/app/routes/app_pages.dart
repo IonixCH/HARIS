@@ -8,6 +8,8 @@ import '../modules/auth/bindings/auth_binding.dart';
 import '../modules/auth/views/auth_view.dart';
 import '../modules/camera/bindings/camera_binding.dart';
 import '../modules/camera/views/camera_view.dart';
+import '../modules/correction/bindings/correction_binding.dart';
+import '../modules/correction/views/correction_view.dart';
 import '../modules/gps/bindings/gps_binding.dart';
 import '../modules/gps/views/gps_view.dart';
 import '../modules/home/bindings/home_binding.dart';
@@ -92,6 +94,11 @@ class AppPages {
       name: _Paths.SELFIE_DETAILS,
       page: () => const SelfieDetailsView(),
       binding: SelfieDetailsBinding(),
+    ),
+    GetPage(
+      name: _Paths.CORRECTION,
+      page: () => const CorrectionView(),
+      binding: CorrectionBinding(),
     ),
   ];
 }

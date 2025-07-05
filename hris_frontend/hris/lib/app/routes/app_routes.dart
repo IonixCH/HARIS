@@ -14,6 +14,7 @@ abstract class Routes {
   static const GPS = _Paths.GPS;
   static const CAMERA = _Paths.CAMERA;
   static const SELFIE_DETAILS = _Paths.SELFIE_DETAILS;
+  static const CORRECTION = _Paths.CORRECTION;
 }
 
 abstract class _Paths {
@@ -30,4 +31,5 @@ abstract class _Paths {
   static const GPS = '/gps';
   static const CAMERA = '/camera';
   static const SELFIE_DETAILS = '/selfie-details';
+  static const CORRECTION = '/correction';
 }

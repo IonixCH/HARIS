@@ -382,7 +382,10 @@ class HomeController extends GetxController {
               icon: Icons.error_outline,
               title: 'Correction Request',
               subtitle: 'Request attendance correction',
-              onTap: () => Get.back(),
+              onTap: () {
+                Get.back();
+                Get.toNamed('/correction');
+              },
             ),
             const SizedBox(height: 20),
           ],
