@@ -63,7 +63,7 @@ class CorrectionView extends GetView<CorrectionController> {
                       const SizedBox(height: 16),
 
                       // Correction Type
-                      _buildDropdownField(
+                      Obx(() => _buildDropdownField(
                         label: "Correction Type",
                         hint: "Select correction type",
                         value: controller.selectedCorrectionType.value,
@@ -76,7 +76,7 @@ class CorrectionView extends GetView<CorrectionController> {
                           'Other',
                         ],
                         onChanged: (value) => controller.selectedCorrectionType.value = value ?? '',
-                      ),
+                      )),
                       const SizedBox(height: 16),
 
                       // Current Time (if applicable)
@@ -220,7 +220,7 @@ class CorrectionView extends GetView<CorrectionController> {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        Obx(() => DropdownButtonFormField<String>(
+        DropdownButtonFormField<String>(
           value: value.isEmpty ? null : value,
           hint: Text(hint),
           items: items.map((item) => DropdownMenuItem(
@@ -240,7 +240,7 @@ class CorrectionView extends GetView<CorrectionController> {
             filled: true,
             fillColor: Colors.grey.shade50,
           ),
-        )),
+        ),
       ],
     );
   }
