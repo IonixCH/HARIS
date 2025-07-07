@@ -1,0 +1,25 @@
+# HRIS Project Specific Ignores
+
+# Python Cache Files (most important!)
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+
+# Odoo Backend
+hris_backend/filestore/
+hris_backend/sessions/
+hris_backend/log/
+
+# Flutter Frontend  
+hris_frontend/hris/.dart_tool/
+hris_frontend/hris/.flutter-plugins*
+hris_frontend/hris/.packages
+hris_frontend/hris/build/
+hris_frontend/hris/android/app/build/
+hris_frontend/hris/android/.gradle/
+hris_frontend/hris/android/local.properties
+
+# Project specific
+config/local_settings.py
+docker-compose.override.yml

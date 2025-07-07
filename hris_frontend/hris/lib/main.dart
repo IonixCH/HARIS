@@ -6,6 +6,7 @@ import 'app/routes/app_pages.dart';
 import 'app/data/providers/api_service.dart';
 import 'app/services/auth_service.dart';
 import 'app/config/app_theme.dart';
+import 'app/config/app_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,9 @@ void main() async {
 
 Future<void> initServices() async {
   developer.log('Initializing services...', name: 'Main');
+  
+  // Print app configuration for debugging
+  AppConfig.printConfiguration();
   
   Get.put(ApiService(), permanent: true);
   developer.log('API Service initialized', name: 'Main');

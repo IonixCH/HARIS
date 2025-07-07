@@ -1,12 +1,63 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 class AppConstants {
   // Application Info
   static const String appName = 'HRIS Application';
   static const String appVersion = '1.0.0';
   
-  // API Configuration
-  static const String baseUrl = 'http://localhost:8069';
+  // API Configuration - Platform specific
+  static String get baseUrl {
+    if (kIsWeb) {
+      // Web platform - use localhost
+      return 'http://localhost:8069';
+    } else if (Platform.isAndroid) {
+      // Android emulator - use special IP
+      return 'http://10.0.2.2:8069';
+    } else if (Platform.isIOS) {
+      // iOS simulator - use localhost
+      return 'http://localhost:8069';
+    } else {
+      // Default fallback
+      return 'http://localhost:8069';
+    }
+  }
+  
   static const String apiPrefix = '/api';
   
+  // Environment Configuration
+  static const String environment = String.fromEnvironment('ENV', defaultValue: 'development');
+  
+  // Base URL with environment support
+  static String get fullBaseUrl {
+    final base = baseUrl;
+    return '$base$apiPrefix';
+  }
+  
+  // Development/Production URLs
+  static String get developmentUrl {
+    if (kIsWeb) {
+      return 'http://localhost:8069';
+    } else if (Platform.isAndroid) {
+      return 'http://10.0.2.2:8069';
+    } else {
+      return 'http://localhost:8069';
+    }
+  }
+  
+  static const String productionUrl = 'https://your-production-domain.com';
+  
+  // Get URL based on environment
+  static String get environmentBaseUrl {
+    switch (environment) {
+      case 'production':
+        return productionUrl;
+      case 'development':
+      default:
+        return developmentUrl;
+    }
+  }
+
   // API Endpoints
   static const String loginEndpoint = '/auth/login';
   static const String registerEndpoint = '/auth/register';

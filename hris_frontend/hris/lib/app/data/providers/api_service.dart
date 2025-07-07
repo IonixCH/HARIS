@@ -9,7 +9,7 @@ import '../models/attendance_model.dart';
 import '../../config/app_constants.dart';
 
 class ApiService extends GetxService {
-  static const String baseUrl = '${AppConstants.baseUrl}${AppConstants.apiPrefix}';
+  static String get baseUrl => '${AppConstants.baseUrl}${AppConstants.apiPrefix}';
   static const Duration timeoutDuration = Duration(milliseconds: AppConstants.connectTimeout);
   
   final http.Client _client = http.Client();
