@@ -18,8 +18,30 @@ hris_frontend/hris/.packages
 hris_frontend/hris/build/
 hris_frontend/hris/android/app/build/
 hris_frontend/hris/android/.gradle/
+hris_frontend/hris/android/.kotlin/
 hris_frontend/hris/android/local.properties
+hris_frontend/hris/android/gradlew*
+hris_frontend/hris/android/*.log
+hris_frontend/hris/android/gradle/wrapper/gradle-wrapper.jar
+hris_frontend/hris/ios/Flutter/Generated.xcconfig
+hris_frontend/hris/ios/Flutter/ephemeral/
+hris_frontend/hris/ios/Flutter/flutter_export_environment.sh
+hris_frontend/hris/ios/Runner/GeneratedPluginRegistrant.*
+hris_frontend/hris/linux/flutter/ephemeral/
+hris_frontend/hris/macos/Flutter/ephemeral/
+hris_frontend/hris/windows/flutter/ephemeral/
+
+# IDE Files
+.idea/
+.vscode/settings.json
+*.swp
+*.swo
 
 # Project specific
 config/local_settings.py
 docker-compose.override.yml
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
