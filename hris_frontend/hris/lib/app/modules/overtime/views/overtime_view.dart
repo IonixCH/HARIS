@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/overtime_controller.dart';
-import 'lib/app/config/app_theme.dart';
 
 class OvertimeView extends GetView<OvertimeController> {
   const OvertimeView({Key? key}) : super(key: key);
@@ -36,6 +35,14 @@ class OvertimeView extends GetView<OvertimeController> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Get.toNamed('/test-api'),
+                    child: const CircleAvatar(
+                      backgroundColor: Colors.white,
+                      child: Icon(Icons.api, color: Color(0xFF2567E8)),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -57,24 +64,38 @@ class OvertimeView extends GetView<OvertimeController> {
                       children: [
                         const Text("Department"),
                         const SizedBox(height: 6),
-                        Obx(() => DropdownButtonFormField<String>(
+                        Obx(() => controller.isLoadingData.value
+                          ? const CircularProgressIndicator()
+                          : DropdownButtonFormField<String>(
                               value: controller.selectedDepartment.value.isEmpty
                                   ? null
                                   : controller.selectedDepartment.value,
                               items: controller.departments
-                                  .map((dep) => DropdownMenuItem(
-                                        value: dep,
-                                        child: Text(dep),
-                                      ))
-                                  .toList(),
-                              onChanged: (val) {
-                                controller.selectedDepartment.value = val ?? '';
-                              },
+                                  .map((dept) => DropdownMenuItem(
+                                    value: dept['name'].toString(),
+                                    child: Text(dept['name'].toString())
+                                  )).toList(),
+                              onChanged: (val) => controller.selectedDepartment.value = val ?? '',
                               decoration: const InputDecoration(
+                                prefixIcon: Icon(Icons.business),
                                 border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.apartment),
+                                hintText: 'Select Department',
                               ),
                             )),
+
+                        const SizedBox(height: 20),
+                        const Text("Overtime Date"),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: controller.dateController,
+                          readOnly: true,
+                          onTap: controller.pickDate,
+                          decoration: const InputDecoration(
+                            hintText: "Choose overtime date",
+                            prefixIcon: Icon(Icons.calendar_today),
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
                         const SizedBox(height: 20),
                         const Text("Overtime Hours"),
                         const SizedBox(height: 6),
@@ -102,16 +123,18 @@ class OvertimeView extends GetView<OvertimeController> {
                         SizedBox(
                           width: double.infinity,
                           height: 50,
-                          child: ElevatedButton(
-                            onPressed: controller.submitOvertime,
+                          child: Obx(() => ElevatedButton(
+                            onPressed: controller.isLoading.value ? null : controller.submitOvertime,
                             style: ElevatedButton.styleFrom(
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(30),
                               ),
-                              backgroundColor: Color(0xFF2567E8)
+                              backgroundColor: Color(0xFF2567E8),
                             ),
-                            child: const Text("Submit", style: TextStyle(fontSize: 16)),
-                          ),
+                            child: controller.isLoading.value
+                                ? const CircularProgressIndicator(color: Colors.white)
+                                : const Text("Submit", style: TextStyle(fontSize: 16, color: Colors.white)),
+                          )),
                         ),
                       ],
                     ),

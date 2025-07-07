@@ -16,6 +16,7 @@ import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/leave/bindings/leave_binding.dart';
 import '../modules/leave/views/leave_view.dart';
+import '../modules/leave/views/leave_list_view.dart';
 import '../modules/overtime/bindings/overtime_binding.dart';
 import '../modules/overtime/views/overtime_view.dart';
 import '../modules/profile/views/profile_view.dart';
@@ -25,6 +26,7 @@ import '../modules/rfid/bindings/rfid_binding.dart';
 import '../modules/rfid/views/rfid_view.dart';
 import '../modules/selfie_details/bindings/selfie_details_binding.dart';
 import '../modules/selfie_details/views/selfie_details_view.dart';
+import '../../test_api_screen.dart';
 
 part 'app_routes.dart';
 
@@ -99,6 +101,10 @@ class AppPages {
       name: _Paths.CORRECTION,
       page: () => const CorrectionView(),
       binding: CorrectionBinding(),
+    ),
+    GetPage(
+      name: '/test-api',
+      page: () => TestApiScreen(),
     ),
   ];
 }

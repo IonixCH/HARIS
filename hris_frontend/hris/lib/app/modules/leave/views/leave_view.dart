@@ -31,21 +31,28 @@ class LeaveView extends GetView<LeaveController> {
                   decoration: const BoxDecoration(
                     color: Color(0xFF2567E8),
                   ),
-                  child: Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () => Get.back(),
-                        child: const CircleAvatar(
-                          backgroundColor: Colors.white,
-                          child: Icon(Icons.arrow_back, color: Color(0xFF2567E8)),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      const Text(
-                        "Leave Request",
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ],
+                  child: Row(                        children: [
+                          GestureDetector(
+                            onTap: () => Get.back(),
+                            child: const CircleAvatar(
+                              backgroundColor: Colors.white,
+                              child: Icon(Icons.arrow_back, color: Color(0xFF2567E8)),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Text(
+                            "Leave Request",
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                          const Spacer(),
+                          GestureDetector(
+                            onTap: () => Get.toNamed('/test-api'),
+                            child: const CircleAvatar(
+                              backgroundColor: Colors.white,
+                              child: Icon(Icons.api, color: Color(0xFF2567E8)),
+                            ),
+                          ),
+                        ],
                   ),
                 ),
 
@@ -68,46 +75,70 @@ class LeaveView extends GetView<LeaveController> {
                           children: [
                             const Text("Department"),
                             const SizedBox(height: 6),
-                            Obx(() => DropdownButtonFormField<String>(
+                            Obx(() => controller.isLoadingData.value
+                              ? const CircularProgressIndicator()
+                              : DropdownButtonFormField<String>(
                                   value: controller.department.value.isEmpty
                                       ? null
                                       : controller.department.value,
                                   items: controller.departments
-                                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                                      .toList(),
+                                      .map((dept) => DropdownMenuItem(
+                                        value: dept['name'].toString(),
+                                        child: Text(dept['name'].toString())
+                                      )).toList(),
                                   onChanged: (val) => controller.department.value = val ?? '',
                                   decoration: const InputDecoration(
                                     prefixIcon: Icon(Icons.business),
                                     border: OutlineInputBorder(),
+                                    hintText: 'Select Department',
                                   ),
                                 )),
 
                             const SizedBox(height: 20),
                             const Text("Leave Type"),
                             const SizedBox(height: 6),
-                            Obx(() => DropdownButtonFormField<String>(
+                            Obx(() => controller.isLoadingData.value
+                              ? const CircularProgressIndicator()
+                              : DropdownButtonFormField<String>(
                                   value: controller.leaveType.value.isEmpty
                                       ? null
                                       : controller.leaveType.value,
                                   items: controller.leaveTypes
-                                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                                      .toList(),
+                                      .map((type) => DropdownMenuItem(
+                                        value: type['name'].toString(),
+                                        child: Text(type['name'].toString())
+                                      )).toList(),
                                   onChanged: (val) => controller.leaveType.value = val ?? '',
                                   decoration: const InputDecoration(
                                     prefixIcon: Icon(Icons.category),
                                     border: OutlineInputBorder(),
+                                    hintText: 'Select Leave Type',
                                   ),
                                 )),
 
                             const SizedBox(height: 20),
-                            const Text("Leave Date"),
+                            const Text("Leave Date From"),
                             const SizedBox(height: 6),
                             TextField(
-                              controller: controller.dateController,
+                              controller: controller.dateFromController,
                               readOnly: true,
-                              onTap: controller.pickDate,
+                              onTap: controller.pickDateFrom,
                               decoration: const InputDecoration(
-                                hintText: "Choose a date",
+                                hintText: "Choose start date",
+                                prefixIcon: Icon(Icons.calendar_today),
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+
+                            const SizedBox(height: 20),
+                            const Text("Leave Date To"),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: controller.dateToController,
+                              readOnly: true,
+                              onTap: controller.pickDateTo,
+                              decoration: const InputDecoration(
+                                hintText: "Choose end date",
                                 prefixIcon: Icon(Icons.calendar_today),
                                 border: OutlineInputBorder(),
                               ),
@@ -129,16 +160,18 @@ class LeaveView extends GetView<LeaveController> {
                             SizedBox(
                               width: double.infinity,
                               height: 50,
-                              child: ElevatedButton(
-                                onPressed: controller.submitLeave,
+                              child: Obx(() => ElevatedButton(
+                                onPressed: controller.isLoading.value ? null : controller.submitLeave,
                                 style: ElevatedButton.styleFrom(
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                   backgroundColor: Color(0xFF2567E8),
                                 ),
-                                child: const Text("Submit", style: TextStyle(fontSize: 16)),
-                              ),
+                                child: controller.isLoading.value
+                                    ? const CircularProgressIndicator(color: Colors.white)
+                                    : const Text("Submit", style: TextStyle(fontSize: 16, color: Colors.white)),
+                              )),
                             ),
                           ],
                         ),
