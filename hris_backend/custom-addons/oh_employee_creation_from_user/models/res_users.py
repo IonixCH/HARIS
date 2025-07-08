@@ -38,9 +38,25 @@ class ResUsers(models.Model):
         """Overrides the default 'create' method to create an employee record
         when a new user is created."""
         result = super(ResUsers, self).create(vals)
+        
+        # Get default company
+        default_company = self.env['res.company'].search([], limit=1)
+        if not default_company:
+            default_company = self.env.ref('base.main_company')
+        
+        # Create resource first
+        resource = self.env['resource.resource'].sudo().create({
+            'name': result['name'],
+            'user_id': result['id'],
+            'company_id': default_company.id,
+            'tz': 'Asia/Jakarta',
+        })
+        
         result['employee_id'] = self.env['hr.employee'].sudo().create({
             'name': result['name'],
             'user_id': result['id'],
-            'private_street': result['partner_id'].id
+            'private_street': result['partner_id'].id,
+            'company_id': default_company.id,
+            'resource_id': resource.id,
         })
         return result

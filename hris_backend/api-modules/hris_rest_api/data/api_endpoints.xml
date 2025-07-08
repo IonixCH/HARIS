@@ -3,26 +3,5 @@
     <!-- API Configuration Data -->
     <data noupdate="1">
         <!-- API Configuration Records -->
-        <record id="api_endpoints_config" model="ir.config_parameter">
-            <field name="key">hris.api.endpoints</field>
-            <field name="value">/api</field>
-        </record>
-        
-        <!-- CORS Configuration -->
-        <record id="cors_config" model="ir.config_parameter">
-            <field name="key">hris.api.cors.enabled</field>
-            <field name="value">True</field>
-        </record>
-        
-        <record id="cors_origins" model="ir.config_parameter">
-            <field name="key">hris.api.cors.origins</field>
-            <field name="value">*</field>
-        </record>
-        
-        <!-- API Version -->
-        <record id="api_version" model="ir.config_parameter">
-            <field name="key">hris.api.version</field>
-            <field name="value">1.0.0</field>
-        </record>
     </data>
 </odoo>

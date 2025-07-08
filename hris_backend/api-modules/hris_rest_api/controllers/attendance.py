@@ -5,6 +5,7 @@ import pytz
 from odoo import http
 from odoo.http import request
 import calendar
+from .session_manager import session_manager
 
 _logger = logging.getLogger(__name__)
 
@@ -18,10 +19,13 @@ class AttendanceController(http.Controller):
         # Convert to Indonesia timezone (WIB = UTC+7)
         indonesia_tz = pytz.timezone('Asia/Jakarta')
         
-        # If dt is naive (no timezone), assume it's already in local time
+        # If dt is naive (no timezone), assume it's stored in UTC and convert to local
         if dt.tzinfo is None:
-            local_dt = indonesia_tz.localize(dt)
+            # Assume naive datetime is in UTC, convert to Indonesia timezone
+            utc_dt = pytz.utc.localize(dt)
+            local_dt = utc_dt.astimezone(indonesia_tz)
         else:
+            # If timezone aware, convert to Indonesia timezone
             local_dt = dt.astimezone(indonesia_tz)
         
         # Format as HH:MM AM/PM
@@ -78,19 +82,41 @@ class AttendanceController(http.Controller):
                 session_token = auth_header.replace('Bearer ', '')
                 _logger.info(f"Attendance request with token: {session_token}")
                 
-                # For development: Get user from session token (simplified approach)
-                # This should match the logic from auth controller
+                # Use our session manager to get user ID
                 try:
-                    # Find the most recent active user based on session token pattern
-                    # In a real implementation, you'd store and validate session tokens properly
-                    recent_user = request.env['res.users'].sudo().search([
-                        ('active', '=', True),
-                        ('login', '!=', False)
-                    ], order='login_date desc', limit=1)
-                    
-                    if recent_user:
-                        _logger.info(f"Using session user: {recent_user.name} (ID: {recent_user.id})")
-                        return recent_user
+                    user_id = session_manager.get_user_id(session_token)
+                    if user_id:
+                        user = request.env['res.users'].sudo().browse(user_id)
+                        if user.exists():
+                            _logger.info(f"Found user from session manager: {user.name} (ID: {user.id})")
+                            return user
+                        else:
+                            _logger.warning(f"User ID {user_id} from session manager does not exist")
+                            # Clean up invalid session
+                            session_manager.remove_session(session_token)
+                    else:
+                        _logger.warning(f"No user found for session token: {session_token}")
+                
+                    # Fallback: Check if this session token matches current session
+                    if hasattr(request, 'session') and request.session.sid == session_token:
+                        # Check if user_id is stored in session
+                        stored_user_id = request.session.get('user_id')
+                        if stored_user_id:
+                            user = request.env['res.users'].sudo().browse(stored_user_id)
+                            if user.exists():
+                                _logger.info(f"Found user from stored session: {user.name} (ID: {user.id})")
+                                # Update session manager with this info
+                                session_manager.store_session(session_token, stored_user_id)
+                                return user
+                        
+                        # Fallback to session uid
+                        if request.session.uid:
+                            user = request.env['res.users'].sudo().browse(request.session.uid)
+                            if user.exists():
+                                _logger.info(f"Found user from session uid: {user.name} (ID: {user.id})")
+                                # Update session manager with this info
+                                session_manager.store_session(session_token, request.session.uid)
+                                return user
                         
                 except Exception as e:
                     _logger.error(f"Error finding user for session token: {str(e)}")
@@ -145,10 +171,25 @@ class AttendanceController(http.Controller):
             
             if not employee:
                 # Create basic employee record if not exists
+                # Get default company
+                default_company = request.env['res.company'].sudo().search([], limit=1)
+                if not default_company:
+                    default_company = request.env.ref('base.main_company')
+                
+                # Create resource first
+                resource = request.env['resource.resource'].sudo().create({
+                    'name': user.name,
+                    'user_id': user.id,
+                    'company_id': default_company.id,
+                    'tz': 'Asia/Jakarta',
+                })
+                
                 employee = request.env['hr.employee'].sudo().create({
                     'name': user.name,
                     'user_id': user.id,
                     'work_email': user.email,
+                    'company_id': default_company.id,
+                    'resource_id': resource.id,
                 })
             
             # Get today's attendance
@@ -171,15 +212,19 @@ class AttendanceController(http.Controller):
                     check_in = today_attendance.check_in
                     check_out = today_attendance.check_out
                     
-                    # Convert to local timezone if needed
+                    # Convert to local timezone - both stored as UTC, need to convert to local
                     indonesia_tz = pytz.timezone('Asia/Jakarta')
                     if check_in.tzinfo is None:
-                        check_in = indonesia_tz.localize(check_in)
+                        # Assume stored time is UTC, convert to local
+                        check_in_utc = pytz.utc.localize(check_in)
+                        check_in = check_in_utc.astimezone(indonesia_tz)
                     else:
                         check_in = check_in.astimezone(indonesia_tz)
                         
                     if check_out.tzinfo is None:
-                        check_out = indonesia_tz.localize(check_out)
+                        # Assume stored time is UTC, convert to local
+                        check_out_utc = pytz.utc.localize(check_out)
+                        check_out = check_out_utc.astimezone(indonesia_tz)
                     else:
                         check_out = check_out.astimezone(indonesia_tz)
                     
@@ -193,10 +238,12 @@ class AttendanceController(http.Controller):
                     check_in = today_attendance.check_in
                     now = self._get_current_datetime_local()
                     
-                    # Convert check_in to local timezone if needed
+                    # Convert check_in to local timezone - stored as UTC
                     indonesia_tz = pytz.timezone('Asia/Jakarta')
                     if check_in.tzinfo is None:
-                        check_in = indonesia_tz.localize(check_in)
+                        # Assume stored time is UTC, convert to local
+                        check_in_utc = pytz.utc.localize(check_in)
+                        check_in = check_in_utc.astimezone(indonesia_tz)
                     else:
                         check_in = check_in.astimezone(indonesia_tz)
                     
@@ -290,72 +337,81 @@ class AttendanceController(http.Controller):
             if existing_attendance:
                 # Check out
                 try:
-                    with request.env.cr.savepoint():
-                        check_out_time = self._get_current_datetime_local()
-                        # Convert to UTC for storage
-                        check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    check_out_time = self._get_current_datetime_local()
+                    # Convert to UTC for storage
+                    check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    
+                    # Check for constraint violations before update
+                    if existing_attendance.check_out:
+                        return self._error_response("Already checked out for today", 400)
+                    
+                    # Handle potential constraint violations using proper ORM
+                    try:
+                        # First, check if this would create a duplicate in overtime table
+                        overtime_records = request.env['hr.attendance.overtime'].sudo().search([
+                            ('employee_id', '=', employee.id),
+                            ('date', '=', today.strftime('%Y-%m-%d'))
+                        ])
                         
-                        # Check for constraint violations before update
-                        if existing_attendance.check_out:
-                            return self._error_response("Already checked out for today", 400)
+                        if overtime_records:
+                            # Delete existing overtime records to prevent constraint violation
+                            overtime_records.unlink()
                         
-                        # Handle potential constraint violations
+                        # Update attendance record using ORM
+                        existing_attendance.sudo().write({
+                            'check_out': check_out_utc
+                        })
+                        
+                        # Commit the transaction
+                        request.env.cr.commit()
+                        
+                    except Exception as constraint_error:
+                        _logger.error(f"Constraint error during checkout: {str(constraint_error)}")
+                        # Try alternative approach - use raw SQL with proper transaction handling
                         try:
-                            # First, check if this would create a duplicate in overtime table
+                            request.env.cr.rollback()
                             request.env.cr.execute("""
-                                SELECT COUNT(*) FROM hr_attendance_overtime 
+                                DELETE FROM hr_attendance_overtime 
                                 WHERE employee_id = %s AND date = %s
                             """, (employee.id, today.strftime('%Y-%m-%d')))
                             
-                            overtime_count = request.env.cr.fetchone()[0]
-                            if overtime_count > 0:
-                                # Delete existing overtime record to prevent constraint violation
-                                request.env.cr.execute("""
-                                    DELETE FROM hr_attendance_overtime 
-                                    WHERE employee_id = %s AND date = %s
-                                """, (employee.id, today.strftime('%Y-%m-%d')))
-                            
-                            existing_attendance.sudo().write({
-                                'check_out': check_out_utc
-                            })
-                        except Exception as constraint_error:
-                            _logger.error(f"Constraint error during checkout: {str(constraint_error)}")
-                            # Try alternative approach - update without triggering overtime computation
                             request.env.cr.execute("""
                                 UPDATE hr_attendance 
                                 SET check_out = %s 
                                 WHERE id = %s
                             """, (check_out_utc, existing_attendance.id))
                             request.env.cr.commit()
-                        
-                        # Force commit the transaction
-                        request.env.cr.commit()
-                        
-                        # Calculate working hours using local times
-                        check_in_local = existing_attendance.check_in
-                        if check_in_local.tzinfo is None:
-                            # Assume stored time is in local timezone
-                            indonesia_tz = pytz.timezone('Asia/Jakarta')
-                            check_in_local = indonesia_tz.localize(check_in_local)
-                        else:
-                            check_in_local = check_in_local.astimezone(pytz.timezone('Asia/Jakarta'))
-                        
-                        duration = check_out_time - check_in_local
-                        hours = int(duration.total_seconds() // 3600)
-                        minutes = int((duration.total_seconds() % 3600) // 60)
-                        seconds = int(duration.total_seconds() % 60)
-                        working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-                        
-                        check_out_formatted = self._format_time_local(check_out_time)
-                        
-                        return self._json_response({
-                            'action': 'check_out',
-                            'check_out_time': check_out_formatted,
-                            'working_hours': working_hours,
-                            'is_checked_in': False,
-                            'message': f'Successfully checked out at {check_out_formatted}'
-                        }, message="Check out successful")
-                        
+                        except Exception as sql_error:
+                            _logger.error(f"SQL error during checkout: {str(sql_error)}")
+                            request.env.cr.rollback()
+                            return self._error_response(f"Checkout failed: {str(sql_error)}", 500)
+                    
+                    # Calculate working hours using local times
+                    check_in_local = existing_attendance.check_in
+                    if check_in_local.tzinfo is None:
+                        # Assume stored time is UTC, convert to local timezone
+                        indonesia_tz = pytz.timezone('Asia/Jakarta')
+                        check_in_utc = pytz.utc.localize(check_in_local)
+                        check_in_local = check_in_utc.astimezone(indonesia_tz)
+                    else:
+                        check_in_local = check_in_local.astimezone(pytz.timezone('Asia/Jakarta'))
+                    
+                    duration = check_out_time - check_in_local
+                    hours = int(duration.total_seconds() // 3600)
+                    minutes = int((duration.total_seconds() % 3600) // 60)
+                    seconds = int(duration.total_seconds() % 60)
+                    working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                    
+                    check_out_formatted = self._format_time_local(check_out_time)
+                    
+                    return self._json_response({
+                        'action': 'check_out',
+                        'check_out_time': check_out_formatted,
+                        'working_hours': working_hours,
+                        'is_checked_in': False,
+                        'message': f'Successfully checked out at {check_out_formatted}'
+                    }, message="Check out successful")
+                    
                 except Exception as checkout_error:
                     _logger.error(f"Error during checkout: {str(checkout_error)}")
                     # Rollback any failed transaction
@@ -367,38 +423,61 @@ class AttendanceController(http.Controller):
             else:
                 # Check in
                 try:
-                    with request.env.cr.savepoint():
-                        check_in_time = self._get_current_datetime_local()
-                        # Convert to UTC for storage
-                        check_in_utc = check_in_time.astimezone(pytz.UTC).replace(tzinfo=None)
-                        
-                        # Check for duplicate check-ins
-                        duplicate_check = request.env['hr.attendance'].sudo().search([
-                            ('employee_id', '=', employee.id),
-                            ('check_in', '>=', today.strftime('%Y-%m-%d 00:00:00')),
-                            ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
-                            ('check_out', '=', False)
-                        ], limit=1)
-                        
-                        if duplicate_check:
-                            return self._error_response("Already checked in for today", 400)
-                        
+                    check_in_time = self._get_current_datetime_local()
+                    # Convert to UTC for storage
+                    check_in_utc = check_in_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    
+                    # Check for duplicate check-ins
+                    duplicate_check = request.env['hr.attendance'].sudo().search([
+                        ('employee_id', '=', employee.id),
+                        ('check_in', '>=', today.strftime('%Y-%m-%d 00:00:00')),
+                        ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
+                        ('check_out', '=', False)
+                    ], limit=1)
+                    
+                    if duplicate_check:
+                        return self._error_response("Already checked in for today", 400)
+                    
+                    # Create attendance record using ORM
+                    try:
                         attendance = request.env['hr.attendance'].sudo().create({
                             'employee_id': employee.id,
                             'check_in': check_in_utc,
                         })
                         
-                        # Force commit the transaction
+                        # Commit the transaction
                         request.env.cr.commit()
                         
-                        check_in_formatted = self._format_time_local(check_in_time)
-                        
-                        return self._json_response({
-                            'action': 'check_in',
-                            'check_in_time': check_in_formatted,
-                            'is_checked_in': True,
-                            'message': f'Successfully checked in at {check_in_formatted}'
-                        }, message="Check in successful")
+                    except Exception as orm_error:
+                        _logger.error(f"ORM error during checkin: {str(orm_error)}")
+                        # Try with raw SQL as fallback
+                        try:
+                            request.env.cr.rollback()
+                            request.env.cr.execute("""
+                                INSERT INTO hr_attendance (employee_id, check_in, create_date, write_date)
+                                VALUES (%s, %s, NOW(), NOW())
+                                RETURNING id
+                            """, (employee.id, check_in_utc))
+                            
+                            attendance_id = request.env.cr.fetchone()[0]
+                            request.env.cr.commit()
+                            
+                            # Get the created attendance record
+                            attendance = request.env['hr.attendance'].sudo().browse(attendance_id)
+                            
+                        except Exception as sql_error:
+                            _logger.error(f"SQL error during checkin: {str(sql_error)}")
+                            request.env.cr.rollback()
+                            return self._error_response(f"Checkin failed: {str(sql_error)}", 500)
+                    
+                    check_in_formatted = self._format_time_local(check_in_time)
+                    
+                    return self._json_response({
+                        'action': 'check_in',
+                        'check_in_time': check_in_formatted,
+                        'is_checked_in': True,
+                        'message': f'Successfully checked in at {check_in_formatted}'
+                    }, message="Check in successful")
                         
                 except Exception as checkin_error:
                     _logger.error(f"Error during checkin: {str(checkin_error)}")
