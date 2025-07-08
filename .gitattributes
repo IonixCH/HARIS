@@ -1,0 +1,43 @@
+# Line ending configuration for HRIS project
+
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Python files should use LF
+*.py text eol=lf diff=python
+*.pyc binary
+*.pyo binary
+*.pyd binary
+
+# Dart/Flutter files should use LF  
+*.dart text eol=lf
+
+# Configuration files
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.xml text eol=lf
+*.cfg text eol=lf
+*.conf text eol=lf
+*.ini text eol=lf
+
+# Documentation
+*.md text eol=lf
+*.rst text eol=lf
+*.txt text eol=lf
+
+# Web files
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+
+# Shell scripts (use LF only)
+*.sh text eol=lf
+
+# Windows batch files (use CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Ignore Python cache in diffs and exports
+__pycache__/ export-ignore
+*.pyc export-ignore
