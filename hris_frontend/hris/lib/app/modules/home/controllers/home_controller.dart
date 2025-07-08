@@ -263,8 +263,13 @@ class HomeController extends GetxController {
             backgroundColor: Colors.green,
             colorText: Colors.white,
             icon: const Icon(Icons.check_circle, color: Colors.white),
-            duration: const Duration(seconds: 3),
+            duration: const Duration(seconds: 2),
           );
+          
+          // Redirect to attendance page after successful check-in
+          developer.log('Navigating to attendance page...', name: 'HomeController');
+          await Future.delayed(const Duration(milliseconds: 500));
+          Get.toNamed('/attendance');
         } else {
           checkOutTime.value = result.checkOutTime ?? '';
           workingHours.value = result.workingHours ?? '00:00:00';
@@ -365,19 +370,22 @@ class HomeController extends GetxController {
               icon: Icons.sick,
               title: 'Leave Request',
               subtitle: 'Request time off',
-              onTap: () => Get.back(),
+              onTap: () => Get.toNamed("/leave"),
             ),
             _buildRequestOption(
               icon: Icons.access_time,
               title: 'Overtime Request',
               subtitle: 'Request overtime work',
-              onTap: () => Get.back(),
+              onTap: () => Get.toNamed("/overtime"),
             ),
             _buildRequestOption(
               icon: Icons.error_outline,
               title: 'Correction Request',
               subtitle: 'Request attendance correction',
-              onTap: () => Get.back(),
+              onTap: () {
+                Get.back();
+                Get.toNamed('/correction');
+              },
             ),
             const SizedBox(height: 20),
           ],
@@ -397,7 +405,7 @@ class HomeController extends GetxController {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: const Color(0xFF667eea).withValues(alpha: 0.1),
+          color: const Color(0xFF667eea).withOpacity(0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: const Color(0xFF667eea)),

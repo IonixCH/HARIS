@@ -14,6 +14,7 @@
     'data': [
         'security/ir.model.access.csv',
         'data/api_endpoints.xml',
+        'data/leave_types_demo.xml',
     ],
     'installable': True,
     'application': True,
