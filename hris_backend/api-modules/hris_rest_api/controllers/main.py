@@ -1,4 +1,4 @@
-import json
+﻿import json
 from odoo import http
 from odoo.http import request
 
@@ -11,3 +11,4 @@ class HRISRestAPI(http.Controller):
             'status': 'ok',
             'message': 'HRIS REST API is running'
         })
+

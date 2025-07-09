@@ -496,7 +496,7 @@ class AppTheme {
   static const double appBarHeight = 64;
   static const double bottomNavHeight = 80;
 
-  static var mediumPadding;
+  static const EdgeInsets mediumPadding = EdgeInsets.all(16);
 }
 
 // Custom App Colors Extension

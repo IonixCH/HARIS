@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'dart:io';
 import '../controllers/selfie_details_controller.dart';
 
 class SelfieDetailsView extends GetView<SelfieDetailsController> {

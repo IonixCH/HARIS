@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/profile_controller.dart';
 import '../../../routes/app_pages.dart';
+import '../../../services/auth_service.dart';
 
 class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
@@ -188,14 +189,14 @@ class ProfileView extends GetView<ProfileController> {
                             icon: Icons.folder,
                             label: 'Resign',
                             onTap: () {
-                              Get.toNamed('/resign');
+                              Get.toNamed(Routes.RESIGN);
                             },
                           ),
                           _accountMenu(
                             icon: Icons.lock,
                             label: 'Change Password',
                             onTap: () {
-                              Get.toNamed('/change-pass');
+                              Get.toNamed(Routes.CHANGE_PASS);
                             },
                           ),
                           const Divider(
@@ -237,7 +238,18 @@ class ProfileView extends GetView<ProfileController> {
                                 ),
                               );
                               if (confirm == true) {
-                                Get.offAllNamed('/auth');
+                                try {
+                                  final authService = Get.find<AuthService>();
+                                  await authService.logout();
+                                  Get.offAllNamed('/auth');
+                                } catch (e) {
+                                  Get.snackbar(
+                                    'Error',
+                                    'Logout failed: ${e.toString()}',
+                                    backgroundColor: Colors.red,
+                                    colorText: Colors.white,
+                                  );
+                                }
                               }
                             },
                             dense: true,

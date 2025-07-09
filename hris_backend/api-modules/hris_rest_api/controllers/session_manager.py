@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 from datetime import datetime, timedelta
 from odoo.http import request
 import threading
@@ -84,3 +84,4 @@ class SessionManager:
 
 # Global session manager instance
 session_manager = SessionManager()
+

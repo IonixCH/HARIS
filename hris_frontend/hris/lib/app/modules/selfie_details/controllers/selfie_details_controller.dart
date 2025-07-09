@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
-import 'dart:io';
 
 class SelfieDetailsController extends GetxController {
   final RxString imagePath = ''.obs;

@@ -1,4 +1,4 @@
-import json
+﻿import json
 import logging
 from datetime import datetime, timedelta
 from odoo import http
@@ -361,3 +361,74 @@ class AuthController(http.Controller):
         except Exception as e:
             _logger.error(f"Registration error: {str(e)}")
             return self._error_response("Internal server error", 500)
+
+    @http.route('/api/auth/change-password', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
+    def change_password(self):
+        """Change user password endpoint"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+        
+        try:
+            # Get session token from Authorization header
+            auth_header = request.httprequest.headers.get('Authorization', '')
+            if not auth_header.startswith('Bearer '):
+                return self._error_response("Session token required", 401)
+            
+            session_token = auth_header.replace('Bearer ', '')
+            
+            # Get request data
+            data = json.loads(request.httprequest.data.decode('utf-8'))
+            current_password = data.get('current_password')
+            new_password = data.get('new_password')
+            
+            if not current_password or not new_password:
+                return self._error_response("Current password and new password are required", 400)
+            
+            if len(new_password) < 6:
+                return self._error_response("New password must be at least 6 characters", 400)
+            
+            # Validate session and get user
+            session_info = session_manager.get_session(session_token)
+            if not session_info:
+                return self._error_response("Invalid or expired session", 401)
+            
+            user_id = session_info.get('user_id')
+            if not user_id:
+                return self._error_response("Invalid session data", 401)
+            
+            try:
+                # Get user
+                user = request.env['res.users'].sudo().browse(user_id)
+                if not user.exists():
+                    return self._error_response("User not found", 404)
+                
+                # Verify current password
+                try:
+                    uid = request.session.authenticate(request.session.db, user.login, current_password)
+                    if not uid:
+                        return self._error_response("Current password is incorrect", 401)
+                except Exception:
+                    return self._error_response("Current password is incorrect", 401)
+                
+                # Update password
+                try:
+                    user.sudo().write({'password': new_password})
+                    
+                    return self._json_response(
+                        data={'message': 'Password changed successfully'},
+                        message="Password changed successfully"
+                    )
+                except Exception as e:
+                    _logger.error(f"Password update error: {str(e)}")
+                    return self._error_response("Failed to update password", 500)
+                    
+            except Exception as e:
+                _logger.error(f"Change password error: {str(e)}")
+                return self._error_response("Failed to change password", 500)
+            
+        except json.JSONDecodeError:
+            return self._error_response("Invalid JSON data", 400)
+        except Exception as e:
+            _logger.error(f"Change password error: {str(e)}")
+            return self._error_response("Failed to change password", 500)
+

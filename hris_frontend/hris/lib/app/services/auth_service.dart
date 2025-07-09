@@ -339,4 +339,49 @@ class AuthService extends GetxController {
       await getProfile();
     }
   }
+  
+  /// Change password
+  Future<ApiResponse<void>> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    _isLoading.value = true;
+    
+    try {
+      if (_sessionToken.value.isEmpty) {
+        return ApiResponse<void>(
+          success: false,
+          message: 'No active session',
+        );
+      }
+      
+      final response = await _apiService.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        sessionToken: _sessionToken.value,
+      );
+      
+      if (response.success) {
+        print('✅ AuthService: Password changed successfully');
+        return ApiResponse<void>(
+          success: true,
+          message: response.message,
+        );
+      } else {
+        print('❌ AuthService: Password change failed - ${response.message}');
+        return ApiResponse<void>(
+          success: false,
+          message: response.message,
+        );
+      }
+    } catch (e) {
+      print('❌ AuthService: Password change error: $e');
+      return ApiResponse<void>(
+        success: false,
+        message: 'Password change failed: ${e.toString()}',
+      );
+    } finally {
+      _isLoading.value = false;
+    }
+  }
 }

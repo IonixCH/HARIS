@@ -1,4 +1,4 @@
-import json
+﻿import json
 import logging
 from datetime import datetime
 from odoo import http
@@ -159,3 +159,4 @@ class OvertimeController(http.Controller):
         except Exception as e:
             _logger.error(f"Approve overtime error: {str(e)}")
             return self._error_response("Failed to approve overtime request", 500)
+

@@ -163,7 +163,7 @@ class AuthController extends GetxController {
     
     try {
       final response = await _authService.login(
-        emailController.text.trim(),
+        usernameController.text.trim(),
         passwordController.text,
       );
       

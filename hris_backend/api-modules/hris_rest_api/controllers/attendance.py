@@ -1,4 +1,4 @@
-import json
+﻿import json
 import logging
 from datetime import datetime, date, timedelta, time
 import pytz
@@ -711,3 +711,4 @@ class AttendanceController(http.Controller):
         except Exception as e:
             _logger.error(f"Attendance status error: {str(e)}")
             return self._error_response("Failed to retrieve attendance status", 500)
+

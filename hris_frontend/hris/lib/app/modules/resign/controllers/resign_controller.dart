@@ -1,10 +1,10 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:hris/app/services/api_service.dart';
+import '../../../data/providers/api_service.dart';
 
 class ResignController extends GetxController {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService = Get.find<ApiService>();
   
   final departments = <String>[].obs;
   final isLoading = false.obs;
@@ -24,9 +24,11 @@ class ResignController extends GetxController {
   Future<void> loadDepartments() async {
     try {
       isLoading.value = true;
-      final deptList = await _apiService.getDepartments();
-      if (deptList.isNotEmpty) {
-        departments.assignAll(deptList);
+      final response = await _apiService.getDepartments();
+      if (response.success && response.data != null) {
+        // Convert dari List<Map<String, dynamic>> ke List<String>
+        final deptNames = response.data!.map((dept) => dept['name'] as String).toList();
+        departments.assignAll(deptNames);
       } else {
         // Fallback ke data statis jika API gagal
         departments.assignAll([
@@ -94,17 +96,17 @@ class ResignController extends GetxController {
     try {
       isLoading.value = true;
       
-      final result = await _apiService.submitResignation(
+      final response = await _apiService.submitResignation(
         department: selectedDept.value!,
         letterPath: letterPath.value!,
         submissionDate: submissionDate.value!,
         resignDate: resignDate.value!,
       );
 
-      if (result['success']) {
+      if (response.success) {
         Get.snackbar(
           'Success', 
-          result['message'] ?? 'Resignation request submitted successfully',
+          response.message,
           backgroundColor: Colors.green[100],
           colorText: Colors.green[900],
         );
@@ -120,7 +122,7 @@ class ResignController extends GetxController {
       } else {
         Get.snackbar(
           'Error', 
-          result['message'] ?? 'Failed to submit resignation',
+          response.message,
           backgroundColor: Colors.red[100],
           colorText: Colors.red[900],
         );
