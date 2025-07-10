@@ -146,7 +146,11 @@ class AttendanceController(http.Controller):
             
             if not employee:
                 # Create basic employee record if not exists
-                company_id = user.company_id.id if hasattr(user, 'company_id') and user.company_id else request.env.company.id
+                company_id = user.company_id.id if hasattr(user, 'company_id') and getattr(user, 'company_id', False) and user.company_id else request.env.company.id
+                if not company_id:
+                    # Fallback: ambil company pertama yang aktif
+                    company = request.env['res.company'].sudo().search([], limit=1)
+                    company_id = company.id if company else 1
                 employee = request.env['hr.employee'].sudo().create({
                     'name': user.name,
                     'user_id': user.id,
