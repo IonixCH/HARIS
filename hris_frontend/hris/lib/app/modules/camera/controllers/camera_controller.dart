@@ -40,6 +40,7 @@ class CameraController extends GetxController {
       cameraController = cam.CameraController(
         cameras.first, // Use first camera (usually back camera)
         cam.ResolutionPreset.high,
+        enableAudio: false,  // ✅ TAMBAH INI - Disable audio/microphone
       );
 
       await cameraController!.initialize();
