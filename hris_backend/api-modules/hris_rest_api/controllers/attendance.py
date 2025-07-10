@@ -146,10 +146,12 @@ class AttendanceController(http.Controller):
             
             if not employee:
                 # Create basic employee record if not exists
+                company_id = user.company_id.id if hasattr(user, 'company_id') and user.company_id else request.env.company.id
                 employee = request.env['hr.employee'].sudo().create({
                     'name': user.name,
                     'user_id': user.id,
                     'work_email': user.email,
+                    'company_id': company_id,
                 })
             
             # Get today's attendance
