@@ -9,298 +9,329 @@ class AuthView extends GetView<AuthController> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    
     return Scaffold(
-      body: AppGradientBackground(
-        colors: AppTheme.primaryGradient,
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: AppCard(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        color: AppTheme.primaryColor,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(24.0),
+            child: Obx(() {
+              if (controller.isLoginMode.value) {
+                return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Logo Section
-                    Container(
-                      height: 80,
-                      margin: const EdgeInsets.only(bottom: 32),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.business,
-                            size: 40,
-                            color: AppTheme.primaryColor,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'HRIS',
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: AppTheme.primaryColor,
-                              fontWeight: FontWeight.bold,
+                    // HAPUS: Logo, judul, subjudul di luar card
+                    // Card putih berisi header dan form
+                    AppCard(
+                      padding: EdgeInsets.symmetric(vertical: 32.0, horizontal: 20.0),
+                      margin: EdgeInsets.zero,
+                      elevation: 8,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Logo di dalam card
+                            Container(
+                              width: 56,
+                              height: 56,
+                              margin: EdgeInsets.only(bottom: 24),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Icons.shield_outlined,
+                                  color: AppTheme.primaryColor,
+                                  size: 36,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                            // Judul di dalam card
+                            Text(
+                              'Sign in to your\nAccount',
+                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                                color: AppTheme.textPrimary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(height: 12.0),
+                            Text(
+                              'Enter your email and password to log in',
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: AppTheme.textSecondary,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            SizedBox(height: 32.0),
+                            if (controller.errorMessage.value.isNotEmpty)
+                              Padding(
+                                padding: EdgeInsets.only(bottom: 16.0),
+                                child: AppErrorMessage(
+                                  message: controller.errorMessage.value,
+                                ),
+                              ),
+                            _buildLoginForm(),
+                            SizedBox(height: 8.0),
+                            Row(
+                              children: [
+                                Checkbox(
+                                  value: controller.rememberMe.value,
+                                  onChanged: controller.toggleRememberMe,
+                                ),
+                                Text('Remember me'),
+                                Spacer(),
+                                GestureDetector(
+                                  onTap: controller.forgotPassword,
+                                  child: Text('Forgot Password', style: TextStyle(color: Colors.blue, fontSize: 13)),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 16.0),
+                            AppButton(
+                              text: 'Log in',
+                              onPressed: controller.login,
+                              isLoading: controller.isLoading,
+                              width: double.infinity,
+                              type: ButtonType.primary,
+                            ),
+                            SizedBox(height: 16.0),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  "Don't have an account? ",
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () {
+                                    if (controller.isLoginMode.value) controller.toggleAuthMode();
+                                  },
+                                  child: Text(
+                                    'Sign Up Here',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: AppTheme.primaryColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-
-                    // Auth Forms
-                    Obx(() => controller.isLoginMode.value
-                        ? _buildLoginForm(theme)
-                        : _buildRegisterForm(theme)),
-
-                    const SizedBox(height: 24),
-
-                    // Toggle Mode Button
-                    Obx(() => TextButton(
-                          onPressed: controller.toggleAuthMode,
-                          child: Text(
-                            controller.isLoginMode.value
-                                ? "Don't have an account? Register"
-                                : "Already have an account? Login",
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        )),
                   ],
-                ),
-              ),
-            ),
+                );
+              } else {
+                // REGISTER MODE
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: AppCard(
+                        padding: EdgeInsets.symmetric(vertical: 32.0, horizontal: 20.0),
+                        margin: EdgeInsets.zero,
+                        elevation: 8,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 400),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Logo di dalam card
+                              Container(
+                                width: 56,
+                                height: 56,
+                                margin: EdgeInsets.only(bottom: 24),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.shield_outlined,
+                                    color: AppTheme.primaryColor,
+                                    size: 36,
+                                  ),
+                                ),
+                              ),
+                              // Judul di dalam card
+                              Text(
+                                'Create an account',
+                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  color: AppTheme.textPrimary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: 8.0),
+                              Text(
+                                'Fill the form below to create your account',
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppTheme.textSecondary,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: 24.0),
+                              _buildRegisterFormCustom(context),
+                              SizedBox(height: 16.0),
+                              AppButton(
+                                text: 'Sign Up',
+                                onPressed: controller.register,
+                                isLoading: controller.isLoading,
+                                width: double.infinity,
+                                type: ButtonType.primary,
+                              ),
+                              SizedBox(height: 16.0),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Already have an account? ',
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                  GestureDetector(
+                                    onTap: controller.toggleAuthMode,
+                                    child: Text(
+                                      'Log In',
+                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                        color: AppTheme.primaryColor,
+                                        fontWeight: FontWeight.w600,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
+            }),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildLoginForm(ThemeData theme) {
+  Widget _buildLoginForm() {
     return Form(
       key: controller.loginFormKey,
       child: Column(
         children: [
-          Text(
-            'Login',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Username Field
+          // Email/Username Field
           AppTextField(
-            controller: controller.usernameController,
             label: 'Username or Email',
-            prefixIcon: Icons.person,
+            hint: 'Enter your username or email',
+            controller: controller.emailController,
+            prefixIcon: Icons.account_circle_outlined,
+            keyboardType: TextInputType.emailAddress,
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Please enter username or email';
+                return 'Username or email is required';
               }
               return null;
             },
           ),
-          const SizedBox(height: 16),
-
+          
           // Password Field
-          Obx(() => AppTextField(
-                controller: controller.passwordController,
-                label: 'Password',
-                prefixIcon: Icons.lock,
-                obscureText: controller.obscurePassword.value,
-                suffixIcon: controller.obscurePassword.value
-                    ? Icons.visibility
-                    : Icons.visibility_off,
-                onSuffixTap: controller.togglePasswordVisibility,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter password';
-                  }
-                  return null;
-                },
-              )),
-
-          const SizedBox(height: 24),
-
-          // Error Message
-          Obx(() => controller.errorMessage.value.isNotEmpty
-              ? Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Text(
-                    controller.errorMessage.value,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.red.shade700,
-                    ),
-                  ),
-                )
-              : const SizedBox()),
-
-          // Login Button
-          Obx(() => AppButton(
-                text: 'Login',
-                onPressed: controller.isLoading ? null : controller.login,
-                isLoading: controller.isLoading,
-                width: double.infinity,
-              )),
-
-          const SizedBox(height: 16),
-
-          // Forgot Password
-          TextButton(
-            onPressed: () {
-              // TODO: Implement forgot password
-            },
-            child: Text(
-              'Forgot Password?',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppTheme.primaryColor,
-              ),
-            ),
+          AppTextField(
+            label: 'Password',
+            hint: 'Enter your password',
+            controller: controller.passwordController,
+            prefixIcon: Icons.lock_outline,
+            suffixIcon: controller.obscurePassword.value 
+                ? Icons.visibility_off 
+                : Icons.visibility,
+            onSuffixTap: controller.togglePasswordVisibility,
+            obscureText: controller.obscurePassword.value,
+            validator: controller.validatePassword,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildRegisterForm(ThemeData theme) {
+  Widget _buildRegisterFormCustom(BuildContext context) {
     return Form(
       key: controller.registerFormKey,
       child: Column(
         children: [
-          Text(
-            'Register',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 24),
-
           // Name Field
           AppTextField(
-            controller: controller.nameController,
             label: 'Full Name',
+            hint: 'Enter your full name',
+            controller: controller.nameController,
             prefixIcon: Icons.person_outline,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter your full name';
-              }
-              return null;
-            },
+            validator: controller.validateName,
           ),
-          const SizedBox(height: 16),
-
-          // Username Field
           AppTextField(
-            controller: controller.usernameController,
             label: 'Username',
-            prefixIcon: Icons.person,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter username';
-              }
-              if (value.length < 3) {
-                return 'Username must be at least 3 characters';
-              }
-              return null;
-            },
+            hint: 'Enter your Username',
+            controller: controller.usernameController,
+            prefixIcon: Icons.person_outline,
+            validator: controller.validateUsername,
           ),
-          const SizedBox(height: 16),
-
-          // Email Field
+          SizedBox(height: 12.0),
           AppTextField(
-            controller: controller.emailController,
             label: 'Email',
-            prefixIcon: Icons.email,
+            hint: 'Enter your email',
+            controller: controller.emailController,
+            prefixIcon: Icons.email_outlined,
             keyboardType: TextInputType.emailAddress,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter email';
-              }
-              if (!GetUtils.isEmail(value)) {
-                return 'Please enter a valid email';
-              }
-              return null;
-            },
+            validator: controller.validateEmail,
           ),
-          const SizedBox(height: 16),
-
+          SizedBox(height: 12.0),
+          AppTextField(
+            label: 'Phone Number',
+            hint: '(XXX) XXX-XXXX',
+            controller: controller.phoneController,
+            prefixIcon: Icons.flag,
+            keyboardType: TextInputType.phone,
+            validator: controller.validatePhone,
+          ),
+          SizedBox(height: 12.0),
           // Password Field
-          Obx(() => AppTextField(
-                controller: controller.passwordController,
-                label: 'Password',
-                prefixIcon: Icons.lock,
-                obscureText: controller.obscurePassword.value,
-                suffixIcon: controller.obscurePassword.value
-                    ? Icons.visibility
-                    : Icons.visibility_off,
-                onSuffixTap: controller.togglePasswordVisibility,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter password';
-                  }
-                  if (value.length < 6) {
-                    return 'Password must be at least 6 characters';
-                  }
-                  return null;
-                },
-              )),
-          const SizedBox(height: 16),
-
-          // Confirm Password Field
-          Obx(() => AppTextField(
-                controller: controller.confirmPasswordController,
-                label: 'Confirm Password',
-                prefixIcon: Icons.lock_outline,
-                obscureText: controller.obscureConfirmPassword.value,
-                suffixIcon: controller.obscureConfirmPassword.value
-                    ? Icons.visibility
-                    : Icons.visibility_off,
-                onSuffixTap: controller.toggleConfirmPasswordVisibility,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please confirm password';
-                  }
-                  if (value != controller.passwordController.text) {
-                    return 'Passwords do not match';
-                  }
-                  return null;
-                },
-              )),
-
-          const SizedBox(height: 24),
-
-          // Error Message
-          Obx(() => controller.errorMessage.value.isNotEmpty
-              ? Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Text(
-                    controller.errorMessage.value,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.red.shade700,
-                    ),
-                  ),
-                )
-              : const SizedBox()),
-
-          // Register Button
-          Obx(() => AppButton(
-                text: 'Register',
-                onPressed: controller.isLoading ? null : controller.register,
-                isLoading: controller.isLoading,
-                width: double.infinity,
-              )),
+          AppTextField(
+            label: 'Password',
+            hint: 'Create a password',
+            controller: controller.passwordController,
+            prefixIcon: Icons.lock_outline,
+            suffixIcon: controller.obscurePassword.value 
+                ? Icons.visibility_off 
+                : Icons.visibility,
+            onSuffixTap: controller.togglePasswordVisibility,
+            obscureText: controller.obscurePassword.value,
+            validator: controller.validatePassword,
+          ),
+          SizedBox(height: 12.0),
+          AppTextField(
+            label: 'Confirm Password',
+            hint: 'Confirm your password',
+            controller: controller.confirmPasswordController,
+            prefixIcon: Icons.lock_outline,
+            suffixIcon: controller.obscurePassword.value 
+                ? Icons.visibility_off 
+                : Icons.visibility,
+            onSuffixTap: controller.togglePasswordVisibility,
+            obscureText: controller.obscurePassword.value,
+            validator: controller.validateConfirmPassword,
+          ),
         ],
       ),
     );
