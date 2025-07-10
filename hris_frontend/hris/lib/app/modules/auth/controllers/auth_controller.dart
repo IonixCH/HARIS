@@ -12,6 +12,8 @@ class AuthController extends GetxController {
   final passwordController = TextEditingController();
   final nameController = TextEditingController();
   final confirmPasswordController = TextEditingController();
+  final dobController = TextEditingController();
+  final phoneController = TextEditingController();
   
   // Form keys
   final loginFormKey = GlobalKey<FormState>();
@@ -22,7 +24,8 @@ class AuthController extends GetxController {
   final RxBool obscurePassword = true.obs;
   final RxBool obscureConfirmPassword = true.obs;
   final RxString errorMessage = ''.obs;
-  
+  final RxBool rememberMe = false.obs;
+
   // Getters
   bool get isLoading => _authService.isLoading;
   bool get isLoggedIn => _authService.isLoggedIn;
@@ -69,6 +72,9 @@ class AuthController extends GetxController {
     passwordController.dispose();
     nameController.dispose();
     confirmPasswordController.dispose();
+    // Tambahan dispose
+    dobController.dispose();
+    phoneController.dispose();
     super.onClose();
   }
 
@@ -95,6 +101,8 @@ class AuthController extends GetxController {
     passwordController.clear();
     nameController.clear();
     confirmPasswordController.clear();
+    dobController.clear();
+    phoneController.clear();
     errorMessage.value = '';
   }
 
@@ -163,7 +171,7 @@ class AuthController extends GetxController {
     
     try {
       final response = await _authService.login(
-        usernameController.text.trim(),
+        emailController.text.trim(),
         passwordController.text,
       );
       
@@ -266,6 +274,50 @@ class AuthController extends GetxController {
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
+    }
+  }
+
+  void toggleRememberMe(bool? value) {
+    if (value != null) rememberMe.value = value;
+  }
+
+  void forgotPassword() {
+    // TODO: Implementasi reset password
+    Get.snackbar('Info', 'Fitur lupa password belum tersedia');
+  }
+
+  void loginWithGoogle() {
+    // TODO: Implementasi login Google
+    Get.snackbar('Info', 'Login dengan Google belum tersedia');
+  }
+
+  void registerWithGoogle() {
+    // TODO: Implementasi register Google
+    Get.snackbar('Info', 'Register dengan Google belum tersedia');
+  }
+
+  // Validator untuk nomor telepon
+  String? validatePhone(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Phone number is required';
+    }
+    if (!RegExp(r'^[0-9()+ -]{8,}$').hasMatch(value)) {
+      return 'Enter a valid phone number';
+    }
+    return null;
+  }
+
+  // Fungsi pickDate untuk date picker
+  Future<void> pickDate(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().subtract(Duration(days: 365*18)),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      dobController.text = '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
     }
   }
 }
