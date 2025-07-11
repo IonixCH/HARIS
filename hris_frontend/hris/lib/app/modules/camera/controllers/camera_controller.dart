@@ -2,15 +2,26 @@ import 'package:get/get.dart';
 import 'package:camera/camera.dart' as cam;
 import 'package:flutter/material.dart';
 import 'dart:developer' as developer;
+import 'dart:convert';
+import '../../../services/auth_service.dart';
+import '../../../data/providers/api_service.dart';
+import '../../../utils/time_utils.dart';
+import '../../home/controllers/home_controller.dart';
+import '../../gps/controllers/gps_controller.dart';
 
 class CameraController extends GetxController {
   // Camera related
   cam.CameraController? cameraController;
   final RxBool isCameraInitialized = false.obs;
   final RxBool isFlashOn = false.obs;
+  final RxBool isProcessing = false.obs;
   
   // Available cameras
   List<cam.CameraDescription> cameras = [];
+  
+  // Services
+  final AuthService _authService = Get.find();
+  final ApiService _apiService = Get.find();
 
   @override
   void onInit() {
@@ -92,27 +103,93 @@ class CameraController extends GetxController {
     }
     
     try {
+      isProcessing.value = true;
+      
       final cam.XFile picture = await cameraController!.takePicture();
       developer.log('Picture taken: ${picture.path}', name: 'CameraController');
       
-      Get.snackbar(
-        'Photo Captured', 
-        'Photo saved successfully',
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-        icon: const Icon(Icons.camera_alt, color: Colors.white),
+      // Convert image to base64
+      final bytes = await picture.readAsBytes();
+      final base64Image = base64Encode(bytes);
+      
+      // Get GPS controller data
+      GpsController gpsController;
+      try {
+        gpsController = Get.find<GpsController>();
+      } catch (e) {
+        developer.log('GPS Controller not found, creating new one', name: 'CameraController');
+        gpsController = Get.put(GpsController());
+        // Give some time for GPS to initialize
+        await Future.delayed(Duration(seconds: 2));
+      }
+      
+      // Ensure GPS has current location
+      if (gpsController.currentLocation.value.latitude == -6.969182 && 
+          gpsController.currentLocation.value.longitude == 107.629251) {
+        developer.log('GPS still using default location, refreshing...', name: 'CameraController');
+        await gpsController.refreshLocation();
+      }
+      
+      // Perform check-in with location and photo
+      final response = await _apiService.toggleCheckInOutWithLocation(
+        sessionToken: _authService.sessionToken,
+        latitude: gpsController.currentLocation.value.latitude.toString(),
+        longitude: gpsController.currentLocation.value.longitude.toString(),
+        location: gpsController.currentAddress.value,
+        cameraImage: base64Image,
+        notes: 'Check-in via Face recognition',
       );
       
-      // Here you can process the image or send it to a server
+      if (response.success && response.data != null) {
+        final result = response.data!;
+        
+        // Update home controller using dedicated method
+        final homeController = Get.find<HomeController>();
+        final checkInTimeFormatted = result.checkInTime?.isNotEmpty == true 
+            ? result.checkInTime! 
+            : TimeUtils.formatTime12Hour(DateTime.now());
+            
+        homeController.updateCheckInStatus(
+          isCheckedInStatus: result.isCheckedIn,
+          checkInTimeValue: checkInTimeFormatted,
+          checkOutTimeValue: '--:--',
+          workingHoursValue: '00:00:00',
+        );
+        
+        developer.log('Camera check-in successful, updated HomeController state', name: 'CameraController');
+        
+        Get.snackbar(
+          'Check-in Successful', 
+          'Welcome! You have been checked in at $checkInTimeFormatted',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          icon: const Icon(Icons.check_circle, color: Colors.white),
+          duration: const Duration(seconds: 3),
+        );
+        
+        // Navigate back to home
+        Get.offAllNamed('/home');
+        
+      } else {
+        Get.snackbar(
+          'Check-in Failed', 
+          response.message,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 3),
+        );
+      }
       
     } catch (e) {
       developer.log('Take picture failed: $e', name: 'CameraController');
       Get.snackbar(
         'Camera Error', 
-        'Failed to take picture: $e',
+        'Failed to process check-in: $e',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
+    } finally {
+      isProcessing.value = false;
     }
   }
 

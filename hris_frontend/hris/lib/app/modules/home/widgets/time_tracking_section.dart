@@ -91,14 +91,17 @@ class TimeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Obx(() => Text(
-            time.value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          )),
+          Obx(() {
+            final timeValue = time.value.isNotEmpty ? time.value : '--:--';
+            return Text(
+              timeValue,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            );
+          }),
         ],
       ),
     );

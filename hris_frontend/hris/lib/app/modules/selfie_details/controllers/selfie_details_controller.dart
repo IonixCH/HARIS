@@ -1,5 +1,7 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
+import '../../../data/providers/api_service.dart';
+import '../../../services/auth_service.dart';
 
 class SelfieDetailsController extends GetxController {
   final RxString imagePath = ''.obs;
@@ -17,43 +19,45 @@ class SelfieDetailsController extends GetxController {
     if (args != null && args['imagePath'] != null) {
       imagePath.value = args['imagePath'];
     }
-    
     getCurrentTime();
     getCurrentLocation();
-    validatePhoto();
+    // Tidak perlu validasi radius lokal, biarkan backend
   }
 
   void validatePhoto() {
-    // Add your photo validation logic here
-    // For now, we'll set it as "Not Valid!" as shown in the screenshot
-    photoStatus.value = 'Not Valid!';
+    // Validasi foto bisa tetap ada jika ingin cek kualitas gambar, dsb
+    photoStatus.value = 'Valid';
   }
 
   void retakePhoto() {
     Get.back(); // Go back to camera
   }
 
-  void checkIn() {
-    if (photoStatus.value == 'Not Valid!') {
-      Get.snackbar(
-        'Check-in Failed',
-        'Please retake your photo within the check-in area',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        icon: const Icon(Icons.error, color: Colors.white),
-      );
+  Future<void> checkIn() async {
+    // Ambil session dan user id dari AuthService
+    final authService = Get.find<AuthService>();
+    final apiService = Get.find<ApiService>();
+    final sessionToken = authService.sessionToken;
+    final userId = authService.currentUser?.id;
+    if (sessionToken.isEmpty || userId == null) {
+      Get.snackbar('Check-in Failed', 'Session atau data user tidak valid', backgroundColor: Colors.red, colorText: Colors.white);
       return;
     }
-    
-    Get.snackbar(
-      'Check-in Successful',
-      'You have successfully checked in',
-      backgroundColor: Colors.green,
-      colorText: Colors.white,
-      icon: const Icon(Icons.check_circle, color: Colors.white),
+    // Kirim request ke backend
+    final response = await apiService.checkIn(
+      sessionToken: sessionToken,
+      employeeId: userId, // gunakan id user, backend handle mapping
+      latitude: latitude.value,
+      longitude: longitude.value,
+      location: address.value,
+      notes: '',
     );
-    
-    Get.offAllNamed('/home');
+    if (response.success) {
+      Get.snackbar('Check-in Successful', response.message, backgroundColor: Colors.green, colorText: Colors.white);
+      Get.offAllNamed('/home');
+    } else {
+      Get.snackbar('Check-in Failed', response.message, backgroundColor: Colors.red, colorText: Colors.white);
+    }
   }
 
   void getCurrentTime() {
