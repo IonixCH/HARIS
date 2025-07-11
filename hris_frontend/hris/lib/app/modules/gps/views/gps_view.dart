@@ -1,40 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import '../controllers/gps_controller.dart';
 
-class GpsView extends StatelessWidget {
+class GpsView extends GetView<GpsController> {
   const GpsView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Koordinat Mall of Istanbul sebagai contoh
-    const officeLatLng = LatLng(-6.986670, 107.637879);
-
     return Scaffold(
-      body: Stack(
+      body: Obx(() => Stack(
         children: [
           // Map dengan marker dan circle
           Positioned.fill(
             child: FlutterMap(
               options: MapOptions(
-                center: officeLatLng,
+                center: controller.currentLocation.value,
                 zoom: 14.0,
-                keepAlive: true,  // tambahkan ini
+                keepAlive: true,
               ),
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.app',
                 ),
+                // Office marker
                 MarkerLayer(
                   markers: [
                     Marker(
                       width: 40,
                       height: 40,
-                      point: officeLatLng,
-                      child: const Icon(    // ganti builder menjadi child
-                        Icons.location_on,
+                      point: controller.officeLatLng.value,
+                      child: const Icon(
+                        Icons.business,
+                        color: Colors.blue,
+                        size: 40,
+                      ),
+                    ),
+                    // Current location marker
+                    Marker(
+                      width: 40,
+                      height: 40,
+                      point: controller.currentLocation.value,
+                      child: const Icon(
+                        Icons.my_location,
                         color: Colors.red,
                         size: 40,
                       ),
@@ -44,6 +53,17 @@ class GpsView extends StatelessWidget {
               ],
             ),
           ),
+
+          // Loading overlay
+          if (controller.isLocationLoading.value)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withOpacity(0.3),
+                child: const Center(
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+            ),
 
           // Tombol back dan judul
           Positioned(
@@ -59,12 +79,18 @@ class GpsView extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 const Text(
-                  'Check-in',
+                  'Check-in Location',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 22,
                     color: Colors.black,
                   ),
+                ),
+                const Spacer(),
+                // Refresh button
+                IconButton(
+                  icon: const Icon(Icons.refresh, color: Colors.black87),
+                  onPressed: controller.refreshLocation,
                 ),
               ],
             ),
@@ -84,31 +110,44 @@ class GpsView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Status box biru
+                  // Status box
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF247BFF),
+                      color: controller.isInRange.value ? const Color(0xFF247BFF) : Colors.red,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "You are inside of the check-in area!",
-                          style: TextStyle(
+                          controller.isInRange.value 
+                              ? "You are inside of the check-in area!"
+                              : "You are outside of the check-in area!",
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          "You are now able to check-in",
-                          style: TextStyle(
+                          controller.isInRange.value
+                              ? "You are now able to check-in"
+                              : "Please move closer to the office location",
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Distance: ${controller.distanceFromOffice.value.toStringAsFixed(0)} meters",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -124,24 +163,24 @@ class GpsView extends StatelessWidget {
                       color: const Color(0xFFF2F6FE),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           "Current Location",
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          "Jl Sukapura",
-                          style: TextStyle(fontSize: 14),
+                          controller.currentAddress.value,
+                          style: const TextStyle(fontSize: 14),
                         ),
                         Text(
-                          "-6.969182429129492, 107.62925091349445",
-                          style: TextStyle(fontSize: 13, color: Colors.black54),
+                          "${controller.currentLocation.value.latitude.toStringAsFixed(6)}, ${controller.currentLocation.value.longitude.toStringAsFixed(6)}",
+                          style: const TextStyle(fontSize: 13, color: Colors.black54),
                         ),
                       ],
                     ),
@@ -153,33 +192,71 @@ class GpsView extends StatelessWidget {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF247BFF),
+                        backgroundColor: controller.isInRange.value ? const Color(0xFF247BFF) : Colors.grey,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
-                      onPressed: () async {
+                      onPressed: controller.isInRange.value ? () async {
                         final result = await Get.toNamed('/camera');
                         if (result != null) {
                           print('Image path: $result');
                         }
-                      },
-                      child: const Text(
-                        "Check In using Selfie",
-                        style: TextStyle(
+                      } : null,
+                      child: Text(
+                        controller.isInRange.value ? "Check In using Selfie" : "Move Closer to Office",
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  
+                  // Set Office Location Button
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.business, size: 40, color: Colors.blue),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Set Office Location',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Click below to set office location to your current position',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: () => controller.setOfficeLocationToCurrent(),
+                            icon: const Icon(Icons.my_location),
+                            label: const Text('Set as Office Location'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.orange,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

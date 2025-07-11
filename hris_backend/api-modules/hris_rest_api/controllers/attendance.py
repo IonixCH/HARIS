@@ -71,52 +71,34 @@ class AttendanceController(http.Controller):
         )
     
     def _get_user_from_session(self):
-        """Get user from session using proper authentication"""
+        """Get user from session using simplified authentication"""
         try:
-            # First check if there's an Authorization header
+            # Check Authorization header first
             auth_header = request.httprequest.headers.get('Authorization', '')
+            _logger.info(f"Auth header received: {auth_header[:50]}...")
+            
             if auth_header.startswith('Bearer '):
                 session_token = auth_header.replace('Bearer ', '')
-                _logger.info(f"Attendance request with token: {session_token}")
+                _logger.info(f"Attendance request with Bearer token: {session_token[:10]}...")
                 
-                # For development: Get user from session token (simplified approach)
-                # This should match the logic from auth controller
-                try:
-                    # Find the most recent active user based on session token pattern
-                    # In a real implementation, you'd store and validate session tokens properly
-                    recent_user = request.env['res.users'].sudo().search([
-                        ('active', '=', True),
-                        ('login', '!=', False)
-                    ], order='login_date desc', limit=1)
-                    
-                    if recent_user:
-                        _logger.info(f"Using session user: {recent_user.name} (ID: {recent_user.id})")
-                        return recent_user
-                        
-                except Exception as e:
-                    _logger.error(f"Error finding user for session token: {str(e)}")
-            
-            # Check if there's a valid session without Authorization header
-            if hasattr(request, 'session') and request.session.uid:
-                user = request.env['res.users'].sudo().browse(request.session.uid)
-                if user.exists():
-                    _logger.info(f"Using current session user: {user.name} (ID: {user.id})")
-                    return user
-            
-            # Check for session cookie
-            session_id = request.httprequest.cookies.get('session_id')
-            if session_id:
-                # Try to get session from database
-                try:
-                    session_store = request.env['ir.http']._get_session_store()
-                    session_data = session_store.get(session_id)
-                    if session_data and session_data.get('uid'):
-                        user = request.env['res.users'].sudo().browse(session_data['uid'])
-                        if user.exists():
-                            _logger.info(f"Using cookie session user: {user.name} (ID: {user.id})")
-                            return user
-                except Exception as e:
-                    _logger.error(f"Error getting session from cookie: {str(e)}")
+                # Use session manager for lookup
+                from .session_manager import session_manager
+                uid = session_manager.get_user_id(session_token)
+                _logger.info(f"Session manager returned user ID: {uid}")
+                
+                if uid:
+                    user = request.env['res.users'].sudo().browse(uid)
+                    if user.exists():
+                        _logger.info(f"Found user: {user.name} (ID: {user.id})")
+                        return user
+                    else:
+                        _logger.warning(f"User ID {uid} not found in database")
+                else:
+                    _logger.warning(f"Session token not found in session manager")
+                    # Debug: Print all sessions
+                    _logger.warning(f"Available sessions: {list(session_manager._sessions.keys())}")
+            else:
+                _logger.warning("No valid Authorization header found")
                         
         except Exception as e:
             _logger.error(f"Session lookup error: {str(e)}")
@@ -267,7 +249,7 @@ class AttendanceController(http.Controller):
 
     @http.route('/api/attendance/toggle', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def toggle_checkin_checkout(self):
-        """Toggle check-in/check-out for current user"""
+        """Toggle check-in/check-out for current user with GPS and camera validation"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
             
@@ -277,13 +259,65 @@ class AttendanceController(http.Controller):
             if not user:
                 return self._error_response("Authentication required", 401)
             
+            # Get request data for GPS and other info
+            try:
+                data = json.loads(request.httprequest.data.decode('utf-8')) if request.httprequest.data else {}
+            except json.JSONDecodeError:
+                data = {}
+            
+            latitude = data.get('latitude')
+            longitude = data.get('longitude')
+            location = data.get('location', 'Unknown Location')
+            notes = data.get('notes', '')
+            camera_image = data.get('camera_image')  # Base64 image from camera
+            
+            # Validate GPS coordinates are provided
+            if not latitude or not longitude:
+                return self._error_response("GPS coordinates are required for attendance", 400)
+            
+            # Validate camera image is provided
+            if not camera_image:
+                return self._error_response("Camera photo is required for attendance", 400)
+            
             # Get employee record
             employee = request.env['hr.employee'].sudo().search([
                 ('user_id', '=', user.id)
             ], limit=1)
             
             if not employee:
-                return self._error_response("Employee record not found", 404)
+                # Auto-create employee if needed
+                company = request.env.company
+                employee = request.env['hr.employee'].sudo().create({
+                    'name': user.name,
+                    'work_email': user.email,
+                    'user_id': user.id,
+                    'company_id': company.id,
+                })
+                _logger.info(f"Auto-created employee: {employee.id} for user {user.name}")
+            
+            # Validate GPS radius
+            company = employee.company_id or request.env.company
+            office_lat = company.latitude or -6.969182
+            office_lon = company.longitude or 107.629251
+            
+            _logger.info(f"[TOGGLE] GPS Check - office: ({office_lat}, {office_lon}), user: ({latitude}, {longitude})")
+            
+            try:
+                user_lat_f = float(latitude)
+                user_lon_f = float(longitude)
+                office_lat_f = float(office_lat)
+                office_lon_f = float(office_lon)
+                distance = geodesic((user_lat_f, user_lon_f), (office_lat_f, office_lon_f)).meters
+                within_radius = self._is_within_radius(latitude, longitude, office_lat, office_lon, 2000)
+                
+                _logger.info(f"[TOGGLE] Distance: {distance} meter, Within radius: {within_radius}")
+                
+                if not within_radius:
+                    return self._error_response(f"Anda di luar area kantor. Jarak: {distance/1000:.2f} km dari kantor (max: 2.0 km)", 400)
+                    
+            except Exception as e:
+                _logger.error(f"[TOGGLE] Error calculating distance: {e}")
+                return self._error_response("Error validating location", 500)
             
             # Check if already checked in today
             today = datetime.now().date()
@@ -297,72 +331,60 @@ class AttendanceController(http.Controller):
             if existing_attendance:
                 # Check out
                 try:
-                    with request.env.cr.savepoint():
-                        check_out_time = self._get_current_datetime_local()
-                        # Convert to UTC for storage
-                        check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
-                        
-                        # Check for constraint violations before update
-                        if existing_attendance.check_out:
-                            return self._error_response("Already checked out for today", 400)
-                        
-                        # Handle potential constraint violations
-                        try:
-                            # First, check if this would create a duplicate in overtime table
-                            request.env.cr.execute("""
-                                SELECT COUNT(*) FROM hr_attendance_overtime 
-                                WHERE employee_id = %s AND date = %s
-                            """, (employee.id, today.strftime('%Y-%m-%d')))
-                            
-                            overtime_count = request.env.cr.fetchone()[0]
-                            if overtime_count > 0:
-                                # Delete existing overtime record to prevent constraint violation
-                                request.env.cr.execute("""
-                                    DELETE FROM hr_attendance_overtime 
-                                    WHERE employee_id = %s AND date = %s
-                                """, (employee.id, today.strftime('%Y-%m-%d')))
-                            
-                            existing_attendance.sudo().write({
-                                'check_out': check_out_utc
-                            })
-                        except Exception as constraint_error:
-                            _logger.error(f"Constraint error during checkout: {str(constraint_error)}")
-                            # Try alternative approach - update without triggering overtime computation
-                            request.env.cr.execute("""
-                                UPDATE hr_attendance 
-                                SET check_out = %s 
-                                WHERE id = %s
-                            """, (check_out_utc, existing_attendance.id))
-                            request.env.cr.commit()
-                        
-                        # Force commit the transaction
-                        request.env.cr.commit()
-                        
-                        # Calculate working hours using local times
-                        check_in_local = existing_attendance.check_in
-                        if check_in_local.tzinfo is None:
-                            # Assume stored time is in local timezone
-                            indonesia_tz = pytz.timezone('Asia/Jakarta')
-                            check_in_local = indonesia_tz.localize(check_in_local)
-                        else:
-                            check_in_local = check_in_local.astimezone(pytz.timezone('Asia/Jakarta'))
-                        
-                        duration = check_out_time - check_in_local
-                        hours = int(duration.total_seconds() // 3600)
-                        minutes = int((duration.total_seconds() % 3600) // 60)
-                        seconds = int(duration.total_seconds() % 60)
-                        working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-                        
-                        check_out_formatted = self._format_time_local(check_out_time)
-                        
-                        return self._json_response({
-                            'action': 'check_out',
-                            'check_out_time': check_out_formatted,
-                            'working_hours': working_hours,
-                            'is_checked_in': False,
-                            'message': f'Successfully checked out at {check_out_formatted}'
-                        }, message="Check out successful")
-                        
+                    check_out_time = self._get_current_datetime_local()
+                    # Convert to UTC for storage
+                    check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    
+                    # Check for constraint violations before update
+                    if existing_attendance.check_out:
+                        return self._error_response("Already checked out for today", 400)
+                    
+                    # Simple direct SQL update to avoid ORM constraints
+                    _logger.info(f"Updating checkout for attendance ID: {existing_attendance.id}")
+                    request.env.cr.execute("""
+                        UPDATE hr_attendance 
+                        SET check_out = %s 
+                        WHERE id = %s AND check_out IS NULL
+                    """, (check_out_utc, existing_attendance.id))
+                    
+                    # Check if update was successful
+                    if request.env.cr.rowcount == 0:
+                        return self._error_response("Failed to update checkout - already checked out", 400)
+                    
+                    # Commit the transaction
+                    request.env.cr.commit()
+                    _logger.info(f"Checkout committed successfully for attendance ID: {existing_attendance.id}")
+                    
+                    # Calculate working hours using local times
+                    check_in_local = existing_attendance.check_in
+                    if check_in_local.tzinfo is None:
+                        # Assume stored time is in local timezone
+                        indonesia_tz = pytz.timezone('Asia/Jakarta')
+                        check_in_local = indonesia_tz.localize(check_in_local)
+                    else:
+                        check_in_local = check_in_local.astimezone(pytz.timezone('Asia/Jakarta'))
+                    
+                    duration = check_out_time - check_in_local
+                    hours = int(duration.total_seconds() // 3600)
+                    minutes = int((duration.total_seconds() % 3600) // 60)
+                    seconds = int(duration.total_seconds() % 60)
+                    working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                    
+                    check_out_formatted = self._format_time_local(check_out_time)
+                    
+                    # Log attendance with GPS and camera info
+                    _logger.info(f"[TOGGLE CHECKOUT] Employee: {employee.name}, Location: {location}, GPS: ({latitude}, {longitude}), Distance: {distance/1000:.2f} km")
+                    
+                    return self._json_response({
+                        'action': 'check_out',
+                        'check_out_time': check_out_formatted,
+                        'working_hours': working_hours,
+                        'is_checked_in': False,
+                        'location': location,
+                        'distance_from_office': f"{distance/1000:.2f} km",
+                        'message': f'Successfully checked out at {check_out_formatted}'
+                    }, message="Check out successful")
+                    
                 except Exception as checkout_error:
                     _logger.error(f"Error during checkout: {str(checkout_error)}")
                     # Rollback any failed transaction
@@ -374,38 +396,43 @@ class AttendanceController(http.Controller):
             else:
                 # Check in
                 try:
-                    with request.env.cr.savepoint():
-                        check_in_time = self._get_current_datetime_local()
-                        # Convert to UTC for storage
-                        check_in_utc = check_in_time.astimezone(pytz.UTC).replace(tzinfo=None)
-                        
-                        # Check for duplicate check-ins
-                        duplicate_check = request.env['hr.attendance'].sudo().search([
-                            ('employee_id', '=', employee.id),
-                            ('check_in', '>=', today.strftime('%Y-%m-%d 00:00:00')),
-                            ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
-                            ('check_out', '=', False)
-                        ], limit=1)
-                        
-                        if duplicate_check:
-                            return self._error_response("Already checked in for today", 400)
-                        
-                        attendance = request.env['hr.attendance'].sudo().create({
-                            'employee_id': employee.id,
-                            'check_in': check_in_utc,
-                        })
-                        
-                        # Force commit the transaction
-                        request.env.cr.commit()
-                        
-                        check_in_formatted = self._format_time_local(check_in_time)
-                        
-                        return self._json_response({
-                            'action': 'check_in',
-                            'check_in_time': check_in_formatted,
-                            'is_checked_in': True,
-                            'message': f'Successfully checked in at {check_in_formatted}'
-                        }, message="Check in successful")
+                    check_in_time = self._get_current_datetime_local()
+                    # Convert to UTC for storage
+                    check_in_utc = check_in_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    
+                    # Check for duplicate check-ins
+                    duplicate_check = request.env['hr.attendance'].sudo().search([
+                        ('employee_id', '=', employee.id),
+                        ('check_in', '>=', today.strftime('%Y-%m-%d 00:00:00')),
+                        ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
+                        ('check_out', '=', False)
+                    ], limit=1)
+                    
+                    if duplicate_check:
+                        return self._error_response("Already checked in for today", 400)
+                    
+                    # Create new attendance record
+                    attendance = request.env['hr.attendance'].sudo().create({
+                        'employee_id': employee.id,
+                        'check_in': check_in_utc,
+                    })
+                    
+                    # Force commit the transaction
+                    request.env.cr.commit()
+                    
+                    check_in_formatted = self._format_time_local(check_in_time)
+                    
+                    # Log attendance with GPS and camera info
+                    _logger.info(f"[TOGGLE CHECKIN] Employee: {employee.name}, Location: {location}, GPS: ({latitude}, {longitude}), Distance: {distance/1000:.2f} km")
+                    
+                    return self._json_response({
+                        'action': 'check_in',
+                        'check_in_time': check_in_formatted,
+                        'is_checked_in': True,
+                        'location': location,
+                        'distance_from_office': f"{distance/1000:.2f} km",
+                        'message': f'Successfully checked in at {check_in_formatted}'
+                    }, message="Check in successful")
                         
                 except Exception as checkin_error:
                     _logger.error(f"Error during checkin: {str(checkin_error)}")
@@ -425,23 +452,29 @@ class AttendanceController(http.Controller):
                 pass
             return self._error_response(f"Error during check-in/out: {str(e)}", 500)
 
-    def _is_within_radius(self, user_lat, user_lon, office_lat, office_lon, radius_m=100):
+    def _is_within_radius(self, user_lat, user_lon, office_lat, office_lon, radius_m=2000):
         try:
             user_loc = (float(user_lat), float(user_lon))
             office_loc = (float(office_lat), float(office_lon))
             distance = geodesic(user_loc, office_loc).meters
+            _logger.info(f"[RADIUS CHECK] user_loc={user_loc}, office_loc={office_loc}, distance={distance}, radius={radius_m}")
             return distance <= radius_m
         except Exception as e:
-            _logger.error(f"Radius check error: {str(e)}")
+            _logger.error(f"Radius check error: {str(e)} | user_lat={user_lat}, user_lon={user_lon}, office_lat={office_lat}, office_lon={office_lon}")
             return False
 
-    @http.route('/api/attendance/checkin', type='http', auth='user', methods=['POST', 'OPTIONS'], csrf=False)
+    @http.route('/api/attendance/checkin', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def check_in(self):
         """Employee check-in"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
         
         try:
+            # Get user from session using our authentication method
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
             # Get request data
             data = json.loads(request.httprequest.data.decode('utf-8'))
             employee_id = data.get('employee_id')
@@ -450,25 +483,61 @@ class AttendanceController(http.Controller):
             latitude = data.get('latitude')
             longitude = data.get('longitude')
 
-            if not employee_id:
-                return self._error_response("Employee ID is required", 400)
-            if latitude is None or longitude is None:
-                return self._error_response("Latitude and longitude are required", 400)
+            _logger.info(f"[CHECKIN] user={user.name}, employee_id={employee_id}, lat={latitude}, lon={longitude}, location={location}, notes={notes}")
 
-            # Kantor: Sukapura
-            office_lat, office_lon = -6.969182, 107.629251
-            if not self._is_within_radius(latitude, longitude, office_lat, office_lon, 100):
-                return self._error_response("Anda di luar area kantor", 400)
-
-            # Check if employee exists
-            employee = request.env['hr.employee'].browse(employee_id)
-            if not employee.exists():
-                return self._error_response("Employee not found", 404)
+            # Find or create employee record
+            employee = None
+            if employee_id:
+                employee = request.env['hr.employee'].sudo().browse(employee_id)
+                if not employee.exists():
+                    employee = None
             
+            if not employee:
+                # Search by user_id
+                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            
+            if not employee:
+                # Auto-create employee if needed
+                company = request.env.company
+                employee = request.env['hr.employee'].sudo().create({
+                    'name': user.name,
+                    'work_email': user.email,
+                    'user_id': user.id,
+                    'company_id': company.id,
+                })
+                _logger.info(f"[CHECKIN] Auto-created employee: {employee.id} for user {user.name}")
+
+            # Validasi radius dan hitung distance
+            company = employee.company_id or request.env.company
+            office_lat = company.latitude or -6.969182
+            office_lon = company.longitude or 107.629251
+            distance = 0.0
+            within_radius = True
+            
+            _logger.info(f"[CHECKIN] office_lat={office_lat}, office_lon={office_lon}, user_lat={latitude}, user_lon={longitude}")
+            
+            try:
+                user_lat_f = float(latitude)
+                user_lon_f = float(longitude)
+                office_lat_f = float(office_lat)
+                office_lon_f = float(office_lon)
+                distance = geodesic((user_lat_f, user_lon_f), (office_lat_f, office_lon_f)).meters
+                within_radius = self._is_within_radius(latitude, longitude, office_lat, office_lon, 2000)
+                
+                _logger.info(f"[CHECKIN] DISTANCE: {distance} meter, RADIUS: 2000 meter, WITHIN_RADIUS: {within_radius}")
+                
+                if not within_radius:
+                    _logger.warning(f"[CHECKIN] OUTSIDE RADIUS: user=({latitude},{longitude}), office=({office_lat},{office_lon})")
+                    return self._error_response(f"Anda di luar area kantor. Jarak: {distance/1000:.2f} km dari kantor (max: 2.0 km)", 400)
+                    
+            except Exception as e:
+                _logger.error(f"[CHECKIN] Error calculating distance: {e}")
+                # Continue dengan asumsi dalam radius jika ada error
+
             # Check if already checked in today
             today = date.today()
-            existing_attendance = request.env['hr.attendance'].search([
-                ('employee_id', '=', employee_id),
+            existing_attendance = request.env['hr.attendance'].sudo().search([
+                ('employee_id', '=', employee.id),
                 ('check_out', '=', False),
                 ('check_in', '>=', f'{today} 00:00:00'),
                 ('check_in', '<=', f'{today} 23:59:59')
@@ -477,16 +546,15 @@ class AttendanceController(http.Controller):
             if existing_attendance:
                 return self._error_response("Employee is already checked in today", 400)
             
-            # Create check-in record
+            # Create check-in record using sudo() to bypass permissions
             attendance_vals = {
-                'employee_id': employee_id,
+                'employee_id': employee.id,
                 'check_in': datetime.now(),
-                'notes': notes,
-                'location': location,
-                'latitude': latitude,
-                'longitude': longitude,
             }
-            attendance = request.env['hr.attendance'].create(attendance_vals)
+            attendance = request.env['hr.attendance'].sudo().create(attendance_vals)
+            
+            # Log additional info yang tidak disimpan di database
+            _logger.info(f"[CHECKIN] Additional info - Location: {location}, Lat: {latitude}, Lng: {longitude}, Notes: {notes}")
             
             return self._json_response(
                 data={
@@ -497,61 +565,84 @@ class AttendanceController(http.Controller):
                     'latitude': latitude,
                     'longitude': longitude,
                     'notes': notes,
+                    'distance_from_office': f"{distance:.2f} km" if 'distance' in locals() else "N/A",
+                    'within_radius': within_radius if 'within_radius' in locals() else True,
                 },
                 message="Check-in successful"
             )
-            
-        except json.JSONDecodeError:
-            return self._error_response("Invalid JSON data", 400)
+        except json.JSONDecodeError as e:
+            return self._error_response(f"Invalid JSON data: {str(e)}", 400)
         except Exception as e:
-            _logger.error(f"Check-in error: {str(e)}")
-            return self._error_response("Check-in failed", 500)
+            _logger.error(f"Check-in error: {str(e)}", exc_info=True)
+            return self._error_response(f"Check-in failed: {str(e)}", 500)
     
-    @http.route('/api/attendance/checkout', type='http', auth='user', methods=['POST', 'OPTIONS'], csrf=False)
+    @http.route('/api/attendance/checkout', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def check_out(self):
         """Employee check-out"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
         
         try:
+            # Get user from session using our authentication method
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
             # Get request data
             data = json.loads(request.httprequest.data.decode('utf-8'))
             employee_id = data.get('employee_id')
             location = data.get('location')
             notes = data.get('notes', '')
             
-            if not employee_id:
-                return self._error_response("Employee ID is required", 400)
+            # Find employee
+            employee = None
+            if employee_id:
+                employee = request.env['hr.employee'].sudo().browse(employee_id)
+                if not employee.exists():
+                    employee = None
             
-            # Find active check-in for today
-            today = date.today()
-            attendance = request.env['hr.attendance'].search([
-                ('employee_id', '=', employee_id),
-                ('check_out', '=', False),
-                ('check_in', '>=', f'{today} 00:00:00'),
-                ('check_in', '<=', f'{today} 23:59:59')
-            ], limit=1)
+            if not employee:
+                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            
+            if not employee:
+                return self._error_response("Employee not found", 404)
+            
+            # Find active check-in for today (broader search to handle timezone issues)
+            attendance = request.env['hr.attendance'].sudo().search([
+                ('employee_id', '=', employee.id),
+                ('check_out', '=', False)
+            ], limit=1, order='check_in desc')
+            
+            _logger.info(f"[CHECKOUT] Looking for employee {employee.id}, found attendance: {attendance.id if attendance else 'None'}")
             
             if not attendance:
                 return self._error_response("No active check-in found for today", 400)
             
-            # Update with check-out time
-            attendance.write({
-                'check_out': datetime.now()
-            })
-            
-            return self._json_response(
-                data={
-                    'id': attendance.id,
-                    'employee_name': attendance.employee_id.name,
-                    'check_in': attendance.check_in.strftime('%Y-%m-%d %H:%M:%S'),
-                    'check_out': attendance.check_out.strftime('%Y-%m-%d %H:%M:%S'),
-                    'worked_hours': attendance.worked_hours,
-                    'location': location,
-                    'notes': notes,
-                },
-                message="Check-out successful"
-            )
+            # Update with check-out time using direct SQL to bypass ORM constraints
+            try:
+                checkout_time = datetime.now()
+                request.env.cr.execute(
+                    "UPDATE hr_attendance SET check_out = %s WHERE id = %s",
+                    (checkout_time, attendance.id)
+                )
+                request.env.cr.commit()
+                
+                # Build response data manually since we updated via SQL
+                return self._json_response(
+                    data={
+                        'id': attendance.id,
+                        'employee_name': employee.name,
+                        'check_in': attendance.check_in.strftime('%Y-%m-%d %H:%M:%S'),
+                        'check_out': checkout_time.strftime('%Y-%m-%d %H:%M:%S'),
+                        'location': location,
+                        'notes': notes,
+                    },
+                    message="Check-out successful"
+                )
+                
+            except Exception as sql_error:
+                _logger.error(f"Direct SQL update failed: {str(sql_error)}")
+                return self._error_response("Failed to record check-out time", 500)
             
         except json.JSONDecodeError:
             return self._error_response("Invalid JSON data", 400)
@@ -559,13 +650,18 @@ class AttendanceController(http.Controller):
             _logger.error(f"Check-out error: {str(e)}")
             return self._error_response("Check-out failed", 500)
     
-    @http.route('/api/attendance', type='http', auth='user', methods=['GET', 'OPTIONS'], csrf=False)
+    @http.route('/api/attendance', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
     def get_attendance(self):
         """Get attendance records"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
         
         try:
+            # Get user from session using our authentication method
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
             # Get query parameters
             limit = int(request.httprequest.args.get('limit', 20))
             offset = int(request.httprequest.args.get('offset', 0))
@@ -582,9 +678,9 @@ class AttendanceController(http.Controller):
             if date_to:
                 domain.append(('check_in', '<=', f'{date_to} 23:59:59'))
             
-            # Get attendance records
-            attendances = request.env['hr.attendance'].search(domain, limit=limit, offset=offset, order='check_in desc')
-            total_count = request.env['hr.attendance'].search_count(domain)
+            # Get attendance records using sudo()
+            attendances = request.env['hr.attendance'].sudo().search(domain, limit=limit, offset=offset, order='check_in desc')
+            total_count = request.env['hr.attendance'].sudo().search_count(domain)
             
             attendance_data = []
             for attendance in attendances:
@@ -613,20 +709,24 @@ class AttendanceController(http.Controller):
             _logger.error(f"Attendance list error: {str(e)}")
             return self._error_response("Failed to retrieve attendance records", 500)
     
-    @http.route('/api/attendance/status/<int:employee_id>', type='http', auth='user', methods=['GET', 'OPTIONS'], csrf=False)
+    @http.route('/api/attendance/status/<int:employee_id>', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
     def get_attendance_status(self, employee_id):
         """Get current attendance status for employee"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
         
         try:
-            employee = request.env['hr.employee'].browse(employee_id)
+            # Get user from session using our authentication method
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            employee = request.env['hr.employee'].sudo().browse(employee_id)
             if not employee.exists():
                 return self._error_response("Employee not found", 404)
             
-            # Check today's attendance
+            # Check today's attendance using sudo()
             today = date.today()
-            attendance = request.env['hr.attendance'].search([
+            attendance = request.env['hr.attendance'].sudo().search([
                 ('employee_id', '=', employee_id),
                 ('check_in', '>=', f'{today} 00:00:00'),
                 ('check_in', '<=', f'{today} 23:59:59')
@@ -663,3 +763,111 @@ class AttendanceController(http.Controller):
         except Exception as e:
             _logger.error(f"Attendance status error: {str(e)}")
             return self._error_response("Failed to retrieve attendance status", 500)
+
+    @http.route('/api/health', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def health_check(self):
+        """Simple health check endpoint"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+            
+        try:
+            return self._json_response(
+                data={
+                    'status': 'healthy',
+                    'timestamp': datetime.now().isoformat(),
+                    'service': 'HRIS Backend API'
+                },
+                message="Service is running normally"
+            )
+        except Exception as e:
+            _logger.error(f"Health check error: {str(e)}")
+            return self._error_response("Service unhealthy", 500)
+
+    @http.route('/api/attendance/office-location', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
+    def update_office_location(self):
+        """Update office location coordinates in Odoo company settings"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+            
+        try:
+            # Get user from session
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
+            # Parse request data
+            data = json.loads(request.httprequest.data.decode('utf-8'))
+            latitude = data.get('latitude')
+            longitude = data.get('longitude')
+            
+            if not latitude or not longitude:
+                return self._error_response("Latitude and longitude are required", 400)
+            
+            # Validate coordinates
+            try:
+                lat_float = float(latitude)
+                lng_float = float(longitude)
+                
+                if not (-90 <= lat_float <= 90):
+                    return self._error_response("Invalid latitude range (-90 to 90)", 400)
+                if not (-180 <= lng_float <= 180):
+                    return self._error_response("Invalid longitude range (-180 to 180)", 400)
+                    
+            except (ValueError, TypeError):
+                return self._error_response("Invalid coordinate format", 400)
+            
+            # Update company's office location
+            company = user.company_id or request.env.company
+            company.sudo().write({
+                'partner_latitude': lat_float,
+                'partner_longitude': lng_float,
+            })
+            
+            _logger.info(f"Office location updated by user {user.login}: {lat_float}, {lng_float}")
+            
+            return self._json_response(
+                data={
+                    'latitude': lat_float,
+                    'longitude': lng_float,
+                    'company_id': company.id,
+                    'company_name': company.name
+                },
+                message="Office location updated successfully in Odoo"
+            )
+            
+        except Exception as e:
+            _logger.error(f"Update office location error: {str(e)}")
+            return self._error_response("Failed to update office location", 500)
+
+    @http.route('/api/attendance/office-location', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def get_office_location(self):
+        """Get current office location coordinates from Odoo company settings"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+            
+        try:
+            # Get user from session
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
+            # Get company's office location
+            company = user.company_id or request.env.company
+            
+            # Fallback coordinates if not set
+            latitude = getattr(company, 'partner_latitude', None) or -6.969182
+            longitude = getattr(company, 'partner_longitude', None) or 107.629251
+            
+            return self._json_response(
+                data={
+                    'latitude': latitude,
+                    'longitude': longitude,
+                    'company_id': company.id,
+                    'company_name': company.name
+                },
+                message="Office location retrieved successfully from Odoo"
+            )
+            
+        except Exception as e:
+            _logger.error(f"Get office location error: {str(e)}")
+            return self._error_response("Failed to retrieve office location", 500)

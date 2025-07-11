@@ -128,10 +128,23 @@ class AuthController(http.Controller):
                         'job_title': employee.job_id.name if employee and employee.job_id else None,
                     }
                     
-                    return self._json_response(
+                    # Return response with session cookie set
+                    response = self._json_response(
                         data=user_data,
                         message="Login successful"
                     )
+                    
+                    # Set session_id cookie untuk digunakan di request selanjutnya
+                    response.set_cookie(
+                        'session_id', 
+                        session_token, 
+                        max_age=60*60*24*7,  # 7 days
+                        httponly=False,  # Allow JS access
+                        secure=False,  # For development
+                        samesite='Lax'
+                    )
+                    
+                    return response
                 else:
                     return self._error_response("Invalid username or password", 401)
                     
@@ -175,7 +188,7 @@ class AuthController(http.Controller):
 
     @http.route('/api/auth/profile', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
     def get_profile(self):
-        """Get current user profile - simplified version"""
+        """Get current user profile"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
         
@@ -188,40 +201,40 @@ class AuthController(http.Controller):
             session_token = auth_header.replace('Bearer ', '')
             _logger.info(f"Profile request with token: {session_token}")
             
-            # For development: return a mock profile based on the last logged in user
-            # In production, you would validate the session token properly
+            # Check if session exists in our session manager
+            uid = session_manager.get_user_id(session_token)
+            if not uid:
+                return self._error_response("Invalid or expired session", 401)
+            
             try:
-                # Find the most recent active user (simplified for development)
-                recent_user = request.env['res.users'].sudo().search([
-                    ('active', '=', True),
-                    ('login', '!=', False)
-                ], order='login_date desc', limit=1)
+                # Get user by UID from session
+                user = request.env['res.users'].sudo().browse(uid)
+                if not user.exists():
+                    return self._error_response("User not found", 404)
                 
-                if recent_user:
-                    employee = request.env['hr.employee'].sudo().search([('user_id', '=', recent_user.id)], limit=1)
-                    
-                    profile_data = {
-                        'user_id': recent_user.id,
-                        'username': recent_user.login,
-                        'name': recent_user.name,
-                        'email': recent_user.email,
-                        'employee_id': employee.id if employee else None,
-                        'employee_name': employee.name if employee else None,
-                        'department': employee.department_id.name if employee and employee.department_id else None,
-                        'job_title': employee.job_id.name if employee and employee.job_id else None,
-                        'work_phone': employee.work_phone if employee else None,
-                        'mobile_phone': employee.mobile_phone if employee else None,
-                        'work_email': employee.work_email if employee else None,
-                        'manager': employee.parent_id.name if employee and employee.parent_id else None,
-                        'last_login': recent_user.login_date.isoformat() if recent_user.login_date else None,
-                    }
-                    
-                    return self._json_response(
-                        data=profile_data,
-                        message="Profile retrieved successfully"
-                    )
-                else:
-                    return self._error_response("No user found", 404)
+                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+                
+                profile_data = {
+                    'user_id': user.id,
+                    'username': user.login,
+                    'name': user.name,
+                    'email': user.email,
+                    'session_token': session_token,
+                    'employee_id': employee.id if employee else None,
+                    'employee_name': employee.name if employee else None,
+                    'department': employee.department_id.name if employee and employee.department_id else None,
+                    'job_title': employee.job_id.name if employee and employee.job_id else None,
+                    'work_phone': employee.work_phone if employee else None,
+                    'mobile_phone': employee.mobile_phone if employee else None,
+                    'work_email': employee.work_email if employee else None,
+                    'manager': employee.parent_id.name if employee and employee.parent_id else None,
+                    'last_login': user.login_date.isoformat() if user.login_date else None,
+                }
+                
+                return self._json_response(
+                    data=profile_data,
+                    message="Profile retrieved successfully"
+                )
                     
             except Exception as e:
                 _logger.error(f"Profile lookup error: {str(e)}")
