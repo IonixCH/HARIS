@@ -50,14 +50,29 @@ class AuthController extends GetxController {
         retries++;
       }
       
-      // Check if user is already logged in
-      if (_authService.isLoggedIn) {
-        print('✅ User already logged in, redirecting to home');
-        // Small delay to ensure UI is ready
-        await Future.delayed(Duration(milliseconds: 300));
-        Get.offAllNamed('/home');
+      print('🔍 AuthController: Checking initial auth state...');
+      print('🔍 AuthService.isInitialized: ${_authService.isInitialized}');
+      print('🔍 AuthService.isLoggedIn: ${_authService.isLoggedIn}');
+      print('🔍 CurrentUser: ${_authService.currentUser?.name}');
+      print('🔍 SessionToken: ${_authService.sessionToken.isNotEmpty ? "Present" : "Missing"}');
+      
+      // Simple check - only redirect if we have ALL required auth data
+      if (_authService.isLoggedIn && 
+          _authService.currentUser != null && 
+          _authService.sessionToken.isNotEmpty &&
+          _authService.currentUser!.id > 0) {
+        
+        print('✅ User fully authenticated, redirecting to home');
+        // Use Future.delayed to ensure navigation happens after build
+        Future.delayed(Duration(milliseconds: 100), () {
+          try {
+            Get.offAllNamed('/home');
+          } catch (e) {
+            print('Navigation error: $e');
+          }
+        });
       } else {
-        print('ℹ️ User not logged in, staying on auth page');
+        print('ℹ️ User not authenticated, staying on auth page');
       }
     } catch (e) {
       print('❌ Error checking initial auth state: $e');
@@ -170,41 +185,43 @@ class AuthController extends GetxController {
     errorMessage.value = '';
     
     try {
+      print('🔐 Starting login process...');
       final response = await _authService.login(
         emailController.text.trim(),
         passwordController.text,
       );
       
+      print('🔐 Login response: ${response.success} - ${response.message}');
+      
       if (response.success) {
-        Get.snackbar(
-          'Success',
-          response.message,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
+        print('✅ Login successful, user: ${response.data?.name}');
         
-        // Longer delay to ensure session is properly saved
-        await Future.delayed(Duration(milliseconds: 500));
-        
-        // Navigate to home or dashboard
-        Get.offAllNamed('/home');
+        // Use Future.delayed for safe navigation after login
+        Future.delayed(Duration(milliseconds: 100), () {
+          try {
+            Get.offAllNamed('/home');
+          } catch (e) {
+            print('Login navigation error: $e');
+            // Fallback navigation
+            Future.delayed(Duration(milliseconds: 200), () {
+              Get.offAllNamed('/home');
+            });
+          }
+        });
       } else {
+        print('❌ Login failed: ${response.message}');
         errorMessage.value = response.message;
         Get.snackbar(
           'Login Failed',
           response.message,
           backgroundColor: Colors.red,
           colorText: Colors.white,
+          duration: const Duration(seconds: 3),
         );
       }
     } catch (e) {
       errorMessage.value = 'An unexpected error occurred';
-      Get.snackbar(
-        'Error',
-        'An unexpected error occurred: ${e.toString()}',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      // Remove extra snackbar - error is already shown via errorMessage
     }
   }
 
@@ -224,15 +241,15 @@ class AuthController extends GetxController {
       );
       
       if (response.success) {
-        Get.snackbar(
-          'Success',
-          response.message,
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-        );
         
         // Navigate to home or dashboard
-        Get.offAllNamed('/home');
+        Future.delayed(Duration(milliseconds: 100), () {
+          try {
+            Get.offAllNamed('/home');
+          } catch (e) {
+            print('Registration navigation error: $e');
+          }
+        });
       } else {
         errorMessage.value = response.message;
         Get.snackbar(
@@ -240,40 +257,27 @@ class AuthController extends GetxController {
           response.message,
           backgroundColor: Colors.red,
           colorText: Colors.white,
+          duration: const Duration(seconds: 3),
         );
       }
     } catch (e) {
       errorMessage.value = 'An unexpected error occurred';
-      Get.snackbar(
-        'Error',
-        'An unexpected error occurred',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      // Remove extra snackbar - error is already shown via errorMessage
     }
   }
 
   // Logout
   Future<void> logout() async {
     try {
-      final response = await _authService.logout();
-      
-      Get.snackbar(
-        'Success',
-        response.message,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+      await _authService.logout();
       
       // Navigate to login
       Get.offAllNamed('/auth');
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'An error occurred during logout',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      // Just log error, don't show snackbar during logout
+      print('Logout error: $e');
+      // Still redirect to login even if logout fails
+      Get.offAllNamed('/auth');
     }
   }
 

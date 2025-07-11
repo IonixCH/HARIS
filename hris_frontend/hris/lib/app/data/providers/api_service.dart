@@ -19,6 +19,12 @@ class ApiService extends GetxService {
         'Accept': 'application/json',
       };
 
+  Map<String, String> _headersWithAuth(String sessionToken) => {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $sessionToken',
+      };
+
   @override
   void onClose() {
     _client.close();
@@ -150,10 +156,7 @@ class ApiService extends GetxService {
     try {
       final response = await _client.post(
         Uri.parse('$baseUrl${AppConstants.logoutEndpoint}'),
-        headers: {
-          ..._headers,
-          'Authorization': 'Bearer $sessionId',
-        },
+        headers: _headersWithAuth(sessionId),
       ).timeout(timeoutDuration);
       
       if (response.body.isEmpty) {
@@ -190,10 +193,7 @@ class ApiService extends GetxService {
     return _handleRequest<User>(
       () => _client.get(
         Uri.parse('$baseUrl${AppConstants.profileEndpoint}'),
-        headers: {
-          ..._headers,
-          'Authorization': 'Bearer $sessionId',
-        },
+        headers: _headersWithAuth(sessionId),
       ),
       (data) => User.fromJson(data),
     );
@@ -204,10 +204,7 @@ class ApiService extends GetxService {
     return _handleRequest<AttendanceDashboard>(
       () => _client.get(
         Uri.parse('$baseUrl${AppConstants.attendanceDashboardEndpoint}'),
-        headers: {
-          ..._headers,
-          'Authorization': 'Bearer $sessionToken',
-        },
+        headers: _headersWithAuth(sessionToken),
       ),
       (data) => AttendanceDashboard.fromJson(data),
     );
@@ -218,10 +215,7 @@ class ApiService extends GetxService {
     try {
       final response = await _client.post(
         Uri.parse('$baseUrl/attendance/toggle'),
-        headers: {
-          ..._headers,
-          'Authorization': 'Bearer $sessionToken',
-        },
+        headers: _headersWithAuth(sessionToken),
         body: json.encode({}),
       ).timeout(Duration(seconds: 15));
       
@@ -260,6 +254,70 @@ class ApiService extends GetxService {
       return ApiResponse<CheckInOutResponse>(
         success: false,
         message: 'Error: ${e.toString()}',
+      );
+    }
+  }
+
+  // Toggle Check-in/Check-out with GPS and Camera
+  Future<ApiResponse<CheckInOutResponse>> toggleCheckInOutWithLocation({
+    required String sessionToken,
+    required String latitude,
+    required String longitude,
+    required String location,
+    required String cameraImage,
+    String notes = '',
+  }) async {
+    try {
+      final requestBody = {
+        'latitude': latitude,
+        'longitude': longitude,
+        'location': location,
+        'camera_image': cameraImage,
+        'notes': notes,
+      };
+
+      final response = await _client.post(
+        Uri.parse('$baseUrl/attendance/toggle'),
+        headers: _headersWithAuth(sessionToken),
+        body: json.encode(requestBody),
+      ).timeout(Duration(seconds: 15));
+      
+      if (response.body.isEmpty) {
+        return ApiResponse<CheckInOutResponse>(
+          success: false,
+          message: 'Server returned empty response',
+        );
+      }
+
+      final data = json.decode(response.body);
+      
+      if (response.statusCode == 200 && data['success'] == true) {
+        final rawData = data['data'];
+        
+        if (rawData != null) {
+          final parsedData = CheckInOutResponse.fromJson(rawData);
+          return ApiResponse<CheckInOutResponse>(
+            success: true,
+            message: data['message'] ?? 'Request successful',
+            data: parsedData,
+          );
+        } else {
+          return ApiResponse<CheckInOutResponse>(
+            success: true,
+            message: data['message'] ?? 'Request successful',
+          );
+        }
+      } else {
+        return ApiResponse<CheckInOutResponse>(
+          success: false,
+          message: data['message'] ?? 'Request failed',
+        );
+      }
+    } catch (e) {
+      developer.log('Toggle check-in/out with location error: $e');
+      return ApiResponse<CheckInOutResponse>(
+        success: false,
+        message: 'Network error: $e',
       );
     }
   }
@@ -387,10 +445,7 @@ class ApiService extends GetxService {
     try {
       final response = await _client.post(
         Uri.parse('$baseUrl/auth/change-password'),
-        headers: {
-          ..._headers,
-          'Authorization': 'Bearer $sessionToken',
-        },
+        headers: _headersWithAuth(sessionToken),
         body: json.encode({
           'current_password': currentPassword,
           'new_password': newPassword,
@@ -510,5 +565,62 @@ class ApiService extends GetxService {
         message: 'Error: ${e.toString()}',
       );
     }
+  }
+
+  // Check-In (GPS)
+  Future<ApiResponse<Map<String, dynamic>>> checkIn({
+    required String sessionToken,
+    required int employeeId,
+    required String latitude,
+    required String longitude,
+    required String location,
+    String notes = '',
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.post(
+        Uri.parse('$baseUrl/attendance/checkin'),
+        headers: _headersWithAuth(sessionToken),
+        body: json.encode({
+          'employee_id': employeeId,
+          'latitude': latitude,
+          'longitude': longitude,
+          'location': location,
+          'notes': notes,
+        }),
+      ),
+      (data) => data,
+    );
+  }
+
+  // Update office location
+  Future<ApiResponse<Map<String, dynamic>>> updateOfficeLocation({
+    required String sessionToken,
+    required double latitude,
+    required double longitude,
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.post(
+        Uri.parse('$baseUrl/attendance/office-location'),
+        headers: _headersWithAuth(sessionToken),
+        body: json.encode({
+          'latitude': latitude,
+          'longitude': longitude,
+        }),
+      ),
+      (data) => data,
+    );
+  }
+
+  // Get office location
+  Future<ApiResponse<Map<String, dynamic>>> getOfficeLocation({
+    required String sessionToken,
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.get(
+        Uri.parse('$baseUrl/attendance/office-location'),
+        headers: _headersWithAuth(sessionToken),
+      ),
+      (data) => data,
+    );
   }
 }

@@ -16,7 +16,12 @@ class AuthService extends GetxController {
   
   // Getters
   User? get currentUser => _currentUser.value;
-  bool get isLoggedIn => _currentUser.value != null && _sessionToken.value.isNotEmpty;
+  bool get isLoggedIn {
+    final hasUser = _currentUser.value != null;
+    final hasSession = _sessionToken.value.isNotEmpty;
+    final hasValidId = _currentUser.value?.id != null && _currentUser.value!.id != 0;
+    return hasUser && hasSession && hasValidId;
+  }
   bool get isLoading => _isLoading.value;
   bool get isInitialized => _isInitialized.value; // TAMBAH: Getter untuk initialized state
   String get sessionToken => _sessionToken.value;
@@ -72,17 +77,17 @@ class AuthService extends GetxController {
           _currentUser.value = User.fromJson(userData);
           
           print('✅ User data loaded: ${_currentUser.value?.name}');
+          print('📊 Final Auth State: isLoggedIn=${isLoggedIn}, user=${_currentUser.value?.name}, session=${_sessionToken.value.isNotEmpty}');
         } else {
-          print('⚠️ No user data found, clearing session token');
-          _sessionToken.value = '';
+          print('⚠️ No user data found but session exists, keeping session for now');
+          // Don't clear session token immediately - maybe user data can be fetched from server
         }
       } else {
         print('ℹ️ No session token found');
       }
     } catch (e) {
       print('❌ Error loading from storage: $e');
-      // Clear potentially corrupted data
-      await _clearSession();
+      // Don't clear session on error - could be temporary storage issue
     }
   }
   
@@ -110,6 +115,9 @@ class AuthService extends GetxController {
   /// Clear session data from storage
   Future<void> _clearSession() async {
     try {
+      print('🧹 CLEARING SESSION - Called from:');
+      print(StackTrace.current);
+      
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_userKey);
       await prefs.remove(_sessionKey);
@@ -125,23 +133,29 @@ class AuthService extends GetxController {
   
   /// Validate current session by checking profile
   Future<bool> _validateSession() async {
-    if (_sessionToken.value.isEmpty) return false;
+    if (_sessionToken.value.isEmpty) {
+      print('🔍 Session validation: No session token');
+      return false;
+    }
     
     try {
+      print('🔍 Validating session with token: ${_sessionToken.value.substring(0, 10)}...');
       final response = await _apiService.getProfile(_sessionToken.value);
       if (response.success && response.data != null) {
         // Update user data with latest from server
         _currentUser.value = response.data;
+        print('✅ Session validation successful, user: ${response.data?.name}');
         return true;
       } else {
-        // Don't clear session immediately - just return false
-        // Let the user try to use the app, session will be cleared only on logout
-        print('Session validation failed, but keeping session for now');
+        print('⚠️ Session validation failed: ${response.message}');
+        // Clear invalid session immediately
+        await _clearSession();
         return false;
       }
     } catch (e) {
-      print('Session validation error: $e');
-      // Don't clear session on network error - keep it for offline use
+      print('⚠️ Session validation error: $e');
+      // Clear session on network error - this prevents infinite loops
+      await _clearSession();
       return false;
     }
   }
