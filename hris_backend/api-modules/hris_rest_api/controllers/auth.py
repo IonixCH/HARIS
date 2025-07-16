@@ -226,6 +226,7 @@ class AuthController(http.Controller):
                     'job_title': employee.job_id.name if employee and employee.job_id else None,
                     'work_phone': employee.work_phone if employee else None,
                     'mobile_phone': employee.mobile_phone if employee else None,
+                    'phone': user.partner_id.phone if user.partner_id else None,
                     'work_email': employee.work_email if employee else None,
                     'manager': employee.parent_id.name if employee and employee.parent_id else None,
                     'last_login': user.login_date.isoformat() if user.login_date else None,
@@ -258,6 +259,7 @@ class AuthController(http.Controller):
             password = data.get('password')
             name = data.get('name')
             confirm_password = data.get('confirm_password')
+            phone = data.get('phone')
             
             # Validate required fields
             if not all([username, email, password, name]):
@@ -284,6 +286,7 @@ class AuthController(http.Controller):
             
             # Create new user - SUPER SIMPLE APPROACH
             try:
+                _logger.info(f"Register data: username={username}, email={email}, phone={phone}, name={name}")
                 _logger.info(f"Creating user with username: {username}, email: {email}")
                 
                 # Get default company
@@ -295,10 +298,10 @@ class AuthController(http.Controller):
                 with request.env.cr.savepoint():
                     # First create partner record
                     request.env.cr.execute("""
-                        INSERT INTO res_partner (name, email, is_company, company_id, create_date, write_date)
-                        VALUES (%s, %s, false, %s, NOW(), NOW())
+                        INSERT INTO res_partner (name, email, phone, is_company, company_id, create_date, write_date)
+                        VALUES (%s, %s, %s, false, %s, NOW(), NOW())
                         RETURNING id
-                    """, (name, email, default_company.id))
+                    """, (name, email, phone, default_company.id))
                     
                     partner_id = request.env.cr.fetchone()[0]
                     _logger.info(f"Partner created with ID: {partner_id}")
@@ -338,12 +341,12 @@ class AuthController(http.Controller):
                     # Create employee record automatically
                     request.env.cr.execute("""
                         INSERT INTO hr_employee (
-                            name, user_id, work_email, company_id, resource_id,
+                            name, user_id, work_email, work_phone, company_id, resource_id,
                             active, employee_type, create_date, write_date
                         )
-                        VALUES (%s, %s, %s, %s, %s, true, 'employee', NOW(), NOW())
+                        VALUES (%s, %s, %s, %s, %s, %s, true, 'employee', NOW(), NOW())
                         RETURNING id
-                    """, (name, user_id, email, default_company.id, resource_id))
+                    """, (name, user_id, email, phone, default_company.id, resource_id))
                     
                     employee_id = request.env.cr.fetchone()[0]
                     _logger.info(f"Employee created with ID: {employee_id}")
@@ -356,6 +359,7 @@ class AuthController(http.Controller):
                     'username': username,
                     'name': name,
                     'email': email,
+                    'phone': phone, 
                     'employee_id': employee_id,
                     'created_at': datetime.now().isoformat(),
                 }
@@ -401,13 +405,9 @@ class AuthController(http.Controller):
                 return self._error_response("New password must be at least 6 characters", 400)
             
             # Validate session and get user
-            session_info = session_manager.get_session(session_token)
-            if not session_info:
-                return self._error_response("Invalid or expired session", 401)
-            
-            user_id = session_info.get('user_id')
+            user_id = session_manager.get_user_id(session_token)
             if not user_id:
-                return self._error_response("Invalid session data", 401)
+                return self._error_response("Invalid or expired session", 401)
             
             try:
                 # Get user
@@ -444,4 +444,3 @@ class AuthController(http.Controller):
         except Exception as e:
             _logger.error(f"Change password error: {str(e)}")
             return self._error_response("Failed to change password", 500)
-

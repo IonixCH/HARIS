@@ -22,8 +22,6 @@ class AuthView extends GetView<AuthController> {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // HAPUS: Logo, judul, subjudul di luar card
-                    // Card putih berisi header dan form
                     AppCard(
                       padding: EdgeInsets.symmetric(vertical: 32.0, horizontal: 20.0),
                       margin: EdgeInsets.zero,
@@ -33,7 +31,6 @@ class AuthView extends GetView<AuthController> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Logo di dalam card
                             Container(
                               width: 56,
                               height: 56,
@@ -124,18 +121,6 @@ class AuthView extends GetView<AuthController> {
                                 ),
                               ],
                             ),
-                            SizedBox(height: 16.0),
-                            AppButton(
-                              text: 'Database Settings',
-                              onPressed: controller.toggleDatabaseSettings,
-                              width: double.infinity,
-                              type: ButtonType.secondary,
-                            ),
-                            if (controller.showDatabaseSettings.value)
-                              Container(
-                                margin: EdgeInsets.only(top: 16.0),
-                                child: _buildDatabaseSettingsForm(),
-                              ),
                           ],
                         ),
                       ),
@@ -261,7 +246,6 @@ class AuthView extends GetView<AuthController> {
             },
           ),
           
-          // Password Field
           AppTextField(
             label: 'Password',
             hint: 'Enter your password',
@@ -343,88 +327,6 @@ class AuthView extends GetView<AuthController> {
             onSuffixTap: controller.togglePasswordVisibility,
             obscureText: controller.obscurePassword.value,
             validator: controller.validateConfirmPassword,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDatabaseSettingsForm() {
-    return Form(
-      key: controller.databaseFormKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Database Configuration',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          SizedBox(height: 16.0),
-          AppTextField(
-            label: 'Host Name',
-            hint: 'Enter database host',
-            controller: controller.hostController,
-            prefixIcon: Icons.dns,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Host name is required';
-              }
-              return null;
-            },
-          ),
-          SizedBox(height: 12.0),
-          AppTextField(
-            label: 'Port',
-            hint: 'Enter port number',
-            controller: controller.portController,
-            prefixIcon: Icons.settings_ethernet,
-            keyboardType: TextInputType.number,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Port is required';
-              }
-              if (int.tryParse(value) == null) {
-                return 'Please enter a valid port number';
-              }
-              return null;
-            },
-          ),
-          SizedBox(height: 12.0),
-          AppTextField(
-            label: 'Database Name',
-            hint: 'Enter database name',
-            controller: controller.databaseNameController,
-            prefixIcon: Icons.storage,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Database name is required';
-              }
-              return null;
-            },
-          ),
-          SizedBox(height: 16.0),
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  text: 'Cancel',
-                  onPressed: () => controller.showDatabaseSettings.value = false,
-                  type: ButtonType.secondary,
-                ),
-              ),
-              SizedBox(width: 12.0),
-              Expanded(
-                child: AppButton(
-                  text: 'Save',
-                  onPressed: controller.saveDatabaseSettings,
-                  type: ButtonType.primary,
-                ),
-              ),
-            ],
           ),
         ],
       ),

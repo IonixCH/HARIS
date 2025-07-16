@@ -6,7 +6,6 @@ import '../../../data/models/user_model.dart';
 class AuthController extends GetxController {
   final AuthService _authService = Get.find<AuthService>();
   
-  // Form controllers
   final usernameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
@@ -15,25 +14,15 @@ class AuthController extends GetxController {
   final dobController = TextEditingController();
   final phoneController = TextEditingController();
   
-  // Database settings controllers
-  final hostController = TextEditingController();
-  final portController = TextEditingController();
-  final databaseNameController = TextEditingController();
-  
-  // Form keys
   final loginFormKey = GlobalKey<FormState>();
   final registerFormKey = GlobalKey<FormState>();
-  final databaseFormKey = GlobalKey<FormState>();
   
-  // Observable variables
   final RxBool isLoginMode = true.obs;
   final RxBool obscurePassword = true.obs;
   final RxBool obscureConfirmPassword = true.obs;
   final RxString errorMessage = ''.obs;
   final RxBool rememberMe = false.obs;
-  final RxBool showDatabaseSettings = false.obs;
 
-  // Getters
   bool get isLoading => _authService.isLoading;
   bool get isLoggedIn => _authService.isLoggedIn;
   User? get currentUser => _authService.currentUser;
@@ -41,15 +30,13 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // Check if user is already logged in after AuthService is initialized
     _checkInitialAuthState();
   }
   
   Future<void> _checkInitialAuthState() async {
     try {
-      // Wait for AuthService to be initialized
       int retries = 0;
-      const maxRetries = 50; // 5 seconds max wait
+      const maxRetries = 50; 
       const retryDelay = Duration(milliseconds: 100);
       
       while (!_authService.isInitialized && retries < maxRetries) {
@@ -63,14 +50,12 @@ class AuthController extends GetxController {
       print('🔍 CurrentUser: ${_authService.currentUser?.name}');
       print('🔍 SessionToken: ${_authService.sessionToken.isNotEmpty ? "Present" : "Missing"}');
       
-      // Simple check - only redirect if we have ALL required auth data
       if (_authService.isLoggedIn && 
           _authService.currentUser != null && 
           _authService.sessionToken.isNotEmpty &&
           _authService.currentUser!.id > 0) {
         
         print('✅ User fully authenticated, redirecting to home');
-        // Use Future.delayed to ensure navigation happens after build
         Future.delayed(Duration(milliseconds: 100), () {
           try {
             Get.offAllNamed('/home');
@@ -83,7 +68,6 @@ class AuthController extends GetxController {
       }
     } catch (e) {
       print('❌ Error checking initial auth state: $e');
-      // Stay on auth page if error
     }
   }
 
@@ -94,23 +78,17 @@ class AuthController extends GetxController {
     passwordController.dispose();
     nameController.dispose();
     confirmPasswordController.dispose();
-    // Tambahan dispose
     dobController.dispose();
     phoneController.dispose();
-    hostController.dispose();
-    portController.dispose();
-    databaseNameController.dispose();
     super.onClose();
   }
 
-  // Toggle between login and register
   void toggleAuthMode() {
     isLoginMode.toggle();
     clearForm();
     errorMessage.value = '';
   }
 
-  // Toggle password visibility
   void togglePasswordVisibility() {
     obscurePassword.toggle();
   }
@@ -119,26 +97,6 @@ class AuthController extends GetxController {
     obscureConfirmPassword.toggle();
   }
 
-  // Toggle database settings visibility
-  void toggleDatabaseSettings() {
-    showDatabaseSettings.toggle();
-  }
-
-  // Save database settings
-  void saveDatabaseSettings() {
-    if (databaseFormKey.currentState!.validate()) {
-      // Here you can save the database settings to local storage or send to server
-      Get.snackbar(
-        'Success',
-        'Database settings saved successfully',
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
-      showDatabaseSettings.value = false;
-    }
-  }
-
-  // Clear form
   void clearForm() {
     usernameController.clear();
     emailController.clear();
@@ -147,13 +105,9 @@ class AuthController extends GetxController {
     confirmPasswordController.clear();
     dobController.clear();
     phoneController.clear();
-    hostController.clear();
-    portController.clear();
-    databaseNameController.clear();
     errorMessage.value = '';
   }
 
-  // Validate email
   String? validateEmail(String? value) {
     if (value == null || value.isEmpty) {
       return 'Email is required';
@@ -164,7 +118,6 @@ class AuthController extends GetxController {
     return null;
   }
 
-  // Validate username
   String? validateUsername(String? value) {
     if (value == null || value.isEmpty) {
       return 'Username is required';
@@ -178,7 +131,6 @@ class AuthController extends GetxController {
     return null;
   }
 
-  // Validate password
   String? validatePassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Password is required';
@@ -189,7 +141,6 @@ class AuthController extends GetxController {
     return null;
   }
 
-  // Validate name
   String? validateName(String? value) {
     if (value == null || value.isEmpty) {
       return 'Name is required';
@@ -200,7 +151,6 @@ class AuthController extends GetxController {
     return null;
   }
 
-  // Validate confirm password
   String? validateConfirmPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Please confirm your password';
@@ -210,7 +160,7 @@ class AuthController extends GetxController {
     }
     return null;
   }
-  // Login
+  
   Future<void> login() async {
     if (!loginFormKey.currentState!.validate()) return;
     
@@ -260,9 +210,12 @@ class AuthController extends GetxController {
   // Register
   Future<void> register() async {
     if (!registerFormKey.currentState!.validate()) return;
-    
+
     errorMessage.value = '';
-    
+
+    // Tambahkan print di sini
+    print('Register phone: ${phoneController.text.trim()}');
+
     try {
       final response = await _authService.register(
         usernameController.text.trim(),
@@ -270,6 +223,7 @@ class AuthController extends GetxController {
         emailController.text.trim(),
         passwordController.text,
         confirmPasswordController.text,
+        phoneController.text.trim(),
       );
       
       if (response.success) {
@@ -318,14 +272,17 @@ class AuthController extends GetxController {
   }
 
   void forgotPassword() {
+    // TODO: Implementasi reset password
     Get.snackbar('Info', 'Fitur lupa password belum tersedia');
   }
 
   void loginWithGoogle() {
+    // TODO: Implementasi login Google
     Get.snackbar('Info', 'Login dengan Google belum tersedia');
   }
 
   void registerWithGoogle() {
+    // TODO: Implementasi register Google
     Get.snackbar('Info', 'Register dengan Google belum tersedia');
   }
 

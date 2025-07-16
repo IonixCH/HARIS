@@ -24,7 +24,7 @@ class User {
       email: json['email'] ?? json['login'] ?? '',
       username: json['username'] ?? json['login'],
       sessionId: json['session_token'] ?? json['session_id'],
-      phone: json['phone'], // Tambahkan ini
+      phone: json['phone'], 
       position: json['position'],
     );
   }
@@ -36,12 +36,13 @@ class User {
       'email': email,
       'username': username,
       'session_id': sessionId,
+      'phone': phone,
     };
   }
 }
 
 class LoginRequest {
-  final String username;  // Changed from email to username to match API
+  final String username;  
   final String password;
 
   LoginRequest({
@@ -63,6 +64,7 @@ class RegisterRequest {
   final String email;
   final String password;
   final String? confirmPassword;
+  final String? phone;
 
   RegisterRequest({
     required this.username,
@@ -70,6 +72,7 @@ class RegisterRequest {
     required this.email,
     required this.password,
     this.confirmPassword,
+    this.phone,
   });
 
   Map<String, dynamic> toJson() {
@@ -78,6 +81,8 @@ class RegisterRequest {
       'name': name,
       'email': email,
       'password': password,
+      'phone': phone
+
     };
     
     if (confirmPassword != null) {

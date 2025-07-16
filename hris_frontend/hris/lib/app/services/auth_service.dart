@@ -221,7 +221,8 @@ class AuthService extends GetxController {
     String name,
     String email,
     String password,
-    [String? confirmPassword]
+    String? confirmPassword,
+    String? phone,
   ) async {
     _isLoading.value = true;
     
@@ -232,6 +233,8 @@ class AuthService extends GetxController {
         email: email,
         password: password,
         confirmPassword: confirmPassword,
+        phone: phone,
+        
       );
       
       final response = await _apiService.register(registerRequest);
