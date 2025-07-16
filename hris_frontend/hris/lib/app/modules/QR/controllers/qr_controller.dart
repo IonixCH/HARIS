@@ -91,13 +91,18 @@ class QrController extends GetxController with GetTickerProviderStateMixin {
   }
 
   void simulateQRScan() {
-    // Simulate QR code detection
-    scannedResult.value = 'Sample QR Code Data - ${DateTime.now().millisecondsSinceEpoch}';
-    Get.back(result: scannedResult.value);
+    // TODO: Implement real QR scanning functionality
+    // For now, show message that this feature is not yet implemented
     Get.snackbar(
-      'QR Scanned',
-      'Result: ${scannedResult.value}',
+      'QR Scanner',
+      'QR Scanner feature is currently under development. Please use alternative check-in methods.',
       snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.orange,
+      colorText: Colors.white,
+      duration: const Duration(seconds: 3),
     );
+    
+    // Don't return fake data, just go back
+    Get.back();
   }
 }

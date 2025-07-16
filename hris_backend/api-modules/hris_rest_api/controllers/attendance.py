@@ -871,3 +871,93 @@ class AttendanceController(http.Controller):
         except Exception as e:
             _logger.error(f"Get office location error: {str(e)}")
             return self._error_response("Failed to retrieve office location", 500)
+
+    @http.route('/api/attendance/history', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def get_attendance_history(self):
+        """Get attendance history for current user"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+        
+        try:
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
+            # Get employee
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            if not employee:
+                return self._error_response("Employee record not found", 404)
+            
+            # Get query parameters
+            start_date = request.httprequest.args.get('start_date')
+            end_date = request.httprequest.args.get('end_date')
+            
+            # Default to last 30 days if not specified
+            if not start_date:
+                start_date = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
+            if not end_date:
+                end_date = datetime.now().strftime('%Y-%m-%d')
+            
+            # Parse dates
+            try:
+                start_datetime = datetime.strptime(start_date[:10], '%Y-%m-%d')
+                end_datetime = datetime.strptime(end_date[:10], '%Y-%m-%d')
+            except ValueError:
+                return self._error_response("Invalid date format. Use YYYY-MM-DD", 400)
+            
+            # Get attendance records
+            attendances = request.env['hr.attendance'].sudo().search([
+                ('employee_id', '=', employee.id),
+                ('check_in', '>=', start_datetime),
+                ('check_in', '<=', end_datetime + timedelta(days=1))
+            ], order='check_in desc')
+            
+            # Group by date and format response
+            attendance_data = []
+            attendance_by_date = {}
+            
+            for attendance in attendances:
+                check_in_date = attendance.check_in.date() if attendance.check_in else None
+                if check_in_date:
+                    date_str = check_in_date.strftime('%Y-%m-%d')
+                    
+                    if date_str not in attendance_by_date:
+                        attendance_by_date[date_str] = {
+                            'date': date_str,
+                            'check_in': None,
+                            'check_out': None,
+                            'working_hours': 0,
+                            'status': 'Present'
+                        }
+                    
+                    # Check-in time
+                    if attendance.check_in and not attendance_by_date[date_str]['check_in']:
+                        attendance_by_date[date_str]['check_in'] = self._format_time_local(attendance.check_in)
+                    
+                    # Check-out time
+                    if attendance.check_out:
+                        attendance_by_date[date_str]['check_out'] = self._format_time_local(attendance.check_out)
+                        
+                        # Calculate working hours
+                        if attendance.check_in:
+                            working_hours = attendance.check_out - attendance.check_in
+                            attendance_by_date[date_str]['working_hours'] = working_hours.total_seconds() / 3600
+                    
+                    # Determine status (late if check-in after 9 AM)
+                    if attendance.check_in:
+                        check_in_time = attendance.check_in.time()
+                        if check_in_time > time(9, 0):  # Late if after 9:00 AM
+                            attendance_by_date[date_str]['status'] = 'Late'
+            
+            # Convert to list and sort by date
+            attendance_data = list(attendance_by_date.values())
+            attendance_data.sort(key=lambda x: x['date'], reverse=True)
+            
+            return self._json_response(
+                data=attendance_data,
+                message=f"Attendance history retrieved successfully. Found {len(attendance_data)} records."
+            )
+            
+        except Exception as e:
+            _logger.error(f"Get attendance history error: {str(e)}")
+            return self._error_response("Failed to retrieve attendance history", 500)
