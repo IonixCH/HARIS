@@ -61,6 +61,13 @@ class ResignView extends GetView<ResignController> {
                     const _Heading(),
                     const SizedBox(height: 24),
 
+                    const _Label('Employee'),
+                    Obx(() => Text(
+                          controller.employeeName.value,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                        )),
+                    const SizedBox(height: 20),
+
                     const _Label('Department'),
                     Obx(() => DropdownButtonFormField<String>(
                           value: controller.selectedDept.value,
@@ -69,40 +76,12 @@ class ResignView extends GetView<ResignController> {
                             icon: Icons.business,
                           ),
                           items: controller.departments
-                              .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                              .map((d) => DropdownMenuItem<String>(
+                                    value: d['name'] as String,
+                                    child: Text(d['name'] as String),
+                                  ))
                               .toList(),
                           onChanged: (val) => controller.selectedDept.value = val,
-                        )),
-                    const SizedBox(height: 20),
-
-                    const _Label('Upload Resign Letter'),
-                    Obx(() => GestureDetector(
-                          onTap: controller.pickFile,
-                          child: AbsorbPointer(
-                            child: TextFormField(
-                              decoration: _dec(
-                                hint: controller.letterPath.value ?? 'Select File',
-                                icon: Icons.upload_file,
-                              ),
-                            ),
-                          ),
-                        )),
-                    const SizedBox(height: 20),
-
-                    const _Label('Submission Resign Date'),
-                    Obx(() => GestureDetector(
-                          onTap: () => controller.pickDate(context, controller.submissionDate),
-                          child: AbsorbPointer(
-                            child: TextFormField(
-                              decoration: _dec(
-                                hint: controller.formatDate(controller.submissionDate.value) ==
-                                        ''
-                                    ? 'Enter Submission Resign Date'
-                                    : controller.formatDate(controller.submissionDate.value),
-                                icon: Icons.calendar_today,
-                              ),
-                            ),
-                          ),
                         )),
                     const SizedBox(height: 20),
 
@@ -112,15 +91,23 @@ class ResignView extends GetView<ResignController> {
                           child: AbsorbPointer(
                             child: TextFormField(
                               decoration: _dec(
-                                hint: controller.formatDate(controller.resignDate.value) ==
-                                        ''
-                                    ? 'Enter Resign Date'
-                                    : controller.formatDate(controller.resignDate.value),
-                                icon: Icons.calendar_today,
+                                hint: controller.formatDate(controller.resignDate.value),
+                                icon: Icons.date_range,
                               ),
                             ),
                           ),
                         )),
+                    const SizedBox(height: 20),
+
+                    const _Label('Reason'),
+                    TextFormField(
+                      controller: controller.reasonController,
+                      onChanged: (val) => controller.reason.value = val,
+                      decoration: _dec(
+                        hint: 'Enter Reason',
+                        icon: Icons.edit_note,
+                      ),
+                    ),
                     const SizedBox(height: 40),
 
                     SizedBox(

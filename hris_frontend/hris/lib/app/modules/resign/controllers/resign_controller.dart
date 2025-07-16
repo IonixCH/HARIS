@@ -2,65 +2,68 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../data/providers/api_service.dart';
+import '../../../services/auth_service.dart';
 
 class ResignController extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
-  
-  final departments = <String>[].obs;
+  final AuthService _authService = Get.find<AuthService>();
+
+  final departments = <Map<String, dynamic>>[].obs;
   final isLoading = false.obs;
 
-  final selectedDept   = RxnString();     
-  final letterPath     = RxnString();     
-  final submissionDate = Rxn<DateTime>(); 
-  final resignDate     = Rxn<DateTime>(); 
+  final selectedDept   = RxnString();
+  final resignDate     = Rxn<DateTime>();
+
+  final employeeName   = RxString('');
+  final reason         = RxString('');
+  final reasonController = TextEditingController();
 
   @override
   void onInit() {
     super.onInit();
     loadDepartments();
+
+    // Ambil nama employee dari AuthService (user yang login)
+    employeeName.value = _authService.currentUser?.name ?? '';
+
+    reasonController.text = reason.value;
+    reasonController.addListener(() {
+      reason.value = reasonController.text;
+    });
   }
 
-  // Load departments dari backend
+  @override
+  void onClose() {
+    reasonController.dispose();
+    super.onClose();
+  }
+
   Future<void> loadDepartments() async {
     try {
       isLoading.value = true;
       final response = await _apiService.getDepartments();
       if (response.success && response.data != null) {
-        // Convert dari List<Map<String, dynamic>> ke List<String>
-        final deptNames = response.data!.map((dept) => dept['name'] as String).toList();
-        departments.assignAll(deptNames);
+        departments.value = response.data!;
       } else {
-        // Fallback ke data statis jika API gagal
-        departments.assignAll([
-          'Engineering',
-          'Product',
-          'Human Resources',
-          'Finance',
-          'Marketing',
-        ]);
+        // Fallback ke static jika gagal
+        departments.value = [
+          {'id': 1, 'name': 'Engineering'},
+          {'id': 2, 'name': 'Product'},
+          {'id': 3, 'name': 'Human Resources'},
+          {'id': 4, 'name': 'Finance'},
+          {'id': 5, 'name': 'Marketing'},
+        ];
       }
     } catch (e) {
-      print('Error loading departments: $e');
-      // Fallback ke data statis
-      departments.assignAll([
-        'Engineering',
-        'Product',
-        'Human Resources',
-        'Finance',
-        'Marketing',
-      ]);
+      departments.value = [
+        {'id': 1, 'name': 'Engineering'},
+        {'id': 2, 'name': 'Product'},
+        {'id': 3, 'name': 'Human Resources'},
+        {'id': 4, 'name': 'Finance'},
+        {'id': 5, 'name': 'Marketing'},
+      ];
     } finally {
       isLoading.value = false;
-    }
-  }
-
-  Future<void> pickFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'doc', 'docx'],
-    );
-    if (result != null && result.files.single.path != null) {
-      letterPath.value = result.files.single.path!;
     }
   }
 
@@ -81,11 +84,10 @@ class ResignController extends GetxController {
 
   Future<void> submit() async {
     if (selectedDept.value == null ||
-        letterPath.value == null ||
-        submissionDate.value == null ||
-        resignDate.value == null) {
+        resignDate.value == null ||
+        reason.value.trim().isEmpty) {
       Get.snackbar(
-        'Incomplete', 
+        'Incomplete',
         'Please complete all fields',
         backgroundColor: Colors.red[100],
         colorText: Colors.red[900],
@@ -95,33 +97,29 @@ class ResignController extends GetxController {
 
     try {
       isLoading.value = true;
-      
+
       final response = await _apiService.submitResignation(
+        employeeName: employeeName.value,
         department: selectedDept.value!,
-        letterPath: letterPath.value!,
-        submissionDate: submissionDate.value!,
         resignDate: resignDate.value!,
+        reason: reason.value,
       );
 
       if (response.success) {
         Get.snackbar(
-          'Success', 
+          'Success',
           response.message,
           backgroundColor: Colors.green[100],
           colorText: Colors.green[900],
         );
-        
-        // Reset form
         selectedDept.value = null;
-        letterPath.value = null;
-        submissionDate.value = null;
         resignDate.value = null;
-        
-        // Kembali ke halaman sebelumnya
+        reason.value = '';
+        reasonController.text = '';
         Get.back();
       } else {
         Get.snackbar(
-          'Error', 
+          'Error',
           response.message,
           backgroundColor: Colors.red[100],
           colorText: Colors.red[900],
@@ -129,7 +127,7 @@ class ResignController extends GetxController {
       }
     } catch (e) {
       Get.snackbar(
-        'Error', 
+        'Error',
         'An error occurred: $e',
         backgroundColor: Colors.red[100],
         colorText: Colors.red[900],
