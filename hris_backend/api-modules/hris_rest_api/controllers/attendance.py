@@ -297,8 +297,8 @@ class AttendanceController(http.Controller):
             
             # Validate GPS radius
             company = employee.company_id or request.env.company
-            office_lat = company.latitude or -6.9788378
-            office_lon = company.longitude or 107.6333816
+            office_lat = company.latitude or -6.969182
+            office_lon = company.longitude or 107.629251
             
             _logger.info(f"[TOGGLE] GPS Check - office: ({office_lat}, {office_lon}), user: ({latitude}, {longitude})")
             
@@ -855,7 +855,7 @@ class AttendanceController(http.Controller):
             company = user.company_id or request.env.company
             
             # Fallback coordinates if not set
-            latitude = getattr(company, 'partner_latitude', None) or -6.969182
+            latitude = getattr(company, 'partner_latitude', None) or -6.9866798
             longitude = getattr(company, 'partner_longitude', None) or 107.629251
             
             return self._json_response(

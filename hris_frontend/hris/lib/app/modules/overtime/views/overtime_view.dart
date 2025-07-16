@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../controllers/overtime_controller.dart';
 
 class OvertimeView extends GetView<OvertimeController> {
-  const OvertimeView({Key? key}) : super(key: key);
+  const OvertimeView({super.key});
 
   @override
   Widget build(BuildContext context) {

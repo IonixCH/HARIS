@@ -145,7 +145,7 @@ class LeaveController extends GetxController {
 
       // Prepare data for Odoo
       final leaveData = {
-        'employee_id': 1, // TODO: Get current employee ID
+        'employee_id': 1, 
         'holiday_status_id': _getLeaveTypeId(leaveType.value),
         'department_id': _getDepartmentId(department.value),
         'request_date_from': dateFromController.text,

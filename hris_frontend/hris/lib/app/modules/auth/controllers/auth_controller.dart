@@ -272,17 +272,16 @@ class AuthController extends GetxController {
   }
 
   void forgotPassword() {
-    // TODO: Implementasi reset password
+   
     Get.snackbar('Info', 'Fitur lupa password belum tersedia');
   }
 
   void loginWithGoogle() {
-    // TODO: Implementasi login Google
-    Get.snackbar('Info', 'Login dengan Google belum tersedia');
+     Get.snackbar('Info', 'Login dengan Google belum tersedia');
   }
 
   void registerWithGoogle() {
-    // TODO: Implementasi register Google
+   
     Get.snackbar('Info', 'Register dengan Google belum tersedia');
   }
 

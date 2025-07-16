@@ -77,8 +77,7 @@ class CorrectionController extends GetxController {
 
   // Load current attendance data for selected date
   void _loadAttendanceData(DateTime date) {
-    // TODO: Implement API call to get attendance data for the date
-    // For now, show placeholder data
+
     if (selectedCorrectionType.value.contains('Time')) {
       currentTimeController.text = '09:15'; // Placeholder
     }
@@ -94,7 +93,7 @@ class CorrectionController extends GetxController {
     try {
       isLoading.value = true;
 
-      // TODO: Implement API call to submit correction request
+     
       await Future.delayed(const Duration(seconds: 2)); // Simulate API call
 
       Get.snackbar(

@@ -110,7 +110,7 @@ class OvertimeController extends GetxController {
 
       // Prepare data for Odoo
       final overtimeData = {
-        'employee_id': 1, // TODO: Get current employee ID
+        'employee_id': 1, 
         'department_id': _getDepartmentId(selectedDepartment.value),
         'date': dateController.text,
         'hours': hours,

@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../controllers/leave_controller.dart';
 
 class LeaveView extends GetView<LeaveController> {
-  const LeaveView({Key? key}) : super(key: key);
+  const LeaveView({super.key});
 
   @override
   Widget build(BuildContext context) {
