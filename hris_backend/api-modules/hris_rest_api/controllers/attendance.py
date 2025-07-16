@@ -2,8 +2,8 @@
 import logging
 from datetime import datetime, date, timedelta, time
 import pytz
-from odoo import http
-from odoo.http import request
+from odoo import http # type: ignore
+from odoo.http import request # type: ignore
 import calendar
 from geopy.distance import geodesic
 
@@ -297,8 +297,8 @@ class AttendanceController(http.Controller):
             
             # Validate GPS radius
             company = employee.company_id or request.env.company
-            office_lat = company.latitude or -6.969182
-            office_lon = company.longitude or 107.629251
+            office_lat = company.latitude or -6.9788378
+            office_lon = company.longitude or 107.6333816
             
             _logger.info(f"[TOGGLE] GPS Check - office: ({office_lat}, {office_lon}), user: ({latitude}, {longitude})")
             
@@ -333,7 +333,9 @@ class AttendanceController(http.Controller):
                 try:
                     check_out_time = self._get_current_datetime_local()
                     # Convert to UTC for storage
-                    check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    # Simpan check_out dalam WIB (Asia/Jakarta), tanpa timezone info
+                    indonesia_tz = pytz.timezone('Asia/Jakarta')
+                    check_out_utc = check_out_time.astimezone(indonesia_tz).replace(tzinfo=None)
                     
                     # Check for constraint violations before update
                     if existing_attendance.check_out:
@@ -475,29 +477,27 @@ class AttendanceController(http.Controller):
             if not user:
                 return self._error_response("Authentication required", 401)
             
-            # Get request data
+
+            # Get request data (tanpa employee_id)
             data = json.loads(request.httprequest.data.decode('utf-8'))
-            employee_id = data.get('employee_id')
             location = data.get('location')
             notes = data.get('notes', '')
             latitude = data.get('latitude')
             longitude = data.get('longitude')
 
-            _logger.info(f"[CHECKIN] user={user.name}, employee_id={employee_id}, lat={latitude}, lon={longitude}, location={location}, notes={notes}")
+            _logger.info(f"[CHECKIN] user={user.name}, lat={latitude}, lon={longitude}, location={location}, notes={notes}")
 
-            # Find or create employee record
-            employee = None
-            if employee_id:
-                employee = request.env['hr.employee'].sudo().browse(employee_id)
-                if not employee.exists():
-                    employee = None
-            
-            if not employee:
-                # Search by user_id
-                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
-            
-            if not employee:
-                # Auto-create employee if needed
+            # Pastikan hanya satu employee per user
+            employees = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)])
+            if len(employees) > 1:
+                # Jika ada lebih dari satu, update user_id employee lain ke None
+                for emp in employees[1:]:
+                    emp.sudo().write({'user_id': False})
+                employee = employees[0]
+            elif len(employees) == 1:
+                employee = employees[0]
+            else:
+                # Auto-create employee jika belum ada
                 company = request.env.company
                 employee = request.env['hr.employee'].sudo().create({
                     'name': user.name,
@@ -509,8 +509,8 @@ class AttendanceController(http.Controller):
 
             # Validasi radius dan hitung distance
             company = employee.company_id or request.env.company
-            office_lat = company.latitude or -6.969182
-            office_lon = company.longitude or 107.629251
+            office_lat = company.latitude or -6.986682
+            office_lon = company.longitude or 107.637303
             distance = 0.0
             within_radius = True
             

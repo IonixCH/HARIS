@@ -47,6 +47,27 @@ class SessionManager:
         except Exception as e:
             _logger.error(f"Error getting user from session: {str(e)}")
             return None
+
+    def get_session(self, session_token):
+        """Get session data from session token"""
+        try:
+            with self._lock:
+                session_data = self._sessions.get(session_token)
+                if session_data:
+                    # Check if session is not expired
+                    if datetime.now() - session_data['created_at'] < self._cleanup_interval:
+                        # Update last used time
+                        session_data['last_used'] = datetime.now()
+                        return session_data
+                    else:
+                        # Session expired, remove it
+                        del self._sessions[session_token]
+                        _logger.info(f"Session expired and removed: {session_token}")
+                
+                return None
+        except Exception as e:
+            _logger.error(f"Error getting session: {str(e)}")
+            return None
     
     def remove_session(self, session_token):
         """Remove session"""

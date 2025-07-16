@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/personal_data_controller.dart';
-import '../../profile/controllers/profile_controller.dart';
 
 class PersonalDataView extends GetView<PersonalDataController> {
   const PersonalDataView({super.key});
@@ -146,6 +145,23 @@ class PersonalDataView extends GetView<PersonalDataController> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      // USERNAME
+                      TextFormField(
+                        controller: controller.usernameCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Username',
+                          prefixIcon: const Icon(Icons.person_outline, color: Color(0xFF7C4DFF)),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          hintText: 'Enter Username',
+                        ),
+                      ),
+                      const SizedBox(height: 20),
                       // DATE OF BIRTH
                       Obx(() {
                         final d = controller.dob.value;
@@ -202,40 +218,34 @@ class PersonalDataView extends GetView<PersonalDataController> {
                       SizedBox(
                         width: double.infinity,
                         height: 48,
-                        child: ElevatedButton(
+                        child: Obx(() => ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: primary,
+                            backgroundColor: controller.isUpdating.value ? Colors.grey : primary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(30),
                             ),
                             elevation: 0,
                           ),
-                          onPressed: () {
-                            // Update foto ke ProfileController jika ada
-                            final photo = controller.photoBytes.value;
-                            if (photo != null) {
-                              Get.find<ProfileController>().updatePhoto(photo);
-                            }
-                            // Update nama jika berubah
-                            final fullName = controller.fullNameCtrl.text.trim();
-                            if (fullName.isNotEmpty) {
-                              Get.find<ProfileController>().updateName(fullName);
-                            }
-                            // Update posisi jika berubah
-                            final pos = controller.selectedPos.value;
-                            if (pos != null && pos.isNotEmpty) {
-                              Get.find<ProfileController>().updatePosition(pos);
-                            }
-                            Get.back();
+                          onPressed: controller.isUpdating.value ? null : () async {
+                            await controller.updateProfile();
                           },
-                          child: const Text(
-                            'Update',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
+                          child: controller.isUpdating.value 
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Text(
+                                'Update',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                        )),
                       ),
                       const SizedBox(height: 32),
                     ],

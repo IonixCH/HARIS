@@ -623,4 +623,20 @@ class ApiService extends GetxService {
       (data) => data,
     );
   }
+
+  // Update employee profile
+  Future<ApiResponse<Map<String, dynamic>>> updateEmployee({
+    required String sessionToken,
+    required int employeeId,
+    required Map<String, dynamic> data,
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.put(
+        Uri.parse('$baseUrl/employees/$employeeId'),
+        headers: _headersWithAuth(sessionToken),
+        body: json.encode(data),
+      ),
+      (data) => data,
+    );
+  }
 }
