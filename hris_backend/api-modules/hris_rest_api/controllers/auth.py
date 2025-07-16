@@ -1,8 +1,8 @@
 ﻿import json
 import logging
 from datetime import datetime, timedelta
-from odoo import http
-from odoo.http import request
+from odoo import http #type: ignore
+from odoo.http import request # type: ignore
 import werkzeug.wrappers
 from .session_manager import session_manager
 

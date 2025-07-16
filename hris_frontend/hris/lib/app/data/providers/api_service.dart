@@ -623,4 +623,50 @@ class ApiService extends GetxService {
       (data) => data,
     );
   }
+
+  // Update employee profile
+  Future<ApiResponse<Map<String, dynamic>>> updateEmployee({
+    required String sessionToken,
+    required int employeeId,
+    required Map<String, dynamic> data,
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.put(
+        Uri.parse('$baseUrl/employees/$employeeId'),
+        headers: _headersWithAuth(sessionToken),
+        body: json.encode(data),
+      ),
+      (data) => data,
+    );
+  }
+
+  // Get attendance history
+  Future<ApiResponse<List<dynamic>>> getAttendanceHistory({
+    required String sessionToken,
+    required String startDate,
+    required String endDate,
+  }) async {
+    return _handleRequest<List<dynamic>>(
+      () => _client.get(
+        Uri.parse('$baseUrl/attendance/history?start_date=$startDate&end_date=$endDate'),
+        headers: _headersWithAuth(sessionToken),
+      ),
+      (data) {
+        return (data as List<dynamic>);
+      },
+    );
+  }
+
+  // Get leave history
+  Future<ApiResponse<List<dynamic>>> getLeaveHistory(String sessionToken) async {
+    return _handleRequest<List<dynamic>>(
+      () => _client.get(
+        Uri.parse('$baseUrl/leave/history'),
+        headers: _headersWithAuth(sessionToken),
+      ),
+      (data) {
+        return (data as List<dynamic>);
+      },
+    );
+  }
 }

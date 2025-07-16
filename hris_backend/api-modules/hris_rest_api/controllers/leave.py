@@ -256,4 +256,59 @@ class LeaveController(http.Controller):
         except Exception as e:
             _logger.error(f"Leave balance error: {str(e)}")
             return self._error_response("Failed to retrieve leave balance", 500)
+    
+    @http.route('/api/leave/history', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def get_leave_history(self):
+        """Get leave history for current user"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+        
+        try:
+            # Get user from session
+            from .session_manager import session_manager
+            auth_header = request.httprequest.headers.get('Authorization', '')
+            if not auth_header.startswith('Bearer '):
+                return self._error_response("Session token required", 401)
+            
+            session_token = auth_header.replace('Bearer ', '')
+            uid = session_manager.get_user_id(session_token)
+            
+            if not uid:
+                return self._error_response("Invalid session", 401)
+            
+            user = request.env['res.users'].sudo().browse(uid)
+            if not user.exists():
+                return self._error_response("User not found", 404)
+            
+            # Get employee
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            if not employee:
+                return self._error_response("Employee record not found", 404)
+            
+            # Get leave history
+            leaves = request.env['hr.leave'].sudo().search([
+                ('employee_id', '=', employee.id)
+            ], order='create_date desc', limit=50)
+            
+            leave_data = []
+            for leave in leaves:
+                leave_data.append({
+                    'id': leave.id,
+                    'type': leave.holiday_status_id.name if leave.holiday_status_id else 'Unknown',
+                    'start_date': leave.request_date_from.strftime('%Y-%m-%d') if leave.request_date_from else 'Unknown',
+                    'end_date': leave.request_date_to.strftime('%Y-%m-%d') if leave.request_date_to else 'Unknown',
+                    'days': leave.number_of_days or 0,
+                    'status': dict(leave._fields['state'].selection).get(leave.state, 'Unknown') if hasattr(leave._fields.get('state'), 'selection') else leave.state,
+                    'reason': leave.name or 'No reason provided',
+                    'applied_date': leave.create_date.strftime('%Y-%m-%d') if leave.create_date else 'Unknown',
+                })
+            
+            return self._json_response(
+                data=leave_data,
+                message=f"Leave history retrieved successfully. Found {len(leave_data)} records."
+            )
+            
+        except Exception as e:
+            _logger.error(f"Get leave history error: {str(e)}")
+            return self._error_response("Failed to retrieve leave history", 500)
 

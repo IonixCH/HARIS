@@ -277,12 +277,8 @@ class HomeController extends GetxController {
             userName.value = 'User';
           }
           
-          // Set reasonable default attendance data if we don't have any
-          if (presentDays.value == 0 && absentDays.value == 0 && lateDays.value == 0) {
-            presentDays.value = 15;
-            absentDays.value = 2;
-            lateDays.value = 1;
-          }
+          // Set reasonable default attendance data - removed hardcoded values
+          // Let the actual API data determine the values
         }
       }
     } catch (e) {
@@ -295,12 +291,8 @@ class HomeController extends GetxController {
         userName.value = 'User';
       }
       
-      // Set default attendance data if needed
-      if (presentDays.value == 0 && absentDays.value == 0 && lateDays.value == 0) {
-        presentDays.value = 15;
-        absentDays.value = 2;
-        lateDays.value = 1;
-      }
+      // Set default attendance data - removed hardcoded values
+      // Let the actual API data determine the values
     } finally {
       isLoading.value = false;
     }

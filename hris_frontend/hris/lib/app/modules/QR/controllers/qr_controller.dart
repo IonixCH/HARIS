@@ -51,15 +51,10 @@ class QrController extends GetxController with GetTickerProviderStateMixin {
       }
     } catch (e) {
       print('Error initializing camera: $e');
-      // If camera fails, we'll show black background as fallback
       isCameraInitialized.value = false;
     }
   }
 
-  @override
-  void onReady() {
-    super.onReady();
-  }
 
   @override
   void onClose() {
@@ -91,13 +86,17 @@ class QrController extends GetxController with GetTickerProviderStateMixin {
   }
 
   void simulateQRScan() {
-    // Simulate QR code detection
-    scannedResult.value = 'Sample QR Code Data - ${DateTime.now().millisecondsSinceEpoch}';
-    Get.back(result: scannedResult.value);
+
     Get.snackbar(
-      'QR Scanned',
-      'Result: ${scannedResult.value}',
+      'QR Scanner',
+      'QR Scanner feature is currently under development. Please use alternative check-in methods.',
       snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.orange,
+      colorText: Colors.white,
+      duration: const Duration(seconds: 3),
     );
+    
+    // Don't return fake data, just go back
+    Get.back();
   }
 }

@@ -2,8 +2,8 @@
 import logging
 from datetime import datetime, date, timedelta, time
 import pytz
-from odoo import http
-from odoo.http import request
+from odoo import http # type: ignore
+from odoo.http import request # type: ignore
 import calendar
 from geopy.distance import geodesic
 
@@ -297,8 +297,8 @@ class AttendanceController(http.Controller):
             
             # Validate GPS radius
             company = employee.company_id or request.env.company
-            office_lat = company.latitude or -6.969182
-            office_lon = company.longitude or 107.629251
+            office_lat = company.latitude or -6.9788378
+            office_lon = company.longitude or 107.6333816
             
             _logger.info(f"[TOGGLE] GPS Check - office: ({office_lat}, {office_lon}), user: ({latitude}, {longitude})")
             
@@ -333,7 +333,9 @@ class AttendanceController(http.Controller):
                 try:
                     check_out_time = self._get_current_datetime_local()
                     # Convert to UTC for storage
-                    check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                    # Simpan check_out dalam WIB (Asia/Jakarta), tanpa timezone info
+                    indonesia_tz = pytz.timezone('Asia/Jakarta')
+                    check_out_utc = check_out_time.astimezone(indonesia_tz).replace(tzinfo=None)
                     
                     # Check for constraint violations before update
                     if existing_attendance.check_out:
@@ -475,29 +477,27 @@ class AttendanceController(http.Controller):
             if not user:
                 return self._error_response("Authentication required", 401)
             
-            # Get request data
+
+            # Get request data (tanpa employee_id)
             data = json.loads(request.httprequest.data.decode('utf-8'))
-            employee_id = data.get('employee_id')
             location = data.get('location')
             notes = data.get('notes', '')
             latitude = data.get('latitude')
             longitude = data.get('longitude')
 
-            _logger.info(f"[CHECKIN] user={user.name}, employee_id={employee_id}, lat={latitude}, lon={longitude}, location={location}, notes={notes}")
+            _logger.info(f"[CHECKIN] user={user.name}, lat={latitude}, lon={longitude}, location={location}, notes={notes}")
 
-            # Find or create employee record
-            employee = None
-            if employee_id:
-                employee = request.env['hr.employee'].sudo().browse(employee_id)
-                if not employee.exists():
-                    employee = None
-            
-            if not employee:
-                # Search by user_id
-                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
-            
-            if not employee:
-                # Auto-create employee if needed
+            # Pastikan hanya satu employee per user
+            employees = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)])
+            if len(employees) > 1:
+                # Jika ada lebih dari satu, update user_id employee lain ke None
+                for emp in employees[1:]:
+                    emp.sudo().write({'user_id': False})
+                employee = employees[0]
+            elif len(employees) == 1:
+                employee = employees[0]
+            else:
+                # Auto-create employee jika belum ada
                 company = request.env.company
                 employee = request.env['hr.employee'].sudo().create({
                     'name': user.name,
@@ -509,8 +509,8 @@ class AttendanceController(http.Controller):
 
             # Validasi radius dan hitung distance
             company = employee.company_id or request.env.company
-            office_lat = company.latitude or -6.969182
-            office_lon = company.longitude or 107.629251
+            office_lat = company.latitude or -6.986682
+            office_lon = company.longitude or 107.637303
             distance = 0.0
             within_radius = True
             
@@ -871,3 +871,93 @@ class AttendanceController(http.Controller):
         except Exception as e:
             _logger.error(f"Get office location error: {str(e)}")
             return self._error_response("Failed to retrieve office location", 500)
+
+    @http.route('/api/attendance/history', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def get_attendance_history(self):
+        """Get attendance history for current user"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+        
+        try:
+            user = self._get_user_from_session()
+            if not user:
+                return self._error_response("Authentication required", 401)
+            
+            # Get employee
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            if not employee:
+                return self._error_response("Employee record not found", 404)
+            
+            # Get query parameters
+            start_date = request.httprequest.args.get('start_date')
+            end_date = request.httprequest.args.get('end_date')
+            
+            # Default to last 30 days if not specified
+            if not start_date:
+                start_date = (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d')
+            if not end_date:
+                end_date = datetime.now().strftime('%Y-%m-%d')
+            
+            # Parse dates
+            try:
+                start_datetime = datetime.strptime(start_date[:10], '%Y-%m-%d')
+                end_datetime = datetime.strptime(end_date[:10], '%Y-%m-%d')
+            except ValueError:
+                return self._error_response("Invalid date format. Use YYYY-MM-DD", 400)
+            
+            # Get attendance records
+            attendances = request.env['hr.attendance'].sudo().search([
+                ('employee_id', '=', employee.id),
+                ('check_in', '>=', start_datetime),
+                ('check_in', '<=', end_datetime + timedelta(days=1))
+            ], order='check_in desc')
+            
+            # Group by date and format response
+            attendance_data = []
+            attendance_by_date = {}
+            
+            for attendance in attendances:
+                check_in_date = attendance.check_in.date() if attendance.check_in else None
+                if check_in_date:
+                    date_str = check_in_date.strftime('%Y-%m-%d')
+                    
+                    if date_str not in attendance_by_date:
+                        attendance_by_date[date_str] = {
+                            'date': date_str,
+                            'check_in': None,
+                            'check_out': None,
+                            'working_hours': 0,
+                            'status': 'Present'
+                        }
+                    
+                    # Check-in time
+                    if attendance.check_in and not attendance_by_date[date_str]['check_in']:
+                        attendance_by_date[date_str]['check_in'] = self._format_time_local(attendance.check_in)
+                    
+                    # Check-out time
+                    if attendance.check_out:
+                        attendance_by_date[date_str]['check_out'] = self._format_time_local(attendance.check_out)
+                        
+                        # Calculate working hours
+                        if attendance.check_in:
+                            working_hours = attendance.check_out - attendance.check_in
+                            attendance_by_date[date_str]['working_hours'] = working_hours.total_seconds() / 3600
+                    
+                    # Determine status (late if check-in after 9 AM)
+                    if attendance.check_in:
+                        check_in_time = attendance.check_in.time()
+                        if check_in_time > time(9, 0):  # Late if after 9:00 AM
+                            attendance_by_date[date_str]['status'] = 'Late'
+            
+            # Convert to list and sort by date
+            attendance_data = list(attendance_by_date.values())
+            attendance_data.sort(key=lambda x: x['date'], reverse=True)
+            
+            return self._json_response(
+                data=attendance_data,
+                message=f"Attendance history retrieved successfully. Found {len(attendance_data)} records."
+            )
+            
+        except Exception as e:
+            _logger.error(f"Get attendance history error: {str(e)}")
+            return self._error_response("Failed to retrieve attendance history", 500)

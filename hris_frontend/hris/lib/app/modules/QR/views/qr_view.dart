@@ -45,7 +45,7 @@ class QrView extends GetView<QrController> {
           }),
           
           // Scanning overlay with cutout
-          Container(
+          SizedBox(
             width: double.infinity,
             height: double.infinity,
             child: CustomPaint(

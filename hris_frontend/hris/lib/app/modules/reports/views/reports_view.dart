@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../controllers/reports_controller.dart';
 
-class ReportsView extends StatelessWidget {
+class ReportsView extends GetView<ReportsController> {
   const ReportsView({super.key});
 
   @override
@@ -56,131 +57,203 @@ class ReportsView extends StatelessWidget {
                   top: Radius.circular(25),
                 ),
               ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    // Report Cards
-                    _buildReportCard(
-                      title: 'Monthly Report',
-                      subtitle: 'Attendance and performance summary',
-                      icon: Icons.calendar_month,
-                      color: const Color(0xFF4A90E2),
-                      onTap: () {},
+              child: Obx(() {
+                if (controller.isLoading.value) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(40),
+                      child: CircularProgressIndicator(),
                     ),
-                    
-                    const SizedBox(height: 16),
-                    
-                    _buildReportCard(
-                      title: 'Timesheet Report',
-                      subtitle: 'Detailed working hours breakdown',
-                      icon: Icons.access_time,
-                      color: Colors.green,
-                      onTap: () {},
-                    ),
-                    
-                    const SizedBox(height: 16),
-                    
-                    _buildReportCard(
-                      title: 'Leave Report',
-                      subtitle: 'Leave history and balance',
-                      icon: Icons.beach_access,
-                      color: Colors.orange,
-                      onTap: () {},
-                    ),
-                    
-                    const SizedBox(height: 16),
-                    
-                    _buildReportCard(
-                      title: 'Performance Report',
-                      subtitle: 'Goals and achievements',
-                      icon: Icons.trending_up,
-                      color: Colors.purple,
-                      onTap: () {},
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // Quick Stats
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color.fromARGB(0, 159, 160, 165).withValues(alpha: 0.1),
-                            spreadRadius: 0,
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
+                  );
+                }
+                
+                if (controller.hasError.value) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            'Quick Stats',
+                          Icon(
+                            Icons.error_outline,
+                            size: 64,
+                            color: Colors.red[300],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Error Loading Reports',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              color: Colors.red[700],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            controller.errorMessage.value,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.grey,
                             ),
                           ),
                           const SizedBox(height: 16),
-                          
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Total Hours',
-                                  '168:30',
-                                  Icons.schedule,
-                                  Colors.blue,
-                                ),
-                              ),
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Avg. Hours/Day',
-                                  '8:25',
-                                  Icons.access_time,
-                                  Colors.green,
-                                ),
-                              ),
-                            ],
-                          ),
-                          
-                          const SizedBox(height: 16),
-                          
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Days Present',
-                                  '19/20',
-                                  Icons.check_circle,
-                                  Colors.green,
-                                ),
-                              ),
-                              Expanded(
-                                child: _buildStatItem(
-                                  'Leave Balance',
-                                  '12 days',
-                                  Icons.event_available,
-                                  Colors.orange,
-                                ),
-                              ),
-                            ],
+                          ElevatedButton(
+                            onPressed: controller.refreshReports,
+                            child: const Text('Retry'),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  );
+                }
+                
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      // Monthly Summary Card
+                      if (controller.monthlyReport.isNotEmpty)
+                        _buildMonthlySummaryCard(),
+                      
+                      const SizedBox(height: 20),
+                      
+                      // Report Cards
+                      _buildReportCard(
+                        title: 'Monthly Report',
+                        subtitle: 'Attendance and performance summary',
+                        icon: Icons.calendar_month,
+                        color: const Color(0xFF4A90E2),
+                        onTap: () => _showMonthlyReportDetails(),
+                      ),
+                      
+                      const SizedBox(height: 16),
+                      
+                      _buildReportCard(
+                        title: 'Attendance History',
+                        subtitle: '${controller.attendanceHistory.length} records',
+                        icon: Icons.access_time,
+                        color: Colors.green,
+                        onTap: () => _showAttendanceHistory(),
+                      ),
+                      
+                      const SizedBox(height: 16),
+                      
+                      _buildReportCard(
+                        title: 'Leave History',
+                        subtitle: '${controller.leaveHistory.length} records',
+                        icon: Icons.beach_access,
+                        color: Colors.orange,
+                        onTap: () => _showLeaveHistory(),
+                      ),
+                      
+                      const SizedBox(height: 16),
+                      
+                      _buildReportCard(
+                        title: 'Performance Report',
+                        subtitle: 'Goals and achievements',
+                        icon: Icons.trending_up,
+                        color: Colors.purple,
+                        onTap: () => _showPerformanceReport(),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMonthlySummaryCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF4A90E2),
+            const Color(0xFF4A90E2).withValues(alpha: 0.8),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${controller.currentMonthName} Summary',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 15),
+          Row(
+            children: [
+              Expanded(
+                child: _buildSummaryItem(
+                  'Present',
+                  '${controller.monthlyReport['presentDays'] ?? 0}',
+                  Icons.check_circle,
+                ),
+              ),
+              Expanded(
+                child: _buildSummaryItem(
+                  'Absent',
+                  '${controller.monthlyReport['absentDays'] ?? 0}',
+                  Icons.cancel,
+                ),
+              ),
+              Expanded(
+                child: _buildSummaryItem(
+                  'Late',
+                  '${controller.monthlyReport['lateDays'] ?? 0}',
+                  Icons.schedule,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Attendance Rate: ${controller.monthlyAttendanceRate}',
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryItem(String label, String value, IconData icon) {
+    return Column(
+      children: [
+        Icon(
+          icon,
+          color: Colors.white,
+          size: 24,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 12,
+          ),
+        ),
+      ],
     );
   }
 
@@ -232,50 +305,117 @@ class ReportsView extends StatelessWidget {
             fontSize: 14,
           ),
         ),
-        trailing: const Icon(
+        trailing: Icon(
           Icons.arrow_forward_ios,
+          color: Colors.grey[400],
           size: 16,
-          color: Colors.grey,
         ),
         onTap: onTap,
       ),
     );
   }
 
-  Widget _buildStatItem(String label, String value, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            color: color,
-            size: 24,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.grey[600],
-              fontSize: 12,
-            ),
-            textAlign: TextAlign.center,
+  void _showMonthlyReportDetails() {
+    Get.dialog(
+      AlertDialog(
+        title: Text('${controller.currentMonthName} Report'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Present Days: ${controller.monthlyReport['presentDays'] ?? 0}'),
+            Text('Absent Days: ${controller.monthlyReport['absentDays'] ?? 0}'),
+            Text('Late Days: ${controller.monthlyReport['lateDays'] ?? 0}'),
+            Text('Attendance Rate: ${controller.monthlyAttendanceRate}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Close'),
           ),
         ],
       ),
+    );
+  }
+
+  void _showAttendanceHistory() {
+    Get.dialog(
+      AlertDialog(
+        title: const Text('Attendance History'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 300,
+          child: controller.attendanceHistory.isEmpty
+              ? const Center(
+                  child: Text('No attendance records found'),
+                )
+              : ListView.builder(
+                  itemCount: controller.attendanceHistory.length,
+                  itemBuilder: (context, index) {
+                    final record = controller.attendanceHistory[index];
+                    return ListTile(
+                      title: Text(record['date'] ?? 'Unknown Date'),
+                      subtitle: Text(
+                        'In: ${record['check_in'] ?? '--:--'} | Out: ${record['check_out'] ?? '--:--'}',
+                      ),
+                      trailing: Text(record['status'] ?? 'Unknown'),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLeaveHistory() {
+    Get.dialog(
+      AlertDialog(
+        title: const Text('Leave History'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 300,
+          child: controller.leaveHistory.isEmpty
+              ? const Center(
+                  child: Text('No leave records found'),
+                )
+              : ListView.builder(
+                  itemCount: controller.leaveHistory.length,
+                  itemBuilder: (context, index) {
+                    final record = controller.leaveHistory[index];
+                    return ListTile(
+                      title: Text(record['type'] ?? 'Unknown Type'),
+                      subtitle: Text(
+                        'From: ${record['start_date'] ?? 'Unknown'} | To: ${record['end_date'] ?? 'Unknown'}',
+                      ),
+                      trailing: Text(record['status'] ?? 'Unknown'),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPerformanceReport() {
+    Get.snackbar(
+      'Performance Report',
+      'Performance reporting feature is currently under development',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.orange,
+      colorText: Colors.white,
     );
   }
 }
