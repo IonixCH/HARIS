@@ -37,7 +37,7 @@ class HomeHeader extends GetView<HomeController> {
             Text(
               'Location',
               style: TextStyle(
-                color: AppTheme.textWhite.withOpacity(0.8),
+                color: AppTheme.textWhite.withValues(alpha: 0.8),
                 fontSize: 12,
               ),
             ),
@@ -96,7 +96,7 @@ class HomeHeader extends GetView<HomeController> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: isSelected ? Colors.white : Colors.white.withOpacity(0.2),
+        color: isSelected ? Colors.white : const Color.fromRGBO(255, 255, 255, 1).withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(25),
       ),
       child: Row(

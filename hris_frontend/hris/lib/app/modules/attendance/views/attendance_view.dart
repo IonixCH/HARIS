@@ -69,7 +69,7 @@ class AttendanceView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(cardMainRadius),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.045),
+                        color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.045),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -164,7 +164,7 @@ class AttendanceView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(historyWrapperRadius),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.035),
+                          color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.035),
                           blurRadius: 12,
                           offset: const Offset(0, 3),
                         ),

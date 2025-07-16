@@ -58,7 +58,7 @@ class GpsView extends GetView<GpsController> {
           if (controller.isLocationLoading.value)
             Positioned.fill(
               child: Container(
-                color: Colors.black.withOpacity(0.3),
+                color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.3),
                 child: const Center(
                   child: CircularProgressIndicator(),
                 ),

@@ -83,7 +83,7 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
+                              color: Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.1),
                               spreadRadius: 0,
                               blurRadius: 20,
                               offset: const Offset(0, 4),

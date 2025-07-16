@@ -20,7 +20,7 @@ class RequestButton extends GetView<HomeController> {
             borderRadius: BorderRadius.circular(12),
           ),
           side: BorderSide(
-            color: const Color(0xFF4A90E2).withOpacity(0.3),
+            color: const Color.fromRGBO(74, 144, 226, 1).withValues(alpha: 0.3),
           ),
         ),
       ),

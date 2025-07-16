@@ -38,9 +38,9 @@ class CameraView extends GetView<custom.CameraController> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.8),
-                          Colors.black.withOpacity(0.6),
-                          Colors.black.withOpacity(0.8),
+                          Colors.black.withValues(alpha: 0.8),
+                          Colors.black.withValues(alpha: 0.6),
+                          Colors.black.withValues(alpha: 0.8),
                         ],
                       ),
                     ),
@@ -104,8 +104,8 @@ class CameraView extends GetView<custom.CameraController> {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      Colors.black.withOpacity(0.7),
-                      Colors.black.withOpacity(0.9),
+                      const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.7),
+                      const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.9),
                     ],
                   ),
                 ),
@@ -125,7 +125,7 @@ class CameraView extends GetView<custom.CameraController> {
                               width: 60,
                               height: 60,
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: const Color.fromARGB(255, 255, 255, 255).withValues(alpha: 0.2),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -184,7 +184,7 @@ class CameraView extends GetView<custom.CameraController> {
                               width: 60,
                               height: 60,
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(

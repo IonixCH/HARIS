@@ -619,7 +619,7 @@ class HomeController extends GetxController {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: const Color(0xFF667eea).withOpacity(0.1),
+          color: const Color.fromRGBO(102, 126, 234, 1).withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: const Color(0xFF667eea)),

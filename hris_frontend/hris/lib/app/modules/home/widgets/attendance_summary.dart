@@ -14,7 +14,7 @@ class AttendanceSummary extends GetView<HomeController> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: const Color.fromRGBO(158, 158, 158, 1).withValues(alpha: 0.1),
             spreadRadius: 0,
             blurRadius: 4,
             offset: const Offset(0, 2),
@@ -47,7 +47,7 @@ class AttendanceSummary extends GetView<HomeController> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFF4A90E2).withOpacity(0.1),
+            color: const Color.fromRGBO(74, 144, 226, 1).withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(15),
           ),
           child: const Text(

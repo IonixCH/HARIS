@@ -33,9 +33,9 @@ class QrView extends GetView<QrController> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.8),
-                        Colors.black.withOpacity(0.6),
-                        Colors.black.withOpacity(0.8),
+                        const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
+                        const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.6),
+                        const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.8),
                       ],
                     ),
                   ),
@@ -176,7 +176,7 @@ class QrView extends GetView<QrController> {
                           color: Colors.blue,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.blue.withOpacity(0.5),
+                              color: const Color.fromRGBO(33, 150, 243, 1).withValues(alpha: 0.5),
                               blurRadius: 10,
                               spreadRadius: 2,
                             ),
@@ -236,7 +236,7 @@ class QrView extends GetView<QrController> {
             right: 30,
             child: Obx(() => FloatingActionButton(
               mini: true,
-              backgroundColor: Colors.white.withOpacity(0.8),
+              backgroundColor: Colors.white.withValues(alpha: 0.8),
               onPressed: controller.toggleFlash,
               child: Icon(
                 controller.isFlashOn.value ? Icons.flash_on : Icons.flash_off,
@@ -255,7 +255,7 @@ class QRScannerOverlay extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.black.withOpacity(0.7);
+      ..color = const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.7);
     
     final centerX = size.width / 2;
     final centerY = size.height / 2;

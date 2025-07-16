@@ -63,7 +63,7 @@ class TimeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: const Color.fromRGBO(158, 158, 158, 1).withValues(alpha: 0.1),
             spreadRadius: 0,
             blurRadius: 4,
             offset: const Offset(0, 2),
@@ -76,7 +76,7 @@ class TimeCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: color, size: 20),
