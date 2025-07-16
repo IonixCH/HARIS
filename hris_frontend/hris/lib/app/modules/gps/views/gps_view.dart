@@ -15,8 +15,8 @@ class GpsView extends GetView<GpsController> {
           Positioned.fill(
             child: FlutterMap(
               options: MapOptions(
-                center: controller.currentLocation.value,
-                zoom: 14.0,
+                initialCenter: controller.currentLocation.value,
+                initialZoom: 14.0,
                 keepAlive: true,
               ),
               children: [

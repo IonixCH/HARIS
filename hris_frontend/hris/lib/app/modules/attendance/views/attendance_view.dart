@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class AttendanceView extends StatelessWidget {
-  const AttendanceView({Key? key}) : super(key: key);
+  const AttendanceView({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -253,11 +253,10 @@ class _ModeAttendanceItem extends StatelessWidget {
   final VoidCallback? onTap;
   
   const _ModeAttendanceItem({
-    Key? key,
     required this.icon,
     required this.label,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +298,7 @@ class AttendanceHistoryCard extends StatelessWidget {
   final double cardRadius;
 
   const AttendanceHistoryCard({
-    Key? key,
+    super.key,
     required this.date,
     required this.checkIn,
     required this.checkOut,
@@ -307,7 +306,7 @@ class AttendanceHistoryCard extends StatelessWidget {
     required this.statusColor,
     required this.cardColor,
     required this.cardRadius,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

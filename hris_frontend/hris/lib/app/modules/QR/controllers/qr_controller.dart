@@ -51,15 +51,10 @@ class QrController extends GetxController with GetTickerProviderStateMixin {
       }
     } catch (e) {
       print('Error initializing camera: $e');
-      // If camera fails, we'll show black background as fallback
       isCameraInitialized.value = false;
     }
   }
 
-  @override
-  void onReady() {
-    super.onReady();
-  }
 
   @override
   void onClose() {
@@ -91,8 +86,7 @@ class QrController extends GetxController with GetTickerProviderStateMixin {
   }
 
   void simulateQRScan() {
-    // TODO: Implement real QR scanning functionality
-    // For now, show message that this feature is not yet implemented
+
     Get.snackbar(
       'QR Scanner',
       'QR Scanner feature is currently under development. Please use alternative check-in methods.',

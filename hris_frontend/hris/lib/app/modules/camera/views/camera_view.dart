@@ -169,7 +169,6 @@ class CameraView extends GetView<custom.CameraController> {
                           // Gallery/Switch camera button (placeholder)
                           GestureDetector(
                             onTap: () {
-                              // TODO: Implement gallery or switch camera
                               Get.snackbar(
                                 'Coming Soon', 
                                 'Gallery feature will be available soon',

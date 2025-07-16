@@ -20,10 +20,7 @@ class ChangePassController extends GetxController {
   final RxBool obscureConfirmPassword = true.obs;
   final RxString errorMessage = ''.obs;
 
-  @override
-  void onInit() {
-    super.onInit();
-  }
+
 
   @override
   void onClose() {

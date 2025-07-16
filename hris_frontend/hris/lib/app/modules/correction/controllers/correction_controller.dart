@@ -67,7 +67,6 @@ class CorrectionController extends GetxController {
 
   // Select supporting documents
   Future<void> selectDocuments() async {
-    // TODO: Implement file picker for documents
     Get.snackbar(
       'Documents',
       'Document picker will be implemented here',
