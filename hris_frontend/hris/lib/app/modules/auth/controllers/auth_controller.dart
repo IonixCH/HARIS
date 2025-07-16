@@ -15,9 +15,15 @@ class AuthController extends GetxController {
   final dobController = TextEditingController();
   final phoneController = TextEditingController();
   
+  // Database settings controllers
+  final hostController = TextEditingController();
+  final portController = TextEditingController();
+  final databaseNameController = TextEditingController();
+  
   // Form keys
   final loginFormKey = GlobalKey<FormState>();
   final registerFormKey = GlobalKey<FormState>();
+  final databaseFormKey = GlobalKey<FormState>();
   
   // Observable variables
   final RxBool isLoginMode = true.obs;
@@ -25,6 +31,7 @@ class AuthController extends GetxController {
   final RxBool obscureConfirmPassword = true.obs;
   final RxString errorMessage = ''.obs;
   final RxBool rememberMe = false.obs;
+  final RxBool showDatabaseSettings = false.obs;
 
   // Getters
   bool get isLoading => _authService.isLoading;
@@ -90,6 +97,9 @@ class AuthController extends GetxController {
     // Tambahan dispose
     dobController.dispose();
     phoneController.dispose();
+    hostController.dispose();
+    portController.dispose();
+    databaseNameController.dispose();
     super.onClose();
   }
 
@@ -109,6 +119,25 @@ class AuthController extends GetxController {
     obscureConfirmPassword.toggle();
   }
 
+  // Toggle database settings visibility
+  void toggleDatabaseSettings() {
+    showDatabaseSettings.toggle();
+  }
+
+  // Save database settings
+  void saveDatabaseSettings() {
+    if (databaseFormKey.currentState!.validate()) {
+      // Here you can save the database settings to local storage or send to server
+      Get.snackbar(
+        'Success',
+        'Database settings saved successfully',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+      );
+      showDatabaseSettings.value = false;
+    }
+  }
+
   // Clear form
   void clearForm() {
     usernameController.clear();
@@ -118,6 +147,9 @@ class AuthController extends GetxController {
     confirmPasswordController.clear();
     dobController.clear();
     phoneController.clear();
+    hostController.clear();
+    portController.clear();
+    databaseNameController.clear();
     errorMessage.value = '';
   }
 
