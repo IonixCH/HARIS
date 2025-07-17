@@ -3,7 +3,6 @@ import logging
 from datetime import datetime, timedelta
 from odoo import http #type: ignore
 from odoo.http import request # type: ignore
-import werkzeug.wrappers
 from .session_manager import session_manager
 
 _logger = logging.getLogger(__name__)
@@ -14,8 +13,8 @@ class AuthController(http.Controller):
         """Return CORS headers for API responses"""
         return {
             'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
             'Access-Control-Max-Age': '86400',
         }
     
@@ -49,111 +48,48 @@ class AuthController(http.Controller):
 
     @http.route('/api/auth/login', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def login(self):
-        """Login endpoint with proper session management"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
-        
         try:
-            # Get request data
             data = json.loads(request.httprequest.data.decode('utf-8'))
             username = data.get('username') or data.get('email')
             password = data.get('password')
-            
             if not username or not password:
                 return self._error_response("Username and password are required", 400)
-            
-            # Authenticate using Odoo's standard method
-            try:
-                uid = request.session.authenticate(request.session.db, username, password)
-                
-                if uid:
-                    # Get user info
-                    user = request.env['res.users'].sudo().browse(uid)
-                    employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
-                    
-                    # If employee doesn't exist, create one automatically
-                    if not employee:
-                        _logger.info(f"Creating employee record for user: {user.login}")
-                        try:
-                            # Get default company
-                            default_company = request.env['res.company'].sudo().search([], limit=1)
-                            if not default_company:
-                                default_company = request.env.ref('base.main_company')
-                            
-                            # Create resource first
-                            resource = request.env['resource.resource'].sudo().create({
-                                'name': user.name,
-                                'user_id': user.id,
-                                'company_id': default_company.id,
-                            })
-                            
-                            # Create employee record
-                            employee = request.env['hr.employee'].sudo().create({
-                                'name': user.name,
-                                'user_id': user.id,
-                                'work_email': user.email,
-                                'company_id': default_company.id,
-                                'resource_id': resource.id,
-                            })
-                            _logger.info(f"Employee created successfully with ID: {employee.id}")
-                        except Exception as emp_error:
-                            _logger.error(f"Failed to create employee: {str(emp_error)}")
-                            # Continue with login even if employee creation fails
-                    
-                    # Create session data and store it properly
-                    session_token = request.session.sid
-                    
-                    # Store session data in our session manager
-                    try:
-                        session_manager.store_session(session_token, uid)
-                        _logger.info(f"Session stored in manager for user {user.login} with token: {session_token}")
-                        
-                        # Also store in Odoo session for compatibility
-                        request.session['user_id'] = uid
-                        request.session['login_time'] = datetime.now().isoformat()
-                        request.session.save()
-                    except Exception as session_error:
-                        _logger.error(f"Error saving session: {str(session_error)}")
-                    
-                    user_data = {
-                        'user_id': uid,
-                        'username': user.login,
-                        'name': user.name,
-                        'email': user.email,
-                        'session_token': session_token,
-                        'login_time': datetime.now().isoformat(),
-                        'employee_id': employee.id if employee else None,
-                        'employee_name': employee.name if employee else None,
-                        'department': employee.department_id.name if employee and employee.department_id else None,
-                        'job_title': employee.job_id.name if employee and employee.job_id else None,
-                    }
-                    
-                    # Return response with session cookie set
-                    response = self._json_response(
-                        data=user_data,
-                        message="Login successful"
-                    )
-                    
-                    # Set session_id cookie untuk digunakan di request selanjutnya
-                    response.set_cookie(
-                        'session_id', 
-                        session_token, 
-                        max_age=60*60*24*7,  # 7 days
-                        httponly=False,  # Allow JS access
-                        secure=False,  # For development
-                        samesite='Lax'
-                    )
-                    
-                    return response
-                else:
-                    return self._error_response("Invalid username or password", 401)
-                    
-            except Exception as e:
-                _logger.error(f"Authentication error: {str(e)}")
-                return self._error_response("Authentication failed", 401)
-                
-        except json.JSONDecodeError:
-            return self._error_response("Invalid JSON data", 400)
+            uid = request.session.authenticate(request.session.db, username, password)
+            if uid:
+                user = request.env['res.users'].sudo().browse(uid)
+                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+                session_token = request.session.sid
+                session_manager.store_session(session_token, uid)
+                request.session['user_id'] = uid
+                request.session['login_time'] = datetime.now().isoformat()
+                user_data = {
+                    'user_id': uid,
+                    'username': user.login,
+                    'name': user.name,
+                    'email': user.email,
+                    'session_token': session_token,
+                    'employee_id': employee.id if employee else None,
+                    'employee_name': employee.name if employee else None,
+                    'department_id': employee.department_id.id if employee and employee.department_id else None,
+                    'department_name': employee.department_id.name if employee and employee.department_id else "",
+                }
+                response = self._json_response(
+                    data=user_data,
+                    message="Login successful"
+                )
+                response.set_cookie(
+                    'session_id',
+                    session_token,
+                    max_age=60*60*24*7,
+                    httponly=False,
+                    secure=False,
+                    samesite='Lax'
+                )
+                return response
+            else:
+                return self._error_response("Invalid username or password", 401)
         except Exception as e:
             _logger.error(f"Login error: {str(e)}")
             return self._error_response("Internal server error", 500)
@@ -188,59 +124,33 @@ class AuthController(http.Controller):
 
     @http.route('/api/auth/profile', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
     def get_profile(self):
-        """Get current user profile"""
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
-        
         try:
-            # Get session token from Authorization header
             auth_header = request.httprequest.headers.get('Authorization', '')
             if not auth_header.startswith('Bearer '):
                 return self._error_response("Session token required", 401)
-            
             session_token = auth_header.replace('Bearer ', '')
-            _logger.info(f"Profile request with token: {session_token}")
-            
-            # Check if session exists in our session manager
             uid = session_manager.get_user_id(session_token)
             if not uid:
                 return self._error_response("Invalid or expired session", 401)
-            
-            try:
-                # Get user by UID from session
-                user = request.env['res.users'].sudo().browse(uid)
-                if not user.exists():
-                    return self._error_response("User not found", 404)
-                
-                employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
-                
-                profile_data = {
-                    'user_id': user.id,
-                    'username': user.login,
-                    'name': user.name,
-                    'email': user.email,
-                    'session_token': session_token,
-                    'employee_id': employee.id if employee else None,
-                    'employee_name': employee.name if employee else None,
-                    'department': employee.department_id.name if employee and employee.department_id else None,
-                    'job_title': employee.job_id.name if employee and employee.job_id else None,
-                    'work_phone': employee.work_phone if employee else None,
-                    'mobile_phone': employee.mobile_phone if employee else None,
-                    'phone': user.partner_id.phone if user.partner_id else None,
-                    'work_email': employee.work_email if employee else None,
-                    'manager': employee.parent_id.name if employee and employee.parent_id else None,
-                    'last_login': user.login_date.isoformat() if user.login_date else None,
-                }
-                
-                return self._json_response(
-                    data=profile_data,
-                    message="Profile retrieved successfully"
-                )
-                    
-            except Exception as e:
-                _logger.error(f"Profile lookup error: {str(e)}")
-                return self._error_response("Failed to retrieve profile", 500)
-            
+            user = request.env['res.users'].sudo().browse(uid)
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            profile_data = {
+                'user_id': user.id,
+                'username': user.login,
+                'name': user.name,
+                'email': user.email,
+                'session_token': session_token,
+                'employee_id': employee.id if employee else None,
+                'employee_name': employee.name if employee else None,
+                'department_id': employee.department_id.id if employee and employee.department_id else None,
+                'department_name': employee.department_id.name if employee and employee.department_id else "",
+            }
+            return self._json_response(
+                data=profile_data,
+                message="Profile retrieved successfully"
+            )
         except Exception as e:
             _logger.error(f"Profile error: {str(e)}")
             return self._error_response("Failed to retrieve profile", 500)

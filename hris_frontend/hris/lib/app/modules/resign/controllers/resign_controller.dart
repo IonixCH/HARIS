@@ -15,6 +15,7 @@ class ResignController extends GetxController {
   final resignDate     = Rxn<DateTime>();
 
   final employeeName   = RxString('');
+  final departmentName = RxString('');
   final reason         = RxString('');
   final reasonController = TextEditingController();
 
@@ -23,9 +24,8 @@ class ResignController extends GetxController {
     super.onInit();
     loadDepartments();
 
-    // Ambil nama employee dari AuthService (user yang login)
     employeeName.value = _authService.currentUser?.name ?? '';
-
+    departmentName.value = _authService.currentUser?.departmentName ?? '';
     reasonController.text = reason.value;
     reasonController.addListener(() {
       reason.value = reasonController.text;
@@ -43,25 +43,35 @@ class ResignController extends GetxController {
       isLoading.value = true;
       final response = await _apiService.getDepartments();
       if (response.success && response.data != null) {
-        departments.value = response.data!;
+        if (response.data!.isEmpty) {
+          departments.value = [
+            {'id': null, 'name': 'Belum di assign'},
+          ];
+          selectedDept.value = null;
+        } else {
+          departments.value = response.data!;
+          // --- AUTO ASSIGN DEPARTMENT SESUAI USER ---
+          final userDeptId = _authService.currentUser?.departmentId;
+          if (userDeptId != null) {
+            final found = departments.firstWhereOrNull(
+              (dept) => dept['id']?.toString() == userDeptId.toString(),
+            );
+            selectedDept.value = found?['id']?.toString();
+          } else {
+            selectedDept.value = null;
+          }
+        }
       } else {
-        // Fallback ke static jika gagal
         departments.value = [
-          {'id': 1, 'name': 'Engineering'},
-          {'id': 2, 'name': 'Product'},
-          {'id': 3, 'name': 'Human Resources'},
-          {'id': 4, 'name': 'Finance'},
-          {'id': 5, 'name': 'Marketing'},
+          {'id': null, 'name': 'Belum di assign'},
         ];
+        selectedDept.value = null;
       }
     } catch (e) {
       departments.value = [
-        {'id': 1, 'name': 'Engineering'},
-        {'id': 2, 'name': 'Product'},
-        {'id': 3, 'name': 'Human Resources'},
-        {'id': 4, 'name': 'Finance'},
-        {'id': 5, 'name': 'Marketing'},
+        {'id': null, 'name': 'Belum di assign'},
       ];
+      selectedDept.value = null;
     } finally {
       isLoading.value = false;
     }

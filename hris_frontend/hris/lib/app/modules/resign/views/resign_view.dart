@@ -69,19 +69,9 @@ class ResignView extends GetView<ResignController> {
                     const SizedBox(height: 20),
 
                     const _Label('Department'),
-                    Obx(() => DropdownButtonFormField<String>(
-                          value: controller.selectedDept.value,
-                          decoration: _dec(
-                            hint: 'Select Department',
-                            icon: Icons.business,
-                          ),
-                          items: controller.departments
-                              .map((d) => DropdownMenuItem<String>(
-                                    value: d['name'] as String,
-                                    child: Text(d['name'] as String),
-                                  ))
-                              .toList(),
-                          onChanged: (val) => controller.selectedDept.value = val,
+                    Obx(() => Text(
+                          controller.departmentName.value,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                         )),
                     const SizedBox(height: 20),
 
