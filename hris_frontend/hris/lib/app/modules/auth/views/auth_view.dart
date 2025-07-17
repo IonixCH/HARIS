@@ -231,7 +231,6 @@ class AuthView extends GetView<AuthController> {
       key: controller.loginFormKey,
       child: Column(
         children: [
-          // Email/Username Field
           AppTextField(
             label: 'Username or Email',
             hint: 'Enter your username or email',
@@ -268,7 +267,6 @@ class AuthView extends GetView<AuthController> {
       key: controller.registerFormKey,
       child: Column(
         children: [
-          // Name Field
           AppTextField(
             label: 'Full Name',
             hint: 'Enter your full name',

@@ -23,7 +23,7 @@ class AuthService extends GetxController {
     return hasUser && hasSession && hasValidId;
   }
   bool get isLoading => _isLoading.value;
-  bool get isInitialized => _isInitialized.value; // TAMBAH: Getter untuk initialized state
+  bool get isInitialized => _isInitialized.value; 
   String get sessionToken => _sessionToken.value;
   
   // Storage keys
@@ -308,6 +308,7 @@ class AuthService extends GetxController {
       }
       
       final response = await _apiService.getProfile(_sessionToken.value);
+      print('API PROFILE RESPONSE: ${response}');
       
       if (response.success && response.data != null) {
         // Update stored user data
