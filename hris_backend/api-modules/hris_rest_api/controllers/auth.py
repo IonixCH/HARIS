@@ -13,8 +13,8 @@ class AuthController(http.Controller):
         """Return CORS headers for API responses"""
         return {
             'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
             'Access-Control-Max-Age': '86400',
         }
 
@@ -60,6 +60,7 @@ class AuthController(http.Controller):
             if uid:
                 user = request.env['res.users'].sudo().browse(uid)
                 employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+                partner = user.partner_id
                 # Jika employee belum ada, buat otomatis
                 if not employee:
                     _logger.info(f"Creating employee record for user: {user.login}")
@@ -86,16 +87,13 @@ class AuthController(http.Controller):
                 session_manager.store_session(session_token, uid)
                 request.session['user_id'] = uid
                 request.session['login_time'] = datetime.now().isoformat()
-                if hasattr(request.session, 'save') and callable(request.session.save):
-                    request.session.save()
                 user_data = {
                     'user_id': uid,
                     'username': user.login,
                     'name': user.name,
                     'email': user.email,
-                    'phone': employee.work_phone if employee else (user.partner_id.phone or ""),
+                    'phone': employee.work_phone or partner.phone or '',
                     'session_token': session_token,
-                    'login_time': datetime.now().isoformat(),
                     'employee_id': employee.id if employee else None,
                     'employee_name': employee.name if employee else None,
                     'department_id': employee.department_id.id if employee and employee.department_id else None,
@@ -166,14 +164,7 @@ class AuthController(http.Controller):
                 'employee_name': employee.name if employee else None,
                 'department_id': employee.department_id.id if employee and employee.department_id else None,
                 'department_name': employee.department_id.name if employee and employee.department_id else "",
-                'phone': employee.work_phone if employee else (user.partner_id.phone or ""),
-                'work_phone': employee.work_phone if employee else None,
-                'mobile_phone': employee.mobile_phone if employee else None,
-                'work_email': employee.work_email if employee else None,
-                'manager': employee.parent_id.name if employee and employee.parent_id else None,
-                'last_login': user.login_date.isoformat() if user.login_date else None,
             }
-            _logger.info(f"User: {user.id}, Employee: {employee.id if employee else None}, Work Phone: {employee.work_phone if employee else None}, Partner Phone: {user.partner_id.phone}")
             return self._json_response(
                 data=profile_data,
                 message="Profile retrieved successfully"
@@ -215,6 +206,7 @@ class AuthController(http.Controller):
                 if not default_company:
                     return self._error_response("No company found in system", 500)
                 with request.env.cr.savepoint():
+                    # Create partner
                     request.env.cr.execute("""
                         INSERT INTO res_partner (name, email, phone, is_company, company_id, create_date, write_date)
                         VALUES (%s, %s, %s, false, %s, NOW(), NOW())
@@ -222,6 +214,7 @@ class AuthController(http.Controller):
                     """, (name, email, phone, default_company.id))
                     partner_id = request.env.cr.fetchone()[0]
                     _logger.info(f"Partner created with ID: {partner_id}")
+                    # Create user
                     request.env.cr.execute("""
                         INSERT INTO res_users (
                             login, password, partner_id, active, 
@@ -232,10 +225,18 @@ class AuthController(http.Controller):
                     """, (username, password, partner_id, default_company.id))
                     user_id = request.env.cr.fetchone()[0]
                     _logger.info(f"User created with ID: {user_id}")
+                    # Add user to company
                     request.env.cr.execute("""
                         INSERT INTO res_company_users_rel (user_id, cid)
                         VALUES (%s, %s)
                     """, (user_id, default_company.id))
+                    # Add user to group Internal User
+                    internal_group_id = request.env.ref('base.group_user').id
+                    request.env.cr.execute("""
+                        INSERT INTO res_groups_users_rel (gid, uid)
+                        VALUES (%s, %s)
+                    """, (internal_group_id, user_id))
+                    # Create resource
                     request.env.cr.execute("""
                         INSERT INTO resource_resource (
                             name, user_id, company_id, active, tz,
@@ -246,6 +247,7 @@ class AuthController(http.Controller):
                     """, (name, user_id, default_company.id))
                     resource_id = request.env.cr.fetchone()[0]
                     _logger.info(f"Resource created with ID: {resource_id}")
+                    # Create employee
                     request.env.cr.execute("""
                         INSERT INTO hr_employee (
                             name, user_id, work_email, work_phone, company_id, resource_id,
@@ -256,6 +258,12 @@ class AuthController(http.Controller):
                     """, (name, user_id, email, phone, default_company.id, resource_id))
                     employee_id = request.env.cr.fetchone()[0]
                     _logger.info(f"Employee created with ID: {employee_id}")
+                    # Update join date
+                    join_date = datetime.now().date().isoformat()
+                    request.env.cr.execute("""
+                        UPDATE hr_employee SET first_contract_date = %s, joining_date = %s WHERE id = %s
+                    """, (join_date, join_date, employee_id))
+                    _logger.info(f"Set first_contract_date & joining_date for employee {employee_id} to {join_date}")
                     _logger.info(f"User registered successfully: {username} (ID: {user_id}, Employee ID: {employee_id})")
                 user_data = {
                     'user_id': user_id,

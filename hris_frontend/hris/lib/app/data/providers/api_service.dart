@@ -483,18 +483,15 @@ class ApiService extends GetxService {
 
   // Submit Resignation Request
   Future<ApiResponse<Map<String, dynamic>>> submitResignation({
-    required String employeeName,
-    required String department,
+    required String sessionToken,
     required DateTime resignDate,
     required String reason,
   }) async {
     try {
       final response = await _client.post(
         Uri.parse('$baseUrl/resignation'),
-        headers: _headers,
+        headers: _headersWithAuth(sessionToken),
         body: json.encode({
-          'employee': employeeName,
-          'department': department,
           'resign_date': resignDate.toIso8601String(),
           'reason': reason,
         }),

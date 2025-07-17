@@ -93,9 +93,7 @@ class ResignController extends GetxController {
                   '${d.month.toString().padLeft(2, '0')}-${d.year}';
 
   Future<void> submit() async {
-    if (selectedDept.value == null ||
-        resignDate.value == null ||
-        reason.value.trim().isEmpty) {
+    if (resignDate.value == null || reason.value.trim().isEmpty) {
       Get.snackbar(
         'Incomplete',
         'Please complete all fields',
@@ -107,10 +105,9 @@ class ResignController extends GetxController {
 
     try {
       isLoading.value = true;
-
+      final sessionToken = _authService.currentUser?.sessionId ?? '';
       final response = await _apiService.submitResignation(
-        employeeName: employeeName.value,
-        department: selectedDept.value!,
+        sessionToken: sessionToken,
         resignDate: resignDate.value!,
         reason: reason.value,
       );
@@ -122,7 +119,6 @@ class ResignController extends GetxController {
           backgroundColor: Colors.green[100],
           colorText: Colors.green[900],
         );
-        selectedDept.value = null;
         resignDate.value = null;
         reason.value = '';
         reasonController.text = '';
@@ -135,13 +131,6 @@ class ResignController extends GetxController {
           colorText: Colors.red[900],
         );
       }
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'An error occurred: $e',
-        backgroundColor: Colors.red[100],
-        colorText: Colors.red[900],
-      );
     } finally {
       isLoading.value = false;
     }

@@ -12,8 +12,8 @@ class ResignationController(http.Controller):
         """Return CORS headers for API responses"""
         return {
             'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
             'Access-Control-Max-Age': '86400',
         }
 
@@ -61,15 +61,40 @@ class ResignationController(http.Controller):
             _logger.error(f"Get departments error: {str(e)}")
             return self._error_response("Failed to retrieve departments", 500)
 
-    @http.route('/api/resignations', type='http', auth='user', methods=['POST', 'OPTIONS'], csrf=False)
+    @http.route('/api/resignation', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def create_resignation(self):
         """Create resignation request"""
+        # Handle preflight CORS
         if request.httprequest.method == 'OPTIONS':
             return request.make_response('', headers=self._cors_headers())
 
         try:
+            # --- Ambil session token dari Authorization header ---
+            auth_header = request.httprequest.headers.get('Authorization', '')
+            if not auth_header.startswith('Bearer '):
+                return self._error_response("Session token required", 401)
+            session_token = auth_header.replace('Bearer ', '')
+
+            # --- Validasi session token ---
+            from .session_manager import session_manager
+            uid = session_manager.get_user_id(session_token)
+            if not uid:
+                return self._error_response("Invalid or expired session", 401)
+
+            user = request.env['res.users'].sudo().browse(uid)
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            if not employee:
+                return self._error_response("Employee not found", 404)
+
             data = json.loads(request.httprequest.data.decode('utf-8'))
-            resignation = request.env['hr.resignation'].sudo().create(data)
+            vals = {
+                'employee_id': employee.id,
+                'department_id': employee.department_id.id if employee.department_id else False,
+                'expected_revealing_date': data.get('resign_date'),
+                'reason': data.get('reason'),
+                'joined_date': employee.joining_date,  # <-- tambahkan ini!
+            }
+            resignation = request.env['hr.resignation'].with_user(user).create(vals)
             return self._json_response(
                 data={'id': resignation.id},
                 message="Resignation request created successfully"
