@@ -315,14 +315,23 @@ class HomeController extends GetxController {
       if (response.success && response.data != null) {
         final dashboard = response.data!;
         
-        // Update only the attendance status
+        // Update only the attendance status with proper time formatting
         isCheckedIn.value = dashboard.currentStatus.isCheckedIn;
-        checkInTime.value = dashboard.currentStatus.checkInTime.isNotEmpty 
-            ? dashboard.currentStatus.checkInTime 
-            : '--:--';
-        checkOutTime.value = dashboard.currentStatus.checkOutTime.isNotEmpty 
-            ? dashboard.currentStatus.checkOutTime 
-            : '--:--';
+        
+        // Format check-in time to WIB
+        if (dashboard.currentStatus.checkInTime.isNotEmpty) {
+          checkInTime.value = _formatTimeToWIB(dashboard.currentStatus.checkInTime);
+        } else {
+          checkInTime.value = '--:--';
+        }
+        
+        // Format check-out time to WIB
+        if (dashboard.currentStatus.checkOutTime.isNotEmpty) {
+          checkOutTime.value = _formatTimeToWIB(dashboard.currentStatus.checkOutTime);
+        } else {
+          checkOutTime.value = '--:--';
+        }
+        
         workingHours.value = dashboard.currentStatus.workingHours.isNotEmpty 
             ? dashboard.currentStatus.workingHours 
             : '00:00:00';
@@ -408,9 +417,27 @@ class HomeController extends GetxController {
         isCheckedIn.value = result.isCheckedIn;
         
         if (result.action == 'check_in') {
-          checkInTime.value = result.checkInTime?.isNotEmpty == true 
-              ? result.checkInTime! 
-              : TimeUtils.formatTime12Hour(DateTime.now());
+          // Use backend time if available, otherwise use WIB formatted current time
+          String checkInTimeFormatted;
+          if (result.checkInTime?.isNotEmpty == true) {
+            checkInTimeFormatted = result.checkInTime!;
+            developer.log('Using backend time: $checkInTimeFormatted', name: 'HomeController');
+          } else {
+            // Format current time to WIB 12-hour format as fallback
+            final now = DateTime.now();
+            developer.log('System time: $now, timezone offset: ${now.timeZoneOffset.inHours}h', name: 'HomeController');
+            
+            final wibTime = now.add(Duration(hours: 7 - now.timeZoneOffset.inHours));
+            final hour = wibTime.hour;
+            final minute = wibTime.minute;
+            final period = hour >= 12 ? 'PM' : 'AM';
+            final hour12 = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+            checkInTimeFormatted = '${hour12.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $period';
+            
+            developer.log('Using fallback WIB time: $checkInTimeFormatted', name: 'HomeController');
+          }
+          
+          checkInTime.value = checkInTimeFormatted;
           checkOutTime.value = '--:--'; // Clear check out time
           workingHours.value = '00:00:00'; // Reset working hours
           
@@ -833,5 +860,55 @@ class HomeController extends GetxController {
     
     // Force UI update
     update();
+  }
+
+  // Format time to WIB (UTC+7) 12-hour format
+  String _formatTimeToWIB(String? timeString) {
+    if (timeString == null || timeString.isEmpty) {
+      return '--:--';
+    }
+    
+    // If the time is already in the correct format (contains AM/PM), return it as is
+    if (timeString.contains('AM') || timeString.contains('PM')) {
+      developer.log('Time already formatted: $timeString', name: 'HomeController');
+      return timeString;
+    }
+    
+    // If it's in 24-hour format, convert to 12-hour format
+    if (timeString.contains(':') && !timeString.contains('AM') && !timeString.contains('PM')) {
+      try {
+        final parts = timeString.split(':');
+        if (parts.length >= 2) {
+          final hour = int.parse(parts[0]);
+          final minute = int.parse(parts[1]);
+          final period = hour >= 12 ? 'PM' : 'AM';
+          final hour12 = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+          
+          final formatted = '${hour12.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $period';
+          developer.log('Converted 24h to 12h: $timeString -> $formatted', name: 'HomeController');
+          return formatted;
+        }
+      } catch (e) {
+        developer.log('Error parsing 24h time: $e', name: 'HomeController');
+      }
+    }
+    
+    // Try to parse as ISO datetime
+    try {
+      final parsedTime = DateTime.parse(timeString);
+      final wibTime = parsedTime.add(Duration(hours: 7 - parsedTime.timeZoneOffset.inHours));
+      
+      final hour = wibTime.hour;
+      final minute = wibTime.minute;
+      final period = hour >= 12 ? 'PM' : 'AM';
+      final hour12 = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+      
+      final formatted = '${hour12.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $period';
+      developer.log('Converted ISO to WIB: $timeString -> $formatted', name: 'HomeController');
+      return formatted;
+    } catch (e) {
+      developer.log('Error parsing ISO time: $e', name: 'HomeController');
+      return timeString; // Return original if all parsing fails
+    }
   }
 }

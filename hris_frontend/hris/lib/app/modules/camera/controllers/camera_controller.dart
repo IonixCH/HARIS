@@ -4,10 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:developer' as developer;
 import 'dart:convert';
-import '../../../services/auth_service.dart';
-import '../../../data/providers/api_service.dart';
-import '../../../utils/time_utils.dart';
-import '../../home/controllers/home_controller.dart';
 import '../../gps/controllers/gps_controller.dart';
 
 class CameraController extends GetxController {
@@ -19,10 +15,6 @@ class CameraController extends GetxController {
   
   // Available cameras
   List<cam.CameraDescription> cameras = [];
-  
-  // Services
-  final AuthService _authService = Get.find();
-  final ApiService _apiService = Get.find();
 
   @override
   void onInit() {
@@ -245,57 +237,18 @@ class CameraController extends GetxController {
         return;
       }
       
-      // Perform check-in with location and photo
-      final response = await _apiService.toggleCheckInOutWithLocation(
-        sessionToken: _authService.sessionToken,
-        latitude: gpsController.currentLocation.value.latitude.toString(),
-        longitude: gpsController.currentLocation.value.longitude.toString(),
-        location: gpsController.currentAddress.value,
-        cameraImage: base64Image,
-        notes: 'Check-in via Face recognition',
-      );
+      // Save the image temporarily and navigate to selfie details
+      developer.log('Navigating to selfie details page with image data', name: 'CameraController');
+      developer.log('Base64 image length: ${base64Image.length}', name: 'CameraController');
+      developer.log('Base64 image preview: ${base64Image.length > 100 ? base64Image.substring(0, 100) + '...' : base64Image}', name: 'CameraController');
       
-      developer.log('API Response: ${response.success}, Message: ${response.message}', name: 'CameraController');
-      
-      if (response.success && response.data != null) {
-        final result = response.data!;
-        
-        // Update home controller using dedicated method
-        final homeController = Get.find<HomeController>();
-        final checkInTimeFormatted = result.checkInTime?.isNotEmpty == true 
-            ? result.checkInTime! 
-            : TimeUtils.formatTime12Hour(DateTime.now());
-            
-        homeController.updateCheckInStatus(
-          isCheckedInStatus: result.isCheckedIn,
-          checkInTimeValue: checkInTimeFormatted,
-          checkOutTimeValue: '--:--',
-          workingHoursValue: '00:00:00',
-        );
-        
-        developer.log('Camera check-in successful, updated HomeController state', name: 'CameraController');
-        
-        Get.snackbar(
-          'Check-in Successful', 
-          'Welcome! You have been checked in at $checkInTimeFormatted',
-          backgroundColor: Colors.green,
-          colorText: Colors.white,
-          icon: const Icon(Icons.check_circle, color: Colors.white),
-          duration: const Duration(seconds: 3),
-        );
-        
-        // Navigate back to home
-        Get.offAllNamed('/home');
-        
-      } else {
-        Get.snackbar(
-          'Check-in Failed', 
-          response.message,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 3),
-        );
-      }
+      // Navigate to selfie details page for confirmation
+      Get.toNamed('/selfie-details', arguments: {
+        'imagePath': base64Image,
+        'latitude': gpsController.currentLocation.value.latitude.toString(),
+        'longitude': gpsController.currentLocation.value.longitude.toString(),
+        'address': gpsController.currentAddress.value,
+      });
       
     } catch (e) {
       developer.log('Take picture failed: $e', name: 'CameraController');

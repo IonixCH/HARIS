@@ -19,14 +19,18 @@ class AttendanceController(http.Controller):
         # Convert to Indonesia timezone (WIB = UTC+7)
         indonesia_tz = pytz.timezone('Asia/Jakarta')
         
-        # If dt is naive (no timezone), assume it's already in local time
+        # If dt is naive (no timezone), assume it's stored in UTC and convert to WIB
         if dt.tzinfo is None:
-            local_dt = indonesia_tz.localize(dt)
+            # Assume stored time is in UTC, convert to WIB
+            utc_dt = pytz.utc.localize(dt)
+            local_dt = utc_dt.astimezone(indonesia_tz)
         else:
             local_dt = dt.astimezone(indonesia_tz)
         
         # Format as HH:MM AM/PM
-        return local_dt.strftime('%I:%M %p')
+        formatted_time = local_dt.strftime('%I:%M %p')
+        _logger.info(f"[TIME FORMAT] Input: {dt} -> UTC assumed -> WIB: {local_dt} -> Formatted: {formatted_time}")
+        return formatted_time
     
     def _get_current_datetime_local(self):
         """Get current datetime in local timezone"""
@@ -354,10 +358,8 @@ class AttendanceController(http.Controller):
                 # Check out
                 try:
                     check_out_time = self._get_current_datetime_local()
-                    # Convert to UTC for storage
-                    # Simpan check_out dalam WIB (Asia/Jakarta), tanpa timezone info
-                    indonesia_tz = pytz.timezone('Asia/Jakarta')
-                    check_out_utc = check_out_time.astimezone(indonesia_tz).replace(tzinfo=None)
+                    # Convert WIB to UTC for storage
+                    check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
                     
                     # Check for constraint violations before update
                     if existing_attendance.check_out:
@@ -379,25 +381,19 @@ class AttendanceController(http.Controller):
                     request.env.cr.commit()
                     _logger.info(f"Checkout committed successfully for attendance ID: {existing_attendance.id}")
                     
-                    # Calculate working hours using local times
-                    check_in_local = existing_attendance.check_in
-                    if check_in_local.tzinfo is None:
-                        # Assume stored time is in local timezone
-                        indonesia_tz = pytz.timezone('Asia/Jakarta')
-                        check_in_local = indonesia_tz.localize(check_in_local)
-                    else:
-                        check_in_local = check_in_local.astimezone(pytz.timezone('Asia/Jakarta'))
-                    
-                    duration = check_out_time - check_in_local
+                    # Calculate working hours using UTC times
+                    check_in_utc = existing_attendance.check_in
+                    duration = check_out_utc - check_in_utc
                     hours = int(duration.total_seconds() // 3600)
                     minutes = int((duration.total_seconds() % 3600) // 60)
                     seconds = int(duration.total_seconds() % 60)
                     working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
                     
-                    check_out_formatted = self._format_time_local(check_out_time)
+                    check_out_formatted = self._format_time_local(check_out_utc)
                     
                     # Log attendance with GPS and camera info
                     _logger.info(f"[TOGGLE CHECKOUT] Employee: {employee.name}, Location: {location}, GPS: ({latitude}, {longitude}), Distance: {distance/1000:.2f} km")
+                    _logger.info(f"[TOGGLE CHECKOUT] WIB time: {check_out_time} -> UTC stored: {check_out_utc} -> formatted: {check_out_formatted}")
                     
                     return self._json_response({
                         'action': 'check_out',
@@ -421,7 +417,7 @@ class AttendanceController(http.Controller):
                 # Check in
                 try:
                     check_in_time = self._get_current_datetime_local()
-                    # Convert to UTC for storage
+                    # Convert WIB to UTC for storage (subtract 7 hours)
                     check_in_utc = check_in_time.astimezone(pytz.UTC).replace(tzinfo=None)
                     
                     # Check for duplicate check-ins
@@ -435,7 +431,7 @@ class AttendanceController(http.Controller):
                     if duplicate_check:
                         return self._error_response("Already checked in for today", 400)
                     
-                    # Create new attendance record
+                    # Create new attendance record with UTC time
                     attendance = request.env['hr.attendance'].sudo().create({
                         'employee_id': employee.id,
                         'check_in': check_in_utc,
@@ -444,10 +440,11 @@ class AttendanceController(http.Controller):
                     # Force commit the transaction
                     request.env.cr.commit()
                     
-                    check_in_formatted = self._format_time_local(check_in_time)
+                    check_in_formatted = self._format_time_local(check_in_utc)
                     
                     # Log attendance with GPS and camera info
                     _logger.info(f"[TOGGLE CHECKIN] Employee: {employee.name}, Location: {location}, GPS: ({latitude}, {longitude}), Distance: {distance/1000:.2f} km")
+                    _logger.info(f"[TOGGLE CHECKIN] WIB time: {check_in_time} -> UTC stored: {check_in_utc} -> formatted: {check_in_formatted}")
                     
                     return self._json_response({
                         'action': 'check_in',

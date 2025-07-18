@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:convert';
 import '../controllers/selfie_details_controller.dart';
 
 class SelfieDetailsView extends GetView<SelfieDetailsController> {
@@ -94,30 +95,75 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                           borderRadius: BorderRadius.circular(16),
                           child: Stack(
                             children: [
-                              // Placeholder for photo
-                              Container(
-                                width: double.infinity,
-                                height: double.infinity,
-                                color: Colors.grey.shade300,
-                                child: const Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.person,
-                                      size: 80,
-                                      color: Colors.grey,
-                                    ),
-                                    SizedBox(height: 8),
-                                    Text(
-                                      'Photo Preview',
-                                      style: TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: 16,
+                              // Display captured image
+                              Obx(() {
+                                if (controller.imagePath.value.isNotEmpty) {
+                                  try {
+                                    // Handle base64 string with or without data URI prefix
+                                    String base64String = controller.imagePath.value;
+                                    if (base64String.startsWith('data:image')) {
+                                      // Remove data URI prefix if present
+                                      base64String = base64String.split(',').last;
+                                    }
+                                    
+                                    return Image.memory(
+                                      base64Decode(base64String),
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      fit: BoxFit.cover,
+                                    );
+                                  } catch (e) {
+                                    print('Error decoding base64 image: $e');
+                                    return Container(
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                      color: Colors.grey.shade300,
+                                      child: const Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.error,
+                                            size: 80,
+                                            color: Colors.red,
+                                          ),
+                                          SizedBox(height: 8),
+                                          Text(
+                                            'Image Error',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              color: Colors.red,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                                    );
+                                  }
+                                } else {
+                                  return Container(
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    color: Colors.grey.shade300,
+                                    child: const Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.person,
+                                          size: 80,
+                                          color: Colors.grey,
+                                        ),
+                                        SizedBox(height: 8),
+                                        Text(
+                                          'Photo Preview',
+                                            style: TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                }
+                              }),
                               
                               // Retake photo button overlay
                               Positioned(
@@ -167,10 +213,10 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Photo Status
-                          RichText(
-                            text: const TextSpan(
+                          Obx(() => RichText(
+                            text: TextSpan(
                               children: [
-                                TextSpan(
+                                const TextSpan(
                                   text: 'Photo Status: ',
                                   style: TextStyle(
                                     color: Colors.black,
@@ -179,16 +225,16 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                                   ),
                                 ),
                                 TextSpan(
-                                  text: 'Not Valid!',
+                                  text: controller.photoStatus.value,
                                   style: TextStyle(
-                                    color: Colors.red,
+                                    color: controller.photoStatus.value == 'Valid' ? Colors.green : Colors.red,
                                     fontSize: 18,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
+                          )),
                           
                           const SizedBox(height: 12),
                           
@@ -216,10 +262,10 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                           const SizedBox(height: 16),
                           
                           // Details info
-                          _buildDetailItem('Time:', '10:22'),
-                          _buildDetailItem('Address:', 'Jl Sukapura'),
-                          _buildDetailItem('Lat:', '-6.9691824291249492'),
-                          _buildDetailItem('Long:', '107.629250913449445'),
+                          Obx(() => _buildDetailItem('Time:', controller.currentTime.value)),
+                          Obx(() => _buildDetailItem('Address:', controller.address.value)),
+                          Obx(() => _buildDetailItem('Lat:', controller.latitude.value)),
+                          Obx(() => _buildDetailItem('Long:', controller.longitude.value)),
                         ],
                       ),
                     ),

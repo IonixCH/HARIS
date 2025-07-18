@@ -63,7 +63,7 @@ class QrView extends GetView<QrController> {
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.6),
+                color: const Color.fromRGBO(0, 0, 0, 1).withValues(alpha: 0.6),
               ),
               child: CustomPaint(
                 painter: ScanWindowPainter(),
@@ -147,7 +147,7 @@ class QrView extends GetView<QrController> {
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
                   colors: [
-                    Colors.black.withOpacity(0.8),
+                    const Color.fromRGBO(0, 0, 0, 1).withValues(alpha: 0.8),
                     Colors.transparent,
                   ],
                 ),
@@ -221,7 +221,7 @@ class QrView extends GetView<QrController> {
 class ScanWindowPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.black.withOpacity(0.8);
+    final paint = Paint()..color = const Color.fromRGBO(0, 0, 0, 1).withValues(alpha: 0.8);
     
     final centerX = size.width / 2;
     final centerY = size.height / 2;
