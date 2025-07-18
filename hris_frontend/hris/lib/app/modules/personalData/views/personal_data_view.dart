@@ -162,56 +162,39 @@ class PersonalDataView extends GetView<PersonalDataController> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      // DATE OF BIRTH
-                      Obx(() {
-                        final d = controller.dob.value;
-                        final display = d == null ? '' : controller.formatDate(d);
-                        return TextFormField(
-                          readOnly: true,
-                          controller: TextEditingController(text: display),
-                          onTap: () => controller.pickDate(context),
-                          decoration: InputDecoration(
-                            labelText: 'Date of Birth',
-                            prefixIcon: const Icon(Icons.calendar_today_outlined, color: Color(0xFF7C4DFF)),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            hintText: '',
+                      // DEPARTMENT (READ-ONLY)
+                      TextFormField(
+                        controller: controller.departmentCtrl,
+                        readOnly: true,
+                        decoration: InputDecoration(
+                          labelText: 'Department',
+                          prefixIcon: const Icon(Icons.apartment, color: Color(0xFF7C4DFF)),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                        );
-                      }),
-                      const SizedBox(height: 16),
-                      // POSITION
-                      Obx(
-                        () => DropdownButtonFormField<String>(
-                          value: controller.selectedPos.value,
-                          icon: const Icon(Icons.expand_more),
-                          decoration: InputDecoration(
-                            labelText: 'Position',
-                            prefixIcon: const Icon(Icons.work_outline, color: Color(0xFF7C4DFF)),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
                           ),
-                          items: controller.positions
-                              .map(
-                                (pos) => DropdownMenuItem(
-                                  value: pos,
-                                  child: Text(pos),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) controller.selectedPos.value = val;
-                          },
+                          hintText: 'Department',
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // POSITION (READ-ONLY)
+                      TextFormField(
+                        controller: controller.positionCtrl,
+                        readOnly: true,
+                        decoration: InputDecoration(
+                          labelText: 'Position',
+                          prefixIcon: const Icon(Icons.work_outline, color: Color(0xFF7C4DFF)),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          hintText: 'Position',
                         ),
                       ),
                       const SizedBox(height: 32),

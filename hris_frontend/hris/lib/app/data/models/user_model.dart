@@ -28,10 +28,10 @@ class User {
       email: json['email'] ?? json['login'] ?? '',
       username: json['username'] ?? json['login'],
       sessionId: json['session_token'] ?? json['session_id'],
-      phone: json['phone'], 
-      position: json['position'],
+      phone: json['phone'] ?? '',
+      position: json['job_name'] ?? json['position'] ?? '',
       departmentId: json['department_id'],
-      departmentName: json['department_name'],
+      departmentName: json['department_name'] ?? '',
     );
   }
 

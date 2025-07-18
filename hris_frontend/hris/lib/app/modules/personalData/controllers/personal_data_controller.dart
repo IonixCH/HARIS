@@ -11,13 +11,8 @@ class PersonalDataController extends GetxController {
   // Controller untuk field
   final fullNameCtrl = TextEditingController();
   final usernameCtrl = TextEditingController();
-
-  // Date of birth
-  final dob = Rxn<DateTime>();
-
-  // Position
-  final positions = <String>["Software Developer", "UI Designer", "Project Manager", "QA Engineer"].obs;
-  final selectedPos = RxnString();
+  final departmentCtrl = TextEditingController();
+  final positionCtrl = TextEditingController();
 
   // Foto profil
   final photoBytes = Rxn<Uint8List>();
@@ -38,9 +33,15 @@ class PersonalDataController extends GetxController {
       if (user.username != null && user.username!.isNotEmpty) {
         usernameCtrl.text = user.username!;
       }
+      // Set department & position dari user
+      if (user.departmentName != null && user.departmentName!.isNotEmpty) {
+        departmentCtrl.text = user.departmentName!;
+      }
+      if (user.position != null && user.position!.isNotEmpty) {
+        positionCtrl.text = user.position!;
+      }
+      print('DEBUG PERSONAL DATA CONTROLLER - user.position: ${user.position}');
     }
-    selectedPos.value = positions.first;
-    dob.value = DateTime(1997, 12, 10);
   }
 
   @override
@@ -55,26 +56,12 @@ class PersonalDataController extends GetxController {
   void onClose() {
     fullNameCtrl.dispose();
     usernameCtrl.dispose();
+    departmentCtrl.dispose();
+    positionCtrl.dispose();
     super.onClose();
   }
 
   void increment() => count.value++;
-
-  String formatDate(DateTime? date) {
-    if (date == null) return '';
-    return DateFormat('dd MMMM yyyy').format(date);
-  }
-
-  Future<void> pickDate(BuildContext context) async {
-    final initialDate = dob.value ?? DateTime(2000, 1, 1);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null) dob.value = picked;
-  }
 
   Future<void> pickImage() async {
     final picker = ImagePicker();
@@ -120,17 +107,6 @@ class PersonalDataController extends GetxController {
       if (username.isNotEmpty && username != user?.username) {
         updateData['username'] = username;
       }
-      
-      // Update position if changed
-      final pos = selectedPos.value;
-      if (pos != null && pos.isNotEmpty) {
-        updateData['job_title'] = pos;
-      }
-      
-      // Update date of birth if set
-      if (dob.value != null) {
-        updateData['birthday'] = DateFormat('yyyy-MM-dd').format(dob.value!);
-      }
 
       if (updateData.isEmpty) {
         Get.snackbar('Info', 'No changes to update', 
@@ -175,11 +151,6 @@ class PersonalDataController extends GetxController {
         if (updateData.containsKey('username')) {
           print('Username updated to: $username');
         }
-        
-        // Update posisi jika berubah
-        if (updateData.containsKey('job_title')) {
-          profileCtrl.updatePosition(pos!);
-        }
 
         // PENTING: Refresh data user dari server untuk sinkronisasi
         try {
@@ -199,7 +170,7 @@ class PersonalDataController extends GetxController {
       // Close loading if still open
       if (Get.isDialogOpen == true) Get.back();
       
-      Get.snackbar('Error', 'Failed to update profile: ${e.toString()}', 
+      Get.snackbar('Error', 'Failed to update profile:  {e.toString()}', 
                    backgroundColor: Colors.red, colorText: Colors.white);
     } finally {
       isUpdating.value = false;
@@ -222,6 +193,13 @@ class PersonalDataController extends GetxController {
         }
         if (user.username != null && user.username!.isNotEmpty) {
           usernameCtrl.text = user.username!;
+        }
+        if (user.departmentName != null && user.departmentName!.isNotEmpty) {
+          departmentCtrl.text = user.departmentName!;
+        }
+        print('DEBUG REFRESH USER DATA - user.position: ${user?.position}');
+        if (user.position != null && user.position!.isNotEmpty) {
+          positionCtrl.text = user.position!;
         }
       }
       
