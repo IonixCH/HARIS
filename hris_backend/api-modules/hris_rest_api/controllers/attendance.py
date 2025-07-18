@@ -297,8 +297,30 @@ class AttendanceController(http.Controller):
             
             # Validate GPS radius
             company = employee.company_id or request.env.company
-            office_lat = company.latitude or -6.969182
-            office_lon = company.longitude or 107.629251
+            
+            # Safe access to latitude/longitude with fallback
+            try:
+                office_lat = getattr(company, 'latitude', None) or -6.969182
+                office_lon = getattr(company, 'longitude', None) or 107.629251
+                
+                # If no coordinates set, try to set default
+                if not office_lat or not office_lon:
+                    try:
+                        company.sudo().write({
+                            'latitude': -6.969182,
+                            'longitude': 107.629251
+                        })
+                        office_lat = -6.969182
+                        office_lon = 107.629251
+                        _logger.info(f"[TOGGLE] Set default coordinates for company {company.name}")
+                    except Exception as set_err:
+                        _logger.error(f"[TOGGLE] Failed to set default coordinates: {set_err}")
+                        
+            except AttributeError:
+                # Fallback if fields don't exist
+                office_lat = -6.969182
+                office_lon = 107.629251
+                _logger.warning(f"[TOGGLE] Company latitude/longitude fields not found, using default coordinates")
             
             _logger.info(f"[TOGGLE] GPS Check - office: ({office_lat}, {office_lon}), user: ({latitude}, {longitude})")
             
@@ -819,8 +841,8 @@ class AttendanceController(http.Controller):
             # Update company's office location
             company = user.company_id or request.env.company
             company.sudo().write({
-                'partner_latitude': lat_float,
-                'partner_longitude': lng_float,
+                'latitude': lat_float,
+                'longitude': lng_float,
             })
             
             _logger.info(f"Office location updated by user {user.login}: {lat_float}, {lng_float}")
@@ -855,8 +877,8 @@ class AttendanceController(http.Controller):
             company = user.company_id or request.env.company
             
             # Fallback coordinates if not set
-            latitude = getattr(company, 'partner_latitude', None) or -6.9866798
-            longitude = getattr(company, 'partner_longitude', None) or 107.629251
+            latitude = getattr(company, 'latitude', None) or -6.9866798
+            longitude = getattr(company, 'longitude', None) or 107.629251
             
             return self._json_response(
                 data={

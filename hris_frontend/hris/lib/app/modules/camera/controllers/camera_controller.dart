@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:camera/camera.dart' as cam;
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:developer' as developer;
 import 'dart:convert';
 import '../../../services/auth_service.dart';
@@ -29,40 +30,111 @@ class CameraController extends GetxController {
     _initializeCamera();
   }
 
+  // Public method for retrying camera initialization
+  Future<void> retryCamera() async {
+    await _initializeCamera();
+  }
+
   Future<void> _initializeCamera() async {
     try {
       developer.log('Initializing camera...', name: 'CameraController');
       
-      // Get available cameras
-      cameras = await cam.availableCameras();
-      
-      if (cameras.isEmpty) {
-        developer.log('No cameras available', name: 'CameraController');
-        Get.snackbar(
-          'Camera Error', 
-          'No cameras found on this device',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
+      // Special handling for web platform
+      if (kIsWeb) {
+        developer.log('Running on web platform, using alternative camera setup', name: 'CameraController');
+        
+        try {
+          // Get available cameras
+          cameras = await cam.availableCameras();
+          
+          if (cameras.isEmpty) {
+            developer.log('No cameras available on web', name: 'CameraController');
+            Get.snackbar(
+              'Camera Error', 
+              'No cameras found. Please ensure camera permission is granted.',
+              backgroundColor: Colors.red,
+              colorText: Colors.white,
+            );
+            return;
+          }
+
+          // Find front camera for web (better for selfie)
+          cam.CameraDescription selectedCamera = cameras.first;
+          for (var camera in cameras) {
+            if (camera.lensDirection == cam.CameraLensDirection.front) {
+              selectedCamera = camera;
+              break;
+            }
+          }
+
+          // Initialize camera controller for web
+          cameraController = cam.CameraController(
+            selectedCamera,
+            cam.ResolutionPreset.medium, // Lower resolution for web
+            enableAudio: false,
+          );
+
+          await cameraController!.initialize();
+          isCameraInitialized.value = true;
+          
+          developer.log('Web camera initialized successfully', name: 'CameraController');
+          
+        } catch (webError) {
+          developer.log('Web camera initialization failed: $webError', name: 'CameraController');
+          
+          // Show specific error for web
+          Get.snackbar(
+            'Camera Permission Required', 
+            'Please allow camera access in your browser and refresh the page',
+            backgroundColor: Colors.orange,
+            colorText: Colors.white,
+            duration: Duration(seconds: 5),
+          );
+          return;
+        }
+        
+      } else {
+        // Mobile platform handling
+        // Get available cameras
+        cameras = await cam.availableCameras();
+        
+        if (cameras.isEmpty) {
+          developer.log('No cameras available', name: 'CameraController');
+          Get.snackbar(
+            'Camera Error', 
+            'No cameras found on this device',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+          return;
+        }
+
+        // Initialize camera controller with front camera for selfie
+        cam.CameraDescription selectedCamera = cameras.first;
+        for (var camera in cameras) {
+          if (camera.lensDirection == cam.CameraLensDirection.front) {
+            selectedCamera = camera;
+            break;
+          }
+        }
+
+        cameraController = cam.CameraController(
+          selectedCamera,
+          cam.ResolutionPreset.high,
+          enableAudio: false,
         );
-        return;
+
+        await cameraController!.initialize();
+        isCameraInitialized.value = true;
+        
+        developer.log('Mobile camera initialized successfully', name: 'CameraController');
       }
-
-      // Initialize camera controller with back camera
-      cameraController = cam.CameraController(
-        cameras.first, // Use first camera (usually back camera)
-        cam.ResolutionPreset.high,
-        enableAudio: false,  // ✅ TAMBAH INI - Disable audio/microphone
-      );
-
-      await cameraController!.initialize();
-      isCameraInitialized.value = true;
       
-      developer.log('Camera initialized successfully', name: 'CameraController');
     } catch (e) {
       developer.log('Camera initialization failed: $e', name: 'CameraController');
       Get.snackbar(
         'Camera Error', 
-        'Failed to initialize camera: $e',
+        'Failed to initialize camera. Please check permissions.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
@@ -95,7 +167,7 @@ class CameraController extends GetxController {
     if (cameraController == null || !isCameraInitialized.value) {
       Get.snackbar(
         'Camera Error', 
-        'Camera not ready',
+        'Camera not ready. Please wait or refresh the page.',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
@@ -105,12 +177,40 @@ class CameraController extends GetxController {
     try {
       isProcessing.value = true;
       
-      final cam.XFile picture = await cameraController!.takePicture();
-      developer.log('Picture taken: ${picture.path}', name: 'CameraController');
+      developer.log('Taking picture...', name: 'CameraController');
+      
+      // Take picture with error handling
+      cam.XFile picture;
+      try {
+        picture = await cameraController!.takePicture();
+        developer.log('Picture taken: ${picture.path}', name: 'CameraController');
+      } catch (pictureError) {
+        developer.log('Failed to take picture: $pictureError', name: 'CameraController');
+        
+        if (kIsWeb) {
+          Get.snackbar(
+            'Camera Error', 
+            'Failed to capture photo. Please ensure camera permission is granted and try again.',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            duration: Duration(seconds: 4),
+          );
+        } else {
+          Get.snackbar(
+            'Camera Error', 
+            'Failed to take picture: $pictureError',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+        }
+        return;
+      }
       
       // Convert image to base64
       final bytes = await picture.readAsBytes();
       final base64Image = base64Encode(bytes);
+      
+      developer.log('Image converted to base64, size: ${bytes.length} bytes', name: 'CameraController');
       
       // Get GPS controller data
       GpsController gpsController;
@@ -120,14 +220,29 @@ class CameraController extends GetxController {
         developer.log('GPS Controller not found, creating new one', name: 'CameraController');
         gpsController = Get.put(GpsController());
         // Give some time for GPS to initialize
-        await Future.delayed(Duration(seconds: 2));
+        await Future.delayed(Duration(seconds: 3));
       }
       
-      // Ensure GPS has current location
-      if (gpsController.currentLocation.value.latitude == -6.969182 && 
-          gpsController.currentLocation.value.longitude == 107.629251) {
-        developer.log('GPS still using default location, refreshing...', name: 'CameraController');
-        await gpsController.refreshLocation();
+      // Ensure GPS has current location and force refresh
+      await gpsController.refreshLocation();
+      
+      // Wait a bit more to ensure GPS is updated
+      await Future.delayed(Duration(seconds: 1));
+      
+      developer.log('GPS Info - Current: ${gpsController.currentLocation.value.latitude}, ${gpsController.currentLocation.value.longitude}', name: 'CameraController');
+      developer.log('GPS Info - Office: ${gpsController.officeLatLng.value.latitude}, ${gpsController.officeLatLng.value.longitude}', name: 'CameraController');
+      developer.log('GPS Info - Distance: ${gpsController.distanceFromOffice.value}m, InRange: ${gpsController.isInRange.value}', name: 'CameraController');
+      
+      // Check if GPS shows we're in range but still force check
+      if (!gpsController.isInRange.value) {
+        Get.snackbar(
+          'Check-in Failed', 
+          'GPS shows you are ${gpsController.distanceFromOffice.value.toStringAsFixed(0)}m from office. Please move closer to office (max: 2km).',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 4),
+        );
+        return;
       }
       
       // Perform check-in with location and photo
@@ -139,6 +254,8 @@ class CameraController extends GetxController {
         cameraImage: base64Image,
         notes: 'Check-in via Face recognition',
       );
+      
+      developer.log('API Response: ${response.success}, Message: ${response.message}', name: 'CameraController');
       
       if (response.success && response.data != null) {
         final result = response.data!;

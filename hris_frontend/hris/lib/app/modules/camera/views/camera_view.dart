@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import '../controllers/camera_controller.dart' as custom;
 
 class CameraView extends GetView<custom.CameraController> {
@@ -91,6 +92,69 @@ class CameraView extends GetView<custom.CameraController> {
               ),
             ),
             
+            // Camera instructions/loading overlay
+            Obx(() {
+              if (!controller.isCameraInitialized.value) {
+                return Positioned.fill(
+                  child: Container(
+                    color: Colors.black.withValues(alpha: 0.8),
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.camera_alt,
+                            size: 80,
+                            color: Colors.white.withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            kIsWeb 
+                              ? 'Preparing Camera...\nPlease allow camera access in your browser'
+                              : 'Initializing Camera...',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          if (kIsWeb) ...[
+                            Text(
+                              '1. Click "Allow" when prompted for camera access\n2. Refresh the page if camera doesn\'t appear\n3. Ensure you\'re using a secure connection (HTTPS)',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 14,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 20),
+                            ElevatedButton(
+                              onPressed: () {
+                                controller.retryCamera();
+                              },
+                              child: Text('Retry Camera Access'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ] else ...[
+                            CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              } else {
+                return SizedBox.shrink();
+              }
+            }),
+
             // Camera controls at bottom
             Positioned(
               bottom: 0,
