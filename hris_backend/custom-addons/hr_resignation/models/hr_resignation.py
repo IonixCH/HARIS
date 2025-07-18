@@ -241,6 +241,7 @@ class HrResignation(models.Model):
                         resignation.employee_id.user_id = None
             else:
                 raise ValidationError(_('Please Enter Valid Dates.'))
+            resignation.state = 'approved'
 
     def update_employee_status(self):
         resignation = self.env['hr.resignation'].search(
