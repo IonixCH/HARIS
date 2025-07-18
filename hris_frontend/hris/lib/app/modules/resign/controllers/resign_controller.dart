@@ -115,14 +115,14 @@ class ResignController extends GetxController {
       if (response.success) {
         Get.snackbar(
           'Success',
-          response.message,
+          'Resignation submitted successfully',
           backgroundColor: Colors.green[100],
           colorText: Colors.green[900],
+          duration: const Duration(seconds: 2),
         );
-        resignDate.value = null;
-        reason.value = '';
-        reasonController.text = '';
-        Get.back();
+        await Future.delayed(const Duration(seconds: 2));
+        // Ganti ke halaman profile, misal:
+        Get.offAllNamed('/profile');
       } else {
         Get.snackbar(
           'Error',

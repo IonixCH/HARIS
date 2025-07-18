@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get/get.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../controllers/qr_controller.dart';
@@ -9,49 +8,6 @@ class QrView extends GetView<QrController> {
   
   @override
   Widget build(BuildContext context) {
-    // Check if running on web
-    if (kIsWeb) {
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('QR Code Scanner'),
-          backgroundColor: const Color(0xFF4285F4),
-          foregroundColor: Colors.white,
-        ),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.qr_code_scanner,
-                  size: 80,
-                  color: Colors.grey,
-                ),
-                SizedBox(height: 24),
-                Text(
-                  'QR Scanner Not Available',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'QR Scanner is not supported on web platform. Please use the mobile app to scan QR codes.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(

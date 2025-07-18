@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get/get.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -19,24 +18,12 @@ class QrController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    if (kIsWeb) {
-      // Web platform - show not supported message
-      errorMessage.value = 'QR Scanner is not supported on web platform. Please use mobile app.';
-      return;
-    }
     initializeQRScanner();
   }
 
   Future<void> initializeQRScanner() async {
     try {
       print('🔵 Initializing QR Scanner...');
-      
-      // Check if running on web
-      if (kIsWeb) {
-        errorMessage.value = 'QR Scanner is not supported on web platform. Please use mobile app.';
-        print('❌ QR Scanner not supported on web');
-        return;
-      }
       
       // Check and request camera permission
       await checkCameraPermission();
