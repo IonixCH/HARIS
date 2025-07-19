@@ -5,6 +5,7 @@ import 'dart:developer' as developer;
 import 'app/routes/app_pages.dart';
 import 'app/data/providers/api_service.dart';
 import 'app/services/auth_service.dart';
+import 'app/services/settings_service.dart';
 import 'app/config/app_theme.dart';
 import 'app/config/app_config.dart';
 
@@ -30,6 +31,10 @@ Future<void> initServices() async {
   
   // Print app configuration for debugging
   AppConfig.printConfiguration();
+  
+  // Initialize SettingsService first
+  Get.put(SettingsService(), permanent: true);
+  developer.log('Settings Service initialized', name: 'Main');
   
   Get.put(ApiService(), permanent: true);
   developer.log('API Service initialized', name: 'Main');

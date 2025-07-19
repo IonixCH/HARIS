@@ -7,9 +7,12 @@ import 'dart:developer' as developer;
 import '../models/user_model.dart';
 import '../models/attendance_model.dart';
 import '../../config/app_constants.dart';
+import '../../services/settings_service.dart';
 
 class ApiService extends GetxService {
-  static String get baseUrl => '${AppConstants.baseUrl}${AppConstants.apiPrefix}';
+  final SettingsService _settingsService = Get.find<SettingsService>();
+  
+  String get baseUrl => _settingsService.fullApiUrl;
   static const Duration timeoutDuration = Duration(milliseconds: AppConstants.connectTimeout);
   
   final http.Client _client = http.Client();
@@ -124,6 +127,26 @@ class ApiService extends GetxService {
         success: false,
         message: 'Network error: ${e.toString()}',
       );
+    }
+  }
+
+  // Test server connection
+  Future<bool> testConnection() async {
+    try {
+      developer.log('Testing connection to: ${_settingsService.baseUrl}', name: 'ApiService');
+      
+      final response = await _client.get(
+        Uri.parse('${_settingsService.baseUrl}/web/database/selector'),
+        headers: {'Accept': 'application/json'},
+      ).timeout(Duration(seconds: 10));
+      
+      final success = response.statusCode == 200;
+      developer.log('Connection test result: $success (Status: ${response.statusCode})', name: 'ApiService');
+      
+      return success;
+    } catch (e) {
+      developer.log('Connection test failed: $e', name: 'ApiService');
+      return false;
     }
   }
 

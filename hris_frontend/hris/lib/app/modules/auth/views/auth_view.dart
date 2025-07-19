@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../../../config/app_theme.dart';
 import '../../../widgets/app_widgets.dart';
+import '../../../widgets/server_settings_dialog.dart';
+import '../../../widgets/connection_status_widget.dart';
+import '../../../services/settings_service.dart';
 
 class AuthView extends GetView<AuthController> {
   const AuthView({super.key});
@@ -14,10 +17,45 @@ class AuthView extends GetView<AuthController> {
         width: double.infinity,
         height: double.infinity,
         color: AppTheme.primaryColor,
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(24.0),
-            child: Obx(() {
+        child: Stack(
+          children: [
+            // Settings button in top right
+            Positioned(
+              top: 50,
+              right: 20,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(25),
+                  onTap: () => _showServerSettings(context),
+                  child: Container(
+                    padding: EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Icon(
+                      Icons.settings,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            
+            // Server status indicator in top left
+            Positioned(
+              top: 50,
+              left: 20,
+              child: ConnectionStatusWidget(),
+            ),
+            
+            // Main content
+            Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(24.0),
+                child: Obx(() {
               if (controller.isLoginMode.value) {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
@@ -222,8 +260,22 @@ class AuthView extends GetView<AuthController> {
             }),
           ),
         ),
-      ),
+        ], // Close Stack children
+      ), // Close Stack
+    ), // Close Scaffold body
     );
+  }
+
+  void _showServerSettings(BuildContext context) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => ServerSettingsDialog(),
+    );
+    
+    // If settings were updated, the API service will automatically use new settings
+    if (result == true) {
+      print('Server settings updated to: ${Get.find<SettingsService>().baseUrl}');
+    }
   }
 
   Widget _buildLoginForm() {
