@@ -177,13 +177,18 @@ class AuthService extends GetxController {
       if (response.success && response.data != null) {
         final user = response.data!;
         final sessionToken = user.sessionId ?? '';
-        
-        print('👤 AuthService: Login successful - user: ${user.name}, session: ${sessionToken.substring(0, 10)}...');
+        print('DEBUG AUTH SERVICE - after login: phone=${user.phone}, position=${user.position}');
         
         if (sessionToken.isNotEmpty) {
           // Save session and user data
           await _saveUserToStorage(user, sessionToken);
-          
+
+          // Ambil data profile lengkap dari API
+          final profileResponse = await getProfile();
+          if (profileResponse.success && profileResponse.data != null) {
+            print('DEBUG AUTH SERVICE - after getProfile (post-login): phone=${profileResponse.data!.phone}, position=${profileResponse.data!.position}');
+          }
+
           print('✅ AuthService: Login completed successfully for user: ${user.name}');
           return ApiResponse<User>(
             success: true,
@@ -313,6 +318,7 @@ class AuthService extends GetxController {
       if (response.success && response.data != null) {
         // Update stored user data
         final user = response.data!;
+        print('DEBUG AUTH SERVICE - after getProfile: phone=${user.phone}, position=${user.position}');
         _currentUser.value = user;
         
         // Update storage

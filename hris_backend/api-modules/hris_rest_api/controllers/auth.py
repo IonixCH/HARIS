@@ -154,6 +154,7 @@ class AuthController(http.Controller):
                 return self._error_response("Invalid or expired session", 401)
             user = request.env['res.users'].sudo().browse(uid)
             employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            partner = user.partner_id
             profile_data = {
                 'user_id': user.id,
                 'username': user.login,
@@ -164,6 +165,9 @@ class AuthController(http.Controller):
                 'employee_name': employee.name if employee else None,
                 'department_id': employee.department_id.id if employee and employee.department_id else None,
                 'department_name': employee.department_id.name if employee and employee.department_id else "",
+                'job_id': employee.job_id.id if employee and employee.job_id else None,
+                'job_name': employee.job_id.name if employee and employee.job_id else "",
+                'phone': employee.work_phone or partner.phone or '',
             }
             return self._json_response(
                 data=profile_data,
