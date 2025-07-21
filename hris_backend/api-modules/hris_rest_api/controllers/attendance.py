@@ -209,15 +209,35 @@ class AttendanceController(http.Controller):
             # Calculate attendance statistics
             present_days = len(set(att.check_in.date() for att in monthly_attendances if att.check_in))
             
-            # Calculate working days in current month (assuming 5-day work week)
-            total_days = calendar.monthrange(today.year, today.month)[1]
-            working_days = 0
-            for day in range(1, min(total_days + 1, today.day + 1)):  # Only count up to today
-                date_check = today.replace(day=day)
-                if date_check.weekday() < 5:  # Monday to Friday
-                    working_days += 1
+            # Calculate working days in current month - FIX: Only count days since employee creation
+            # Get employee creation date
+            employee_creation_date = employee.create_date.date() if employee.create_date else today
             
-            absent_days = max(0, working_days - present_days)
+            # For new employees, start counting from their creation date, not from start of month
+            start_counting_date = max(current_month_start, employee_creation_date)
+            
+            # Only count working days from creation date to today (or end of month)
+            working_days = 0
+            current_date = start_counting_date
+            while current_date <= today:
+                if current_date.weekday() < 5:  # Monday to Friday (0-4)
+                    working_days += 1
+                current_date += timedelta(days=1)
+            
+            # For new employees with no attendance history, absent days should be 0 initially
+            if present_days == 0 and employee_creation_date >= today:
+                # Employee created today or in the future - no absences yet
+                absent_days = 0
+            else:
+                absent_days = max(0, working_days - present_days)
+                
+            # Debug logging
+            _logger.info(f"Employee {employee.name} attendance calculation:")
+            _logger.info(f"  - Creation date: {employee_creation_date}")
+            _logger.info(f"  - Start counting from: {start_counting_date}")
+            _logger.info(f"  - Working days: {working_days}")
+            _logger.info(f"  - Present days: {present_days}")
+            _logger.info(f"  - Absent days: {absent_days}")
             
             # Calculate late arrivals (assuming 9:00 AM is standard time)
             late_days = 0

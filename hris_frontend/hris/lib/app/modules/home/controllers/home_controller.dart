@@ -184,11 +184,11 @@ class HomeController extends GetxController {
     userName.value = currentUserName;
     userLocation.value = 'Office Location';
     
-    // Set some default values for a better user experience
+    // Initialize with zero values for new accounts - let API data determine the values
+    // Remove hardcoded fallback values that cause the 15/2/1 issue
     if (presentDays.value == 0 && absentDays.value == 0 && lateDays.value == 0) {
-      presentDays.value = 15; // Default reasonable values
-      absentDays.value = 2;
-      lateDays.value = 1;
+      // Keep values at 0 until API provides real data
+      developer.log('Initializing with zero values for new account', name: 'HomeController');
     }
     
     // Initialize time display
