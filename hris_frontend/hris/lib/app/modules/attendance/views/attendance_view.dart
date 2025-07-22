@@ -1,8 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../controllers/attendance_controller.dart';
 
-class AttendanceView extends StatelessWidget {
+class AttendanceView extends StatefulWidget {
   const AttendanceView({super.key});
+
+  @override
+  State<AttendanceView> createState() => _AttendanceViewState();
+}
+
+class _AttendanceViewState extends State<AttendanceView> {
+  final AttendanceController _controller = Get.put(AttendanceController());
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.fetchAttendanceHistory();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,30 +139,6 @@ class AttendanceView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 5,
-                              height: 5,
-                              decoration: const BoxDecoration(
-                                color: primaryColor,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 5,
-                              height: 5,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFD9D9D9),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
                     ],
                   ),
                 ),
@@ -192,46 +182,49 @@ class AttendanceView extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
 
-                        // Card History (5 data)
-                        const AttendanceHistoryCard(
-                          date: "29 Maret 2004",
-                          checkIn: "08 : 30",
-                          checkOut: "17 : 00",
-                          status: "On Time",
-                          statusColor: Color(0xFF2491F5),
-                          cardColor: cardHistoryBg,
-                          cardRadius: cardHistoryRadius,
-                        ),
-                        SizedBox(height: 10),
-                        const AttendanceHistoryCard(
-                          date: "30 Maret 2004",
-                          checkIn: "08 : 45",
-                          checkOut: "17 : 10",
-                          status: "On Time",
-                          statusColor: Color(0xFF2491F5),
-                          cardColor: cardHistoryBg,
-                          cardRadius: cardHistoryRadius,
-                        ),
-                        SizedBox(height: 10),
-                        const AttendanceHistoryCard(
-                          date: "31 Maret 2004",
-                          checkIn: "09 : 00",
-                          checkOut: "17 : 30",
-                          status: "Late",
-                          statusColor: Colors.red,
-                          cardColor: cardHistoryBg,
-                          cardRadius: cardHistoryRadius,
-                        ),
-                        SizedBox(height: 10),
-                        const AttendanceHistoryCard(
-                          date: "01 April 2004",
-                          checkIn: "08 : 30",
-                          checkOut: "20 : 00",
-                          status: "Overtime",
-                          statusColor: Color(0xFF2491F5),
-                          cardColor: cardHistoryBg,
-                          cardRadius: cardHistoryRadius,
-                        ),
+                        // Dynamic Card History (from controller)
+                        Obx(() {
+                          if (_controller.historyList.isEmpty) {
+                            return const Center(
+                              child: Text(
+                                'No attendance history.',
+                                style: TextStyle(color: Colors.grey, fontSize: 14),
+                              ),
+                            );
+                          }
+                          return ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: _controller.historyList.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final item = _controller.historyList[index];
+                              Color statusColor;
+                              switch (item.status.toLowerCase()) {
+                                case 'on time':
+                                  statusColor = const Color(0xFF2491F5);
+                                  break;
+                                case 'late':
+                                  statusColor = Colors.red;
+                                  break;
+                                case 'overtime':
+                                  statusColor = const Color(0xFF2491F5);
+                                  break;
+                                default:
+                                  statusColor = Colors.grey;
+                              }
+                              return AttendanceHistoryCard(
+                                date: item.date,
+                                checkIn: item.checkIn,
+                                checkOut: item.checkOut,
+                                status: item.status,
+                                statusColor: statusColor,
+                                cardColor: cardHistoryBg,
+                                cardRadius: cardHistoryRadius,
+                              );
+                            },
+                          );
+                        }),
                       ],
                     ),
                   ),

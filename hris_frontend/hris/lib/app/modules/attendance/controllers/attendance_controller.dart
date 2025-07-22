@@ -1,8 +1,68 @@
 import 'package:get/get.dart';
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../../../services/auth_service.dart';
+
+class AttendanceHistoryModel {
+  final String date;
+  final String checkIn;
+  final String checkOut;
+  final String status;
+  final Color statusColor;
+
+  AttendanceHistoryModel({
+    required this.date,
+    required this.checkIn,
+    required this.checkOut,
+    required this.status,
+    required this.statusColor,
+  });
+
+  factory AttendanceHistoryModel.fromJson(Map<String, dynamic> json) {
+    // You may want to map status to color more dynamically
+    return AttendanceHistoryModel(
+      date: json['date'] ?? '',
+      checkIn: json['check_in'] ?? '',
+      checkOut: json['check_out'] ?? '',
+      status: json['status'] ?? '',
+      statusColor: Color(0xFF2491F5),
+    );
+  }
+}
 
 class AttendanceController extends GetxController {
+  final RxList<AttendanceHistoryModel> historyList = <AttendanceHistoryModel>[].obs;
 
-  final count = 0.obs;
+  Future<void> fetchAttendanceHistory({String? token}) async {
+    try {
+      // Get token from AuthService if not provided
+      final authService = Get.find<AuthService>();
+      final sessionToken = token ?? authService.sessionToken;
+      if (sessionToken.isEmpty) {
+        historyList.clear();
+        return;
+      }
+      final url = Uri.parse('http://localhost:8069/api/attendance/history');
+      final response = await http.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $sessionToken',
+          'Content-Type': 'application/json',
+        },
+      );
 
-  void increment() => count.value++;
+      print('Attendance API response: \\n${response.body}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> result = jsonDecode(response.body);
+        final List<dynamic> data = result['data'] ?? [];
+        historyList.value = data.map((e) => AttendanceHistoryModel.fromJson(e)).toList();
+      } else {
+        historyList.clear();
+      }
+    } catch (e) {
+      historyList.clear();
+    }
+  }
 }
