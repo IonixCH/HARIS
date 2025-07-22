@@ -455,6 +455,9 @@ class AttendanceController(http.Controller):
                     attendance = request.env['hr.attendance'].sudo().create({
                         'employee_id': employee.id,
                         'check_in': check_in_utc,
+                        'selfie_photo': camera_image,  # base64 string dari frontend
+                        'latitude': latitude,          # string dari frontend
+                        'longitude': longitude,        # string dari frontend
                     })
                     
                     # Force commit the transaction
@@ -589,6 +592,9 @@ class AttendanceController(http.Controller):
             attendance_vals = {
                 'employee_id': employee.id,
                 'check_in': datetime.now(),
+                'selfie_photo': data.get('selfie_photo'),  # base64 string dari frontend
+                'latitude': latitude,                      # string dari frontend
+                'longitude': longitude,                    # string dari frontend
             }
             attendance = request.env['hr.attendance'].sudo().create(attendance_vals)
             
