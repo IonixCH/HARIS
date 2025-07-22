@@ -4,52 +4,18 @@ from datetime import datetime, timedelta
 from odoo import http  # type: ignore
 from odoo.http import request  # type: ignore
 from .session_manager import session_manager
+from .base_controller import BaseController
 
 _logger = logging.getLogger(__name__)
 
-class AuthController(http.Controller):
-
-    def _cors_headers(self):
-        """Return CORS headers for API responses"""
-        return {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-            'Access-Control-Max-Age': '86400',
-        }
-
-    def _json_response(self, data=None, success=True, message="", status=200):
-        """Standard JSON response format"""
-        response_data = {
-            'success': success,
-            'message': message,
-            'data': data,
-            'timestamp': datetime.now().isoformat()
-        }
-        response = request.make_response(
-            json.dumps(response_data, default=str),
-            headers={
-                'Content-Type': 'application/json',
-                **self._cors_headers()
-            }
-        )
-        response.status_code = status
-        return response
-
-    def _error_response(self, message, status=400):
-        """Standard error response"""
-        return self._json_response(
-            data=None,
-            success=False,
-            message=message,
-            status=status
-        )
+class AuthController(BaseController):
+    # Removed duplicate methods - using from BaseController
 
     @http.route('/api/auth/login', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def login(self):
         """Login endpoint with proper session management"""
         if request.httprequest.method == 'OPTIONS':
-            return request.make_response('', headers=self._cors_headers())
+            return self._handle_options()
         try:
             data = json.loads(request.httprequest.data.decode('utf-8'))
             username = data.get('username') or data.get('email')
@@ -122,7 +88,7 @@ class AuthController(http.Controller):
     def logout(self):
         """Logout endpoint"""
         if request.httprequest.method == 'OPTIONS':
-            return request.make_response('', headers=self._cors_headers())
+            return self._handle_options()
         try:
             auth_header = request.httprequest.headers.get('Authorization', '')
             if auth_header.startswith('Bearer '):
@@ -142,7 +108,7 @@ class AuthController(http.Controller):
     def get_profile(self):
         """Get current user profile"""
         if request.httprequest.method == 'OPTIONS':
-            return request.make_response('', headers=self._cors_headers())
+            return self._handle_options()
         try:
             auth_header = request.httprequest.headers.get('Authorization', '')
             if not auth_header.startswith('Bearer '):
@@ -181,7 +147,7 @@ class AuthController(http.Controller):
     def register(self):
         """Register new user endpoint"""
         if request.httprequest.method == 'OPTIONS':
-            return request.make_response('', headers=self._cors_headers())
+            return self._handle_options()
         try:
             data = json.loads(request.httprequest.data.decode('utf-8'))
             username = data.get('username')
@@ -295,7 +261,7 @@ class AuthController(http.Controller):
     def change_password(self):
         """Change user password endpoint"""
         if request.httprequest.method == 'OPTIONS':
-            return request.make_response('', headers=self._cors_headers())
+            return self._handle_options()
         try:
             auth_header = request.httprequest.headers.get('Authorization', '')
             if not auth_header.startswith('Bearer '):

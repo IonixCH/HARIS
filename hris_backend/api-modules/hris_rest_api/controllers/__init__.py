@@ -1,3 +1,4 @@
+from . import base_controller
 from . import main
 from . import auth
 from . import employee
