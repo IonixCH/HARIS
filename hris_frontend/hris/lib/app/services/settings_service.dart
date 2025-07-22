@@ -26,10 +26,19 @@ class SettingsService extends GetxService {
   
   String get baseUrl {
     final protocol = _useHttps.value ? 'https' : 'http';
-    return '$protocol://${_currentHost.value}:${_currentPort.value}';
+    final host = _currentHost.value;
+    final port = _currentPort.value;
+    
+    // Handle special cases for standard ports
+    if ((protocol == 'https' && port == 443) || (protocol == 'http' && port == 80)) {
+      return '$protocol://$host';
+    }
+    
+    return '$protocol://$host:$port';
   }
   
-  String get fullApiUrl => '$baseUrl/api';
+  // This returns base URL without /api prefix
+  String get fullApiUrl => baseUrl;
   
   @override
   Future<void> onInit() async {
@@ -117,30 +126,36 @@ class SettingsService extends GetxService {
     }
   }
   
-  // Predefined server configurations
+  // Simple predefined server configurations
   List<ServerConfig> get predefinedConfigs => [
     ServerConfig(
-      name: 'Localhost',
+      name: 'Localhost (Development)',
       host: 'localhost',
       port: 8069,
       useHttps: false,
     ),
     ServerConfig(
-      name: 'Local Network (Android Emulator)',
+      name: 'Android Emulator',
       host: '10.0.2.2',
       port: 8069,
       useHttps: false,
     ),
     ServerConfig(
-      name: 'Local Network (iOS Simulator)',
-      host: 'localhost',
+      name: 'Local Network IP',
+      host: '192.168.1.100', // User can change this
       port: 8069,
       useHttps: false,
     ),
     ServerConfig(
-      name: 'Custom Server',
-      host: 'your-server.com',
-      port: 8069,
+      name: 'Ngrok HTTP',
+      host: 'abc123.ngrok-free.app', // User needs to replace abc123
+      port: 80,
+      useHttps: false,
+    ),
+    ServerConfig(
+      name: 'Ngrok HTTPS',
+      host: 'abc123.ngrok-free.app', // User needs to replace abc123
+      port: 443,
       useHttps: true,
     ),
   ];
@@ -150,13 +165,18 @@ class SettingsService extends GetxService {
     try {
       developer.log('Testing connection to: ${baseUrl}', name: 'SettingsService');
       
+      final uri = Uri.parse('$baseUrl/api/health');
       final response = await http.get(
-        Uri.parse('$baseUrl/web/database/selector'),
+        uri,
         headers: {'Accept': 'application/json'},
-      ).timeout(Duration(seconds: 10));
+      ).timeout(Duration(seconds: 15));
       
       final success = response.statusCode == 200;
-      developer.log('Connection test result: $success', name: 'SettingsService');
+      developer.log('Connection test result: $success (Status: ${response.statusCode})', name: 'SettingsService');
+      
+      if (!success) {
+        developer.log('Response body: ${response.body}', name: 'SettingsService');
+      }
       
       return success;
     } catch (e) {
@@ -181,6 +201,12 @@ class ServerConfig {
   
   String get url {
     final protocol = useHttps ? 'https' : 'http';
+    
+    // Handle standard ports
+    if ((protocol == 'https' && port == 443) || (protocol == 'http' && port == 80)) {
+      return '$protocol://$host';
+    }
+    
     return '$protocol://$host:$port';
   }
 }

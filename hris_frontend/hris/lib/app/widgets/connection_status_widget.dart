@@ -85,6 +85,24 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
     );
   }
   
+  String get _serverTypeHint {
+    final host = _settingsService.currentHost.toLowerCase();
+    final port = _settingsService.currentPort;
+    final isHttps = _settingsService.useHttps;
+    
+    if (host.contains('ngrok')) {
+      return isHttps ? '🔒 Ngrok (HTTPS)' : '🌐 Ngrok (HTTP)';
+    } else if (host == 'localhost' || host == '127.0.0.1') {
+      return '🏠 Local Server';
+    } else if (host == '10.0.2.2') {
+      return '📱 Android Emulator';
+    } else if (host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('172.')) {
+      return '🏢 Local Network';
+    } else {
+      return isHttps ? '🔒 Remote Server' : '🌐 Remote Server';
+    }
+  }
+  
   Widget _buildCompactView() {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -99,7 +117,14 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
         ),
         SizedBox(width: 8),
         Text(
-          _settingsService.currentHost,
+          _serverTypeHint.split(' ')[0], // Just the emoji
+          style: TextStyle(fontSize: 12),
+        ),
+        SizedBox(width: 4),
+        Text(
+          _settingsService.currentHost.length > 15 
+            ? '${_settingsService.currentHost.substring(0, 12)}...'
+            : _settingsService.currentHost,
           style: TextStyle(
             color: Colors.white,
             fontSize: 12,
@@ -127,13 +152,25 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
             ),
             SizedBox(width: 12),
             Expanded(
-              child: Text(
-                _statusText,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _statusText,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    _serverTypeHint,
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.8),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (widget.showDetails)

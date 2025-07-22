@@ -129,13 +129,22 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                   controller: _hostController,
                   decoration: InputDecoration(
                     labelText: 'Server Host/IP',
-                    hintText: 'localhost, 192.168.1.100, etc.',
+                    hintText: 'localhost, 192.168.1.100, abc123.ngrok-free.app, etc.',
                     prefixIcon: Icon(Icons.dns),
                     border: OutlineInputBorder(),
+                    helperText: 'For ngrok: use the subdomain without http/https',
+                    helperMaxLines: 2,
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Host is required';
+                    }
+                    // Remove common protocols if user accidentally includes them
+                    final cleanValue = value.trim()
+                        .replaceFirst(RegExp(r'^https?://'), '')
+                        .replaceFirst(RegExp(r'/$'), '');
+                    if (cleanValue != value.trim()) {
+                      _hostController.text = cleanValue;
                     }
                     return null;
                   },
@@ -148,9 +157,10 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                   controller: _portController,
                   decoration: InputDecoration(
                     labelText: 'Port',
-                    hintText: '8069',
+                    hintText: '8069 (default), 80 (HTTP), 443 (HTTPS)',
                     prefixIcon: Icon(Icons.router),
                     border: OutlineInputBorder(),
+                    helperText: 'For ngrok: use 80 (HTTP) or 443 (HTTPS)',
                   ),
                   keyboardType: TextInputType.number,
                   validator: (value) {
@@ -236,10 +246,24 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
     });
   }
   
+  String _cleanHost(String host) {
+    // Remove protocol and trailing slash
+    return host.trim()
+        .replaceFirst(RegExp(r'^https?://'), '')
+        .replaceFirst(RegExp(r'/$'), '');
+  }
+  
   String _buildPreviewUrl() {
     final protocol = _useHttps ? 'https' : 'http';
-    final host = _hostController.text.trim().isEmpty ? 'localhost' : _hostController.text.trim();
+    final host = _hostController.text.trim().isEmpty ? 'localhost' : _cleanHost(_hostController.text.trim());
     final port = _portController.text.trim().isEmpty ? '8069' : _portController.text.trim();
+    final portInt = int.tryParse(port) ?? 8069;
+    
+    // Handle standard ports
+    if ((protocol == 'https' && portInt == 443) || (protocol == 'http' && portInt == 80)) {
+      return '$protocol://$host/api';
+    }
+    
     return '$protocol://$host:$port/api';
   }
   
@@ -252,7 +276,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
     });
     
     try {
-      final host = _hostController.text.trim();
+      final host = _cleanHost(_hostController.text.trim());
       final port = int.parse(_portController.text.trim());
       
       // Create a temporary service for testing
@@ -275,7 +299,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
         );
       } else {
         setState(() {
-          _errorMessage = 'Failed to connect to the server. Please check your settings.';
+          _errorMessage = 'Failed to connect to the server. Please check your settings and ensure the server is running.';
         });
       }
     } catch (e) {
@@ -298,7 +322,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
     });
     
     try {
-      final host = _hostController.text.trim();
+      final host = _cleanHost(_hostController.text.trim());
       final port = int.parse(_portController.text.trim());
       
       final success = await _settingsService.updateServerSettings(

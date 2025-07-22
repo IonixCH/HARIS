@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../../../config/app_theme.dart';
 import '../../../widgets/app_widgets.dart';
-import '../../../widgets/server_settings_dialog.dart';
+import '../../../widgets/simple_server_dialog.dart';
 import '../../../widgets/connection_status_widget.dart';
 import '../../../services/settings_service.dart';
 
@@ -269,7 +269,7 @@ class AuthView extends GetView<AuthController> {
   void _showServerSettings(BuildContext context) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => ServerSettingsDialog(),
+      builder: (context) => SimpleServerDialog(),
     );
     
     // If settings were updated, the API service will automatically use new settings
