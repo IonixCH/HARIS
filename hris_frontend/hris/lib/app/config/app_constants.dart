@@ -5,68 +5,31 @@ class AppConstants {
   // Application Info
   static const String appName = 'HRIS Application';
   static const String appVersion = '1.0.0';
+
+  // API Endpoints
+  static const String loginEndpoint = '/api/auth/login';
+  static const String registerEndpoint = '/api/auth/register';
+  static const String logoutEndpoint = '/api/auth/logout';
+  static const String profileEndpoint = '/api/auth/profile';
+  static const String attendanceDashboardEndpoint = '/api/attendance/dashboard';
+  static const String attendanceCheckInEndpoint = '/api/attendance/checkin';
+  static const String attendanceCheckOutEndpoint = '/api/attendance/checkout';
   
-  // API Configuration - Platform specific
+  // Default fallback URLs (when SettingsService is not available)
+  static const String defaultLocalhost = 'http://localhost:8069';
+  static const String defaultAndroidEmulator = 'http://10.0.2.2:8069';
+  
+  // Simple base URL getter (will be overridden by SettingsService)
   static String get baseUrl {
     if (kIsWeb) {
-      // Web platform - use localhost
-      return 'http://localhost:8069';
+      return defaultLocalhost;
     } else if (Platform.isAndroid) {
-      // Android emulator - use special IP
-      return 'http://10.0.2.2:8069';
-    } else if (Platform.isIOS) {
-      // iOS simulator - use localhost
-      return 'http://localhost:8069';
+      return defaultAndroidEmulator;
     } else {
-      // Default fallback
-      return 'http://localhost:8069';
-    }
-  }
-  
-  static const String apiPrefix = '/api';
-  
-  // Environment Configuration
-  static const String environment = String.fromEnvironment('ENV', defaultValue: 'development');
-  
-  // Base URL with environment support
-  static String get fullBaseUrl {
-    final base = baseUrl;
-    return '$base$apiPrefix';
-  }
-  
-  // Development/Production URLs
-  static String get developmentUrl {
-    if (kIsWeb) {
-      return 'http://localhost:8069';
-    } else if (Platform.isAndroid) {
-      return 'http://10.0.2.2:8069';
-    } else {
-      return 'http://localhost:8069';
-    }
-  }
-  
-  static const String productionUrl = 'https://your-production-domain.com';
-  
-  // Get URL based on environment
-  static String get environmentBaseUrl {
-    switch (environment) {
-      case 'production':
-        return productionUrl;
-      case 'development':
-      default:
-        return developmentUrl;
+      return defaultLocalhost;
     }
   }
 
-  // API Endpoints
-  static const String loginEndpoint = '/auth/login';
-  static const String registerEndpoint = '/auth/register';
-  static const String logoutEndpoint = '/auth/logout';
-  static const String profileEndpoint = '/auth/profile';
-  static const String attendanceDashboardEndpoint = '/attendance/dashboard';
-  static const String attendanceCheckInEndpoint = '/attendance/checkin';
-  static const String attendanceCheckOutEndpoint = '/attendance/checkout';
-  
   // Storage Keys
   static const String userDataKey = 'user_data';
   static const String sessionTokenKey = 'session_token';
@@ -74,9 +37,9 @@ class AppConstants {
   static const String languageKey = 'language_code';
   
   // Timeout Configuration
-  static const int connectTimeout = 30000; // 30 seconds
-  static const int receiveTimeout = 30000; // 30 seconds
-  static const int sendTimeout = 30000; // 30 seconds
+  static const int connectTimeout = 30000;
+  static const int receiveTimeout = 30000;
+  static const int sendTimeout = 30000;
   
   // Pagination
   static const int defaultPageSize = 20;

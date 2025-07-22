@@ -41,10 +41,22 @@ class ApiService extends GetxService {
     try {
       final response = await request().timeout(timeoutDuration);
       
+      developer.log('Response status: ${response.statusCode}', name: 'ApiService');
+      developer.log('Response headers: ${response.headers}', name: 'ApiService');
+      developer.log('Response body: ${response.body}', name: 'ApiService');
+      
       if (response.body.isEmpty) {
         return ApiResponse<T>(
           success: false,
           message: 'Server returned empty response',
+        );
+      }
+
+      // Check if response is HTML (common for 404 or server errors)
+      if (response.headers['content-type']?.contains('text/html') == true) {
+        return ApiResponse<T>(
+          success: false,
+          message: 'Server returned HTML instead of JSON. Please check server URL and ensure API endpoint exists.',
         );
       }
 
@@ -73,23 +85,35 @@ class ApiService extends GetxService {
           message: data['message'] ?? 'Request failed',
         );
       }
-    } on SocketException {
-      developer.log('Network connection error', name: 'ApiService');
+    } on TimeoutException {
+      developer.log('Request timeout', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'No internet connection. Please check your network.',
+        message: 'Request timeout. Please check your connection and try again.',
       );
-    } on HttpException {
-      developer.log('HTTP error occurred', name: 'ApiService');
+    } on SocketException catch (e) {
+      developer.log('Network connection error: $e', name: 'ApiService');
+      return ApiResponse<T>(
+        success: false,
+        message: 'No internet connection. Please check your network settings.',
+      );
+    } on HttpException catch (e) {
+      developer.log('HTTP error occurred: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
         message: 'Server error occurred. Please try again later.',
       );
-    } on FormatException {
-      developer.log('Invalid response format', name: 'ApiService');
+    } on FormatException catch (e) {
+      developer.log('Invalid response format: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Invalid response from server.',
+        message: 'Invalid response from server. The server might be returning HTML instead of JSON.',
+      );
+    } on http.ClientException catch (e) {
+      developer.log('Client connection error: $e', name: 'ApiService');
+      return ApiResponse<T>(
+        success: false,
+        message: 'Connection error. Please check your server URL and try again.',
       );
     } catch (e) {
       developer.log('Unexpected error: $e', name: 'ApiService');
@@ -104,7 +128,7 @@ class ApiService extends GetxService {
   Future<ApiResponse<String>> healthCheck() async {
     try {
       final response = await _client.get(
-        Uri.parse('$baseUrl/health'),
+        Uri.parse('$baseUrl/api/health'),
         headers: _headers,
       );
 
@@ -132,22 +156,7 @@ class ApiService extends GetxService {
 
   // Test server connection
   Future<bool> testConnection() async {
-    try {
-      developer.log('Testing connection to: ${_settingsService.baseUrl}', name: 'ApiService');
-      
-      final response = await _client.get(
-        Uri.parse('${_settingsService.baseUrl}/web/database/selector'),
-        headers: {'Accept': 'application/json'},
-      ).timeout(Duration(seconds: 10));
-      
-      final success = response.statusCode == 200;
-      developer.log('Connection test result: $success (Status: ${response.statusCode})', name: 'ApiService');
-      
-      return success;
-    } catch (e) {
-      developer.log('Connection test failed: $e', name: 'ApiService');
-      return false;
-    }
+    return await _settingsService.testConnection();
   }
 
   // Login
@@ -237,7 +246,7 @@ class ApiService extends GetxService {
   Future<ApiResponse<CheckInOutResponse>> toggleCheckInOut(String sessionToken) async {
     try {
       final response = await _client.post(
-        Uri.parse('$baseUrl/attendance/toggle'),
+        Uri.parse('$baseUrl/api/attendance/toggle'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode({}),
       ).timeout(Duration(seconds: 15));
@@ -300,7 +309,7 @@ class ApiService extends GetxService {
       };
 
       final response = await _client.post(
-        Uri.parse('$baseUrl/attendance/toggle'),
+        Uri.parse('$baseUrl/api/attendance/toggle'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode(requestBody),
       ).timeout(Duration(seconds: 15));
@@ -349,7 +358,7 @@ class ApiService extends GetxService {
   Future<ApiResponse<List<Map<String, dynamic>>>> getDepartments() async {
     try {
       final response = await _client.get(
-        Uri.parse('$baseUrl/departments'),
+        Uri.parse('$baseUrl/api/departments'),
         headers: _headers,
       ).timeout(timeoutDuration);
 
@@ -387,7 +396,7 @@ class ApiService extends GetxService {
   Future<ApiResponse<Map<String, dynamic>>> submitLeaveRequest(Map<String, dynamic> leaveData) async {
     try {
       final response = await _client.post(
-        Uri.parse('$baseUrl/leaves'),
+        Uri.parse('$baseUrl/api/leaves'),
         headers: _headers,
         body: json.encode(leaveData),
       ).timeout(timeoutDuration);
@@ -425,7 +434,7 @@ class ApiService extends GetxService {
   Future<ApiResponse<Map<String, dynamic>>> submitOvertimeRequest(Map<String, dynamic> overtimeData) async {
     try {
       final response = await _client.post(
-        Uri.parse('$baseUrl/overtime'),
+        Uri.parse('$baseUrl/api/overtime'),
         headers: _headers,
         body: json.encode(overtimeData),
       ).timeout(timeoutDuration);
@@ -512,7 +521,7 @@ class ApiService extends GetxService {
   }) async {
     try {
       final response = await _client.post(
-        Uri.parse('$baseUrl/resignation'),
+        Uri.parse('$baseUrl/api/resignation'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode({
           'resign_date': resignDate.toIso8601String(),
@@ -553,7 +562,7 @@ class ApiService extends GetxService {
   Future<ApiResponse<List<Map<String, dynamic>>>> getLeaveTypes() async {
     try {
       final response = await _client.get(
-        Uri.parse('$baseUrl/leave-types'),
+        Uri.parse('$baseUrl/api/leave-types'),
         headers: _headers,
       ).timeout(timeoutDuration);
 
@@ -598,7 +607,7 @@ class ApiService extends GetxService {
   }) async {
     return _handleRequest<Map<String, dynamic>>(
       () => _client.post(
-        Uri.parse('$baseUrl/attendance/checkin'),
+        Uri.parse('$baseUrl/api/attendance/checkin'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode({
           'employee_id': employeeId,
@@ -620,7 +629,7 @@ class ApiService extends GetxService {
   }) async {
     return _handleRequest<Map<String, dynamic>>(
       () => _client.post(
-        Uri.parse('$baseUrl/attendance/office-location'),
+        Uri.parse('$baseUrl/api/attendance/office-location'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode({
           'latitude': latitude,
@@ -637,7 +646,7 @@ class ApiService extends GetxService {
   }) async {
     return _handleRequest<Map<String, dynamic>>(
       () => _client.get(
-        Uri.parse('$baseUrl/attendance/office-location'),
+        Uri.parse('$baseUrl/api/attendance/office-location'),
         headers: _headersWithAuth(sessionToken),
       ),
       (data) => data,
@@ -652,7 +661,7 @@ class ApiService extends GetxService {
   }) async {
     return _handleRequest<Map<String, dynamic>>(
       () => _client.put(
-        Uri.parse('$baseUrl/employees/$employeeId'),
+        Uri.parse('$baseUrl/api/employees/$employeeId'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode(data),
       ),
@@ -668,7 +677,7 @@ class ApiService extends GetxService {
   }) async {
     return _handleRequest<List<dynamic>>(
       () => _client.get(
-        Uri.parse('$baseUrl/attendance/history?start_date=$startDate&end_date=$endDate'),
+        Uri.parse('$baseUrl/api/attendance/history?start_date=$startDate&end_date=$endDate'),
         headers: _headersWithAuth(sessionToken),
       ),
       (data) {
@@ -681,12 +690,30 @@ class ApiService extends GetxService {
   Future<ApiResponse<List<dynamic>>> getLeaveHistory(String sessionToken) async {
     return _handleRequest<List<dynamic>>(
       () => _client.get(
-        Uri.parse('$baseUrl/leave/history'),
+        Uri.parse('$baseUrl/api/leave/history'),
         headers: _headersWithAuth(sessionToken),
       ),
       (data) {
         return (data as List<dynamic>);
       },
     );
+  }
+}
+
+// Response wrapper class
+class ApiResponse<T> {
+  final bool success;
+  final String message;
+  final T? data;
+
+  ApiResponse({
+    required this.success,
+    required this.message,
+    this.data,
+  });
+
+  @override
+  String toString() {
+    return 'ApiResponse{success: $success, message: $message, data: $data}';
   }
 }

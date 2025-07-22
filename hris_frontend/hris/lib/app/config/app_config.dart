@@ -22,7 +22,7 @@ class AppConfig {
   
   // API Configuration
   static String get apiBaseUrl => AppConstants.baseUrl;
-  static String get fullApiUrl => '${AppConstants.baseUrl}${AppConstants.apiPrefix}';
+  static String get fullApiUrl => AppConstants.baseUrl;
   
   // Debugging URLs
   static Map<String, String> get debugUrls => {
@@ -42,7 +42,7 @@ class AppConfig {
       print('   Platform: $platformName');
       print('   Debug Mode: $isDebugMode');
       print('   API URL: $currentUrl');
-      print('   Environment: ${AppConstants.environment}');
+      print('   Environment: development');
     }
   }
   
