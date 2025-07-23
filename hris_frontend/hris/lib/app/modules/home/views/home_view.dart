@@ -8,7 +8,6 @@ import '../widgets/shift_section.dart';
 import '../widgets/time_tracking_section.dart';
 import '../widgets/attendance_summary.dart';
 import '../widgets/request_button.dart';
-import '../widgets/home_bottom_navigation.dart';
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
@@ -53,7 +52,6 @@ class HomeView extends GetView<HomeController> {
           ),
         ),
       ),
-      bottomNavigationBar: const HomeBottomNavigation(),
     );
   }
 }

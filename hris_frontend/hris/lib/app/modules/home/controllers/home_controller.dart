@@ -526,48 +526,16 @@ class HomeController extends GetxController {
   // Bottom navigation
   void onBottomNavTap(int index) {
     selectedBottomIndex.value = index;
-    
-    // Use SchedulerBinding to prevent navigation conflicts
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(Duration(milliseconds: 100), () {
-        switch (index) {
-          case 0:
-            // Home - refresh data when returning to home
-            developer.log('Returning to home, refreshing data...', name: 'HomeController');
-            updateUserData();
-            Future.delayed(Duration(milliseconds: 200), () {
-              if (_authService.isLoggedIn) {
-                refreshDashboard();
-              }
-            });
-            break;
-          case 1:
-            // Attendance
-            try {
-              Get.toNamed('/attendance');
-            } catch (e) {
-              developer.log('Navigation error to attendance: $e', name: 'HomeController');
-            }
-            break;
-          case 2:
-            // Reports
-            try {
-              Get.toNamed('/reports');
-            } catch (e) {
-              developer.log('Navigation error to reports: $e', name: 'HomeController');
-            }
-            break;
-          case 3:
-            // Profile
-            try {
-              Get.toNamed('/profile');
-            } catch (e) {
-              developer.log('Navigation error to profile: $e', name: 'HomeController');
-            }
-            break;
+    // Optional: refresh data only when kembali ke Home
+    if (index == 0) {
+      developer.log('Returning to home, refreshing data...', name: 'HomeController');
+      updateUserData();
+      Future.delayed(Duration(milliseconds: 200), () {
+        if (_authService.isLoggedIn) {
+          refreshDashboard();
         }
       });
-    });
+    }
   }
 
   // Request actions

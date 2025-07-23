@@ -10,7 +10,7 @@ class AttendanceView extends StatefulWidget {
 }
 
 class _AttendanceViewState extends State<AttendanceView> {
-  final AttendanceController _controller = Get.put(AttendanceController());
+  final AttendanceController _controller = Get.find<AttendanceController>();
 
   @override
   void initState() {

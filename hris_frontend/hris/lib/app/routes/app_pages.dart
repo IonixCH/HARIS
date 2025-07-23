@@ -13,7 +13,7 @@ import '../modules/correction/views/correction_view.dart';
 import '../modules/gps/bindings/gps_binding.dart';
 import '../modules/gps/views/gps_view.dart';
 import '../modules/home/bindings/home_binding.dart';
-import '../modules/home/views/home_view.dart';
+import '../modules/main_navigation_view.dart';
 import '../modules/leave/bindings/leave_binding.dart';
 import '../modules/leave/views/leave_view.dart';
 import '../modules/overtime/bindings/overtime_binding.dart';
@@ -46,7 +46,7 @@ class AppPages {
     ),
     GetPage(
       name: _Paths.HOME,
-      page: () => const HomeView(),
+      page: () => MainNavigationView(),
       binding: HomeBinding(),
     ),
     GetPage(
