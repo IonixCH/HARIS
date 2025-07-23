@@ -28,8 +28,6 @@ import '../modules/changePass/views/change_pass_view.dart';
 import '../modules/changePass/bindings/change_pass_binding.dart';
 import '../modules/reports/views/reports_view.dart';
 import '../modules/reports/bindings/reports_binding.dart';
-import '../modules/rfid/bindings/rfid_binding.dart';
-import '../modules/rfid/views/rfid_view.dart';
 import '../modules/selfie_details/bindings/selfie_details_binding.dart';
 import '../modules/selfie_details/views/selfie_details_view.dart';
 
@@ -92,11 +90,6 @@ class AppPages {
       name: _Paths.OVERTIME,
       page: () => const OvertimeView(),
       binding: OvertimeBinding(),
-    ),
-    GetPage(
-      name: _Paths.RFID,
-      page: () => const RfidView(),
-      binding: RfidBinding(),
     ),
     GetPage(
       name: _Paths.QR,

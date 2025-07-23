@@ -130,11 +130,6 @@ class _AttendanceViewState extends State<AttendanceView> {
                               label: 'QR Code',
                               onTap: () => Get.toNamed('/qr'),
                             ),
-                            _ModeAttendanceItem(
-                              icon: Icons.credit_card,
-                              label: 'RFID',
-                              onTap: () => Get.toNamed('/rfid'),
-                            ),
                           ],
                         ),
                       ),
