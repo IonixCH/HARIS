@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../config/app_theme.dart';
+import '../../../widgets/app_widgets.dart';
 import '../controllers/reports_controller.dart';
 
 class ReportsView extends GetView<ReportsController> {
@@ -8,53 +10,48 @@ class ReportsView extends GetView<ReportsController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF4A90E2),
-      appBar: AppBar(
-        title: const Text('Reports'),
-        backgroundColor: const Color(0xFF4A90E2),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: Column(
+      backgroundColor: Colors.white,
+      body: Stack(
         children: [
-          // Header Section
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Reports & Analytics',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+          // Header gradasi ungu
+          AppGradientBackground(
+            colors: AppTheme.primaryGradient,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(top: 40, left: 20, right: 20, bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  SizedBox(height: 20),
+                  Text(
+                    'Reports & Analytics',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'View your performance data',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 16,
+                  SizedBox(height: 8),
+                  Text(
+                    'View your performance data',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          
-          // Main Content
-          Expanded(
+          // Main content
+          Positioned.fill(
+            top: 120,
             child: Container(
+              margin: const EdgeInsets.only(top: 16), 
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(25),
+                  top: Radius.circular(32), 
                 ),
               ),
               child: Obx(() {
@@ -66,7 +63,6 @@ class ReportsView extends GetView<ReportsController> {
                     ),
                   );
                 }
-                
                 if (controller.hasError.value) {
                   return Center(
                     child: Padding(
@@ -106,7 +102,6 @@ class ReportsView extends GetView<ReportsController> {
                     ),
                   );
                 }
-                
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -114,9 +109,7 @@ class ReportsView extends GetView<ReportsController> {
                       // Monthly Summary Card
                       if (controller.monthlyReport.isNotEmpty)
                         _buildMonthlySummaryCard(),
-                      
                       const SizedBox(height: 20),
-                      
                       // Report Cards
                       _buildReportCard(
                         title: 'Monthly Report',
@@ -125,9 +118,7 @@ class ReportsView extends GetView<ReportsController> {
                         color: const Color(0xFF4A90E2),
                         onTap: () => _showMonthlyReportDetails(),
                       ),
-                      
                       const SizedBox(height: 16),
-                      
                       _buildReportCard(
                         title: 'Attendance History',
                         subtitle: '${controller.attendanceHistory.length} records',
@@ -135,9 +126,7 @@ class ReportsView extends GetView<ReportsController> {
                         color: Colors.green,
                         onTap: () => _showAttendanceHistory(),
                       ),
-                      
                       const SizedBox(height: 16),
-                      
                       _buildReportCard(
                         title: 'Leave History',
                         subtitle: '${controller.leaveHistory.length} records',
@@ -145,9 +134,7 @@ class ReportsView extends GetView<ReportsController> {
                         color: Colors.orange,
                         onTap: () => _showLeaveHistory(),
                       ),
-                      
                       const SizedBox(height: 16),
-                      
                       _buildReportCard(
                         title: 'Performance Report',
                         subtitle: 'Goals and achievements',

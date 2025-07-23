@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
+import '../../../config/app_theme.dart';
 import '../controllers/selfie_details_controller.dart';
 
 class SelfieDetailsView extends GetView<SelfieDetailsController> {
@@ -9,7 +10,7 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF6B73FF), // Purple-blue background
+      backgroundColor: AppTheme.backgroundPrimary,
       body: Column(
         children: [
           // Header with back button and title

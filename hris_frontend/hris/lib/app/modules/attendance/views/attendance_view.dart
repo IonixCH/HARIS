@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../config/app_theme.dart';
+import '../../../widgets/app_widgets.dart';
 import '../controllers/attendance_controller.dart';
 
 class AttendanceView extends StatefulWidget {
@@ -20,22 +22,24 @@ class _AttendanceViewState extends State<AttendanceView> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF2567E8);
-    const bgGrey = Color(0xFFF5F6FA);
+    // final primaryColor = AppTheme.primaryColor; // dihapus karena tidak terpakai
     const cardMainRadius = 14.0;
     const historyWrapperRadius = 22.0;
     const cardHistoryRadius = 14.0;
     const cardHistoryBg = Color(0xFFF5F8FE);
 
     return Scaffold(
-      backgroundColor: bgGrey,
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
           // Header biru polos tanpa bengkok
-          Container(
-            height: 240, // sesuaikan tinggi agar proporsional
-            width: double.infinity,
-            color: primaryColor,
+          AppGradientBackground(
+            colors: AppTheme.primaryGradient,
+            child: SizedBox(
+              height: 240, // sesuaikan tinggi agar proporsional
+              width: double.infinity,
+            ),
+
           ),
           // Main content
           SafeArea(
@@ -44,25 +48,12 @@ class _AttendanceViewState extends State<AttendanceView> {
               children: [
                 // Tambahkan jarak setelah header biru
                 const SizedBox(height: 48),
-                // Back button dan judul
+                // Judul tanpa tombol back
                 Padding(
                   padding: const EdgeInsets.only(left: 14, right: 14, top: 0, bottom: 0),
                   child: Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () => Get.back(), // atau Navigator.pop(context)
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          padding: const EdgeInsets.all(5),
-                          child: const Icon(Icons.arrow_back_ios_new_rounded,
-                              color: primaryColor, size: 18),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
+                    children: const [
+                      Text(
                         "Attendance",
                         style: TextStyle(
                           fontSize: 18,
@@ -113,7 +104,7 @@ class _AttendanceViewState extends State<AttendanceView> {
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: bgGrey,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 8),

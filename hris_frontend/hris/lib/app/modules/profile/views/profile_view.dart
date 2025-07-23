@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/profile_controller.dart';
+import '../../../config/app_theme.dart';
+import '../../../widgets/app_widgets.dart';
 import '../../../routes/app_pages.dart';
 import '../../../services/auth_service.dart';
 
@@ -12,9 +14,18 @@ class ProfileView extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF4285F4),
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
+          // Header gradasi ungu
+          AppGradientBackground(
+            colors: AppTheme.primaryGradient,
+            child: SizedBox(
+              height: 220,
+              width: double.infinity,
+            ),
+          ),
+          // Konten utama
           Positioned.fill(
             top: 140,
             child: Container(
@@ -37,18 +48,8 @@ class ProfileView extends GetView<ProfileController> {
                       left: 0,
                       right: 0,
                       child: Row(
-                        children: [
-                          const SizedBox(width: 16),
-                          CircleAvatar(
-                            backgroundColor: Colors.white,
-                            radius: 18,
-                            child: IconButton(
-                              icon: const Icon(Icons.arrow_back,
-                                  color: purple, size: 20),
-                              onPressed: () => Get.back(),
-                            ),
-                          ),
-                          const Expanded(
+                        children: const [
+                          Expanded(
                             child: Text(
                               'My Profile',
                               textAlign: TextAlign.center,
@@ -59,7 +60,6 @@ class ProfileView extends GetView<ProfileController> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 50),
                         ],
                       ),
                     ),

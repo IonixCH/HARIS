@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../config/app_theme.dart';
 import '../controllers/leave_controller.dart';
 
 class LeaveView extends GetView<LeaveController> {
@@ -8,6 +9,7 @@ class LeaveView extends GetView<LeaveController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.backgroundPrimary,
       body: SafeArea(
         child: Stack(
           children: [
@@ -28,8 +30,8 @@ class LeaveView extends GetView<LeaveController> {
                 Container(
                   height: 150,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF2567E8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor,
                   ),
                   child: Row(                        children: [
                           GestureDetector(

@@ -45,9 +45,10 @@ class AppTheme {
   static const Color textWhite = Colors.white;
   
   // Background Colors
-  static const Color backgroundPrimary = Color(0xFFFAFAFA); // Gray-50
-  static const Color backgroundSecondary = Color(0xFFF9FAFB); // Gray-50
-  static const Color backgroundTertiary = Color(0xFFF3F4F6); // Gray-100
+  /// Menggunakan warna ungu Home (gradient utama)
+  static const Color backgroundPrimary = Color(0xFF6B73FF); // Ungu Home
+  static const Color backgroundSecondary = Color(0xFF8B5CF6); // Violet-500 (dari gradient)
+  static const Color backgroundTertiary = Color(0xFF6366F1); // Indigo-500 (dari gradient)
   static const Color backgroundWhite = Colors.white;
   
   // Status Colors - Modern vibrant palette
@@ -82,7 +83,6 @@ class AppTheme {
       primarySwatch: createMaterialColor(primaryColor),
       primaryColor: primaryColor,
       scaffoldBackgroundColor: backgroundPrimary,
-      
       // Color Scheme
       colorScheme: const ColorScheme.light(
         primary: primaryColor,
@@ -100,8 +100,8 @@ class AppTheme {
         onSurfaceVariant: textSecondary,
         outline: borderMedium,
         outlineVariant: borderLight,
+        background: backgroundPrimary,
       ),
-      
       // App Bar Theme - Modern with gradient effect
       appBarTheme: AppBarTheme(
         backgroundColor: primaryColor,

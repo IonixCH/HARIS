@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_map/flutter_map.dart';
+import '../../../config/app_theme.dart';
 import '../controllers/gps_controller.dart';
 
 class GpsView extends GetView<GpsController> {
@@ -9,10 +10,10 @@ class GpsView extends GetView<GpsController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF247BFF), // Blue background like other pages
+      backgroundColor: AppTheme.backgroundPrimary,
       appBar: AppBar(
         title: const Text('Check-in Location'),
-        backgroundColor: const Color(0xFF247BFF),
+        backgroundColor: AppTheme.backgroundPrimary,
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
