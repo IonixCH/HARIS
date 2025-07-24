@@ -88,7 +88,7 @@ class ProfileView extends GetView<ProfileController> {
                   ],
                 ),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 4),
               Obx(() => Text(
                     controller.userName.value,
                     style: const TextStyle(
