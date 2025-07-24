@@ -19,12 +19,36 @@ class MainNavigationView extends GetView<HomeController> {
     Get.put(ProfileController());
   }
 
-  final List<Widget> _pages = [
-    HomeView(),
-    AttendanceView(),
-    CourseView(),
-    ProfileView(),
-  ];
+  List<Widget> get _pages {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 7)); // WIB
+    final hour = now.hour;
+    final attendanceEnabled = hour >= 8 && hour < 17;
+    return [
+      HomeView(),
+      attendanceEnabled ? AttendanceView() : _attendanceDisabledWidget(),
+      CourseView(),
+      ProfileView(),
+    ];
+  }
+
+  Widget _attendanceDisabledWidget() {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: const [
+            Icon(Icons.lock_clock, size: 64, color: Colors.white),
+            SizedBox(height: 16),
+            Text(
+              'Attendance only available between 08:00 - 17:00 WIB',
+              style: TextStyle(fontSize: 16, color: Colors.white),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
