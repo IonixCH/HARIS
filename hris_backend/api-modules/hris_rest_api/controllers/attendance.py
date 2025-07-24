@@ -109,6 +109,25 @@ class AttendanceController(http.Controller):
             
         return None
 
+    def _calculate_absent_days(self, employee, month, year):
+        """Calculate absent days for an employee in a given month and year"""
+        indonesia_tz = pytz.timezone('Asia/Jakarta')
+        absent_days = 0
+        total_days = calendar.monthrange(year, month)[1]
+        for day in range(1, total_days + 1):
+            date_obj = datetime(year, month, day, tzinfo=indonesia_tz)
+            attendances = request.env['hr.attendance'].sudo().search([
+                ('employee_id', '=', employee.id),
+                ('check_in', '>=', date_obj.strftime('%Y-%m-%d 00:00:00')),
+                ('check_in', '<=', date_obj.strftime('%Y-%m-%d 23:59:59')),
+            ])
+            # If no check-in at all until 5:00 PM
+            if not attendances:
+                now = datetime.now(indonesia_tz)
+                if now.date() > date_obj.date() or (now.date() == date_obj.date() and now.time() >= time(17, 0)):
+                    absent_days += 1
+        return absent_days
+
     @http.route('/api/attendance/dashboard', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
     def get_dashboard_data(self):
         """Get attendance dashboard data for current user"""
@@ -239,12 +258,20 @@ class AttendanceController(http.Controller):
             _logger.info(f"  - Present days: {present_days}")
             _logger.info(f"  - Absent days: {absent_days}")
             
-            # Calculate late arrivals (assuming 9:00 AM is standard time)
+            # Calculate late arrivals (assuming 10:30 AM is standard time)
             late_days = 0
-            standard_time = time(9, 0)  # 9:00 AM
+            standard_time = time(10, 30)  # 10:30 AM
+            indonesia_tz = pytz.timezone('Asia/Jakarta')
             for attendance in monthly_attendances:
-                if attendance.check_in and attendance.check_in.time() > standard_time:
-                    late_days += 1
+                if attendance.check_in:
+                    # Konversi ke WIB sebelum cek jam
+                    check_in = attendance.check_in
+                    if check_in.tzinfo is None:
+                        check_in = pytz.utc.localize(check_in).astimezone(indonesia_tz)
+                    else:
+                        check_in = check_in.astimezone(indonesia_tz)
+                    if check_in.time() > standard_time:
+                        late_days += 1
             
             dashboard_data = {
                 'user_info': {
@@ -589,9 +616,13 @@ class AttendanceController(http.Controller):
                 return self._error_response("Employee is already checked in today", 400)
             
             # Create check-in record using sudo() to bypass permissions
+            # --- PATCH: Use WIB (Asia/Jakarta) then convert to UTC ---
+            indonesia_tz = pytz.timezone('Asia/Jakarta')
+            now_local = datetime.now(indonesia_tz)
+            now_utc = now_local.astimezone(pytz.UTC).replace(tzinfo=None)
             attendance_vals = {
                 'employee_id': employee.id,
-                'check_in': datetime.now(),
+                'check_in': now_utc,
                 'selfie_photo': data.get('selfie_photo'),  # base64 string dari frontend
                 'latitude': latitude,                      # string dari frontend
                 'longitude': longitude,                    # string dari frontend
@@ -665,10 +696,13 @@ class AttendanceController(http.Controller):
             
             # Update with check-out time using direct SQL to bypass ORM constraints
             try:
-                checkout_time = datetime.now()
+                # --- PATCH: Use WIB (Asia/Jakarta) then convert to UTC ---
+                indonesia_tz = pytz.timezone('Asia/Jakarta')
+                checkout_time_local = datetime.now(indonesia_tz)
+                checkout_time_utc = checkout_time_local.astimezone(pytz.UTC).replace(tzinfo=None)
                 request.env.cr.execute(
                     "UPDATE hr_attendance SET check_out = %s WHERE id = %s",
-                    (checkout_time, attendance.id)
+                    (checkout_time_utc, attendance.id)
                 )
                 request.env.cr.commit()
                 
@@ -678,7 +712,7 @@ class AttendanceController(http.Controller):
                         'id': attendance.id,
                         'employee_name': employee.name,
                         'check_in': attendance.check_in.strftime('%Y-%m-%d %H:%M:%S'),
-                        'check_out': checkout_time.strftime('%Y-%m-%d %H:%M:%S'),
+                        'check_out': checkout_time_utc.strftime('%Y-%m-%d %H:%M:%S'),
                         'location': location,
                         'notes': notes,
                     },
@@ -961,6 +995,8 @@ class AttendanceController(http.Controller):
             attendance_data = []
             attendance_by_date = {}
             
+            indonesia_tz = pytz.timezone('Asia/Jakarta')
+            
             for attendance in attendances:
                 check_in_date = attendance.check_in.date() if attendance.check_in else None
                 if check_in_date:
@@ -988,10 +1024,15 @@ class AttendanceController(http.Controller):
                             working_hours = attendance.check_out - attendance.check_in
                             attendance_by_date[date_str]['working_hours'] = working_hours.total_seconds() / 3600
                     
-                    # Determine status (late if check-in after 9 AM)
+                    # Determine status (late if check-in after 10:30 AM)
                     if attendance.check_in:
-                        check_in_time = attendance.check_in.time()
-                        if check_in_time > time(9, 0):  # Late if after 9:00 AM
+                        check_in = attendance.check_in
+                        if check_in.tzinfo is None:
+                            check_in = pytz.utc.localize(check_in).astimezone(indonesia_tz)
+                        else:
+                            check_in = check_in.astimezone(indonesia_tz)
+                        check_in_time = check_in.time()
+                        if check_in_time > time(10, 30):  # Late if after 10:30 AM
                             attendance_by_date[date_str]['status'] = 'Late'
             
             # Convert to list and sort by date

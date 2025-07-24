@@ -6,6 +6,7 @@ import 'dart:developer' as developer;
 import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
 import 'package:camera/camera.dart' as cam;
+import 'dart:async';
 import '../../../services/auth_service.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/providers/api_service.dart';
@@ -44,6 +45,22 @@ class HomeController extends GetxController {
   // Getters
   User? get currentUser => _authService.currentUser;
 
+  String get currentMonthName {
+    const months = [
+      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+    ];
+    final now = DateTime.now();
+    return months[now.month - 1];
+  }
+
+  bool get isCheckInEnabled {
+    final now = DateTime.now().toUtc().add(const Duration(hours: 7)); // WIB
+    final hour = now.hour;
+    // Enable hanya jam 8 pagi sampai 23:59 WIB
+    return hour >= 8 && hour < 17;
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -55,6 +72,8 @@ class HomeController extends GetxController {
     
     // Wait for AuthService to be initialized before checking auth status
     _waitForAuthAndInitialize();
+
+    Timer.periodic(const Duration(minutes: 1), (_) => update());
   }
 
   @override
@@ -536,6 +555,10 @@ class HomeController extends GetxController {
         }
       });
     }
+  }
+
+  void goToAttendanceTab() {
+    selectedBottomIndex.value = 1; // 0: Home, 1: Attendance, dst
   }
 
   // Request actions

@@ -50,9 +50,9 @@ class AttendanceSummary extends GetView<HomeController> {
             color: const Color.fromRGBO(74, 144, 226, 1).withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(15),
           ),
-          child: const Text(
-            'APR',
-            style: TextStyle(
+          child: Text(
+            controller.currentMonthName,
+            style: const TextStyle(
               color: Color(0xFF4A90E2),
               fontSize: 12,
               fontWeight: FontWeight.w600,

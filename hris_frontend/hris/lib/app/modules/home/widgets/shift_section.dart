@@ -51,19 +51,19 @@ class ShiftSection extends GetView<HomeController> {
 
   Widget _buildCheckButton() {
     return Obx(() => ElevatedButton(
-      onPressed: controller.isLoading.value 
-          ? null 
+      onPressed: controller.isLoading.value || !controller.isCheckInEnabled
+          ? null
           : () {
               if (controller.isCheckedIn.value) {
-                // Jika sudah check-in, langsung check-out
                 controller.toggleCheckInOut();
               } else {
-                // Jika belum check-in, buka halaman attendance
-                Get.toNamed('/attendance');
+                controller.goToAttendanceTab();
               }
             },
       style: ElevatedButton.styleFrom(
-        backgroundColor: controller.isCheckedIn.value ? Colors.orange : const Color(0xFF4A90E2),
+        backgroundColor: controller.isCheckInEnabled
+            ? (controller.isCheckedIn.value ? Colors.orange : const Color(0xFF4A90E2))
+            : Colors.grey,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
