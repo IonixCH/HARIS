@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../../../services/auth_service.dart'; 
@@ -197,7 +196,7 @@ class PersonalDataController extends GetxController {
         if (user.departmentName != null && user.departmentName!.isNotEmpty) {
           departmentCtrl.text = user.departmentName!;
         }
-        print('DEBUG REFRESH USER DATA - user.position: ${user?.position}');
+        print('DEBUG REFRESH USER DATA - user.position: ${user.position}');
         if (user.position != null && user.position!.isNotEmpty) {
           positionCtrl.text = user.position!;
         }

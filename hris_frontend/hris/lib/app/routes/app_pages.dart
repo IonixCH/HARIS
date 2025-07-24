@@ -26,8 +26,6 @@ import '../modules/resign/views/resign_view.dart';
 import '../modules/resign/bindings/resign_binding.dart';
 import '../modules/changePass/views/change_pass_view.dart';
 import '../modules/changePass/bindings/change_pass_binding.dart';
-import '../modules/reports/views/reports_view.dart';
-import '../modules/reports/bindings/reports_binding.dart';
 import '../modules/selfie_details/bindings/selfie_details_binding.dart';
 import '../modules/selfie_details/views/selfie_details_view.dart';
 
@@ -75,11 +73,6 @@ class AppPages {
       name: _Paths.ATTENDANCE,
       page: () => const AttendanceView(),
       binding: AttendanceBinding(),
-    ),
-    GetPage(
-      name: _Paths.REPORTS,
-      page: () => const ReportsView(),
-      binding: ReportsBinding(),
     ),
     GetPage(
       name: _Paths.LEAVE,
