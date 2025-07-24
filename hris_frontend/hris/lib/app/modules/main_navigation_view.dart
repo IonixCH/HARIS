@@ -1,3 +1,5 @@
+import '../modules/course/views/course_view.dart';
+import '../modules/course/controllers/course_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -13,12 +15,14 @@ import '../modules/home/widgets/home_bottom_navigation.dart';
 class MainNavigationView extends GetView<HomeController> {
   MainNavigationView({Key? key}) : super(key: key) {
     Get.put(AttendanceController());
+    Get.put(CourseController());
     Get.put(ProfileController());
   }
 
   final List<Widget> _pages = [
     HomeView(),
     AttendanceView(),
+    CourseView(),
     ProfileView(),
   ];
 

@@ -37,6 +37,10 @@ class HomeBottomNavigation extends GetView<HomeController> {
             label: 'Attendance',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.menu_book_rounded),
+            label: 'Course',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.person),
             label: 'Profile',
           ),
