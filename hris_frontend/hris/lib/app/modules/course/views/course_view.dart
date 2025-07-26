@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../config/app_theme.dart';
-import '../../../widgets/app_widgets.dart';
+import '../../../widgets/app_widgets.dart'; // Assuming AppGradientBackground and AppEmptyState are here
 import '../controllers/course_controller.dart';
+// Import your course detail view if it's in a different file
+// import '../../course_detail/views/course_detail_view.dart';
 
 class CourseView extends GetView<CourseController> {
   const CourseView({super.key});
@@ -16,55 +18,145 @@ class CourseView extends GetView<CourseController> {
           // Header gradasi ungu
           AppGradientBackground(
             colors: AppTheme.primaryGradient,
-            child: SizedBox(
+            child: const SizedBox(
               height: 180,
               width: double.infinity,
             ),
           ),
           SafeArea(
-            child: ListView(
-              padding: EdgeInsets.zero,
+            child: Column( // Changed to Column to add a potential search bar later
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 48),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    children: const [
-                      Text(
-                        "Courses",
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 18),
+                  child: Text(
+                    "Courses",
+                    style: TextStyle(
+                      fontSize: 28, // Slightly larger for prominence
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Obx(() {
-                    final courses = controller.courses;
-                    if (courses.isEmpty) {
-                      return AppEmptyState(
-                        icon: Icons.menu_book_rounded,
-                        title: 'No courses available',
-                        subtitle: 'There are currently no courses to display.',
+                Expanded( // Use Expanded to ensure the ListView takes available space
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Obx(() {
+                      if (controller.isLoading.value) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (controller.errorMessage.isNotEmpty) {
+                        return AppEmptyState(
+                          icon: Icons.error_outline,
+                          title: 'Failed to load courses',
+                          subtitle: controller.errorMessage.value,
+                        );
+                      }
+                      final courses = controller.courses;
+                      if (courses.isEmpty) {
+                        return AppEmptyState(
+                          icon: Icons.menu_book_rounded,
+                          title: 'No courses available',
+                          subtitle: 'There are currently no courses to display.',
+                        );
+                      }
+                      return ListView.builder(
+                        padding: EdgeInsets.zero, // Remove default ListView padding
+                        itemCount: courses.length,
+                        itemBuilder: (context, index) {
+                          final course = courses[index];
+                          return GestureDetector(
+                            onTap: () {
+                              // Navigate to Course Detail View
+                              // You would typically pass the course ID or object to the detail view
+                              Get.toNamed('/course-detail', arguments: course);
+                              // Or if using direct navigation:
+                              // Get.to(() => CourseDetailView(course: course));
+                            },
+                            child: Card(
+                              elevation: 3,
+                              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Course Image/Icon
+                                    if (course['image_url'] != null && course['image_url'].toString().isNotEmpty)
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.network(
+                                          course['image_url'],
+                                          width: 80, // Slightly larger image
+                                          height: 80,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) =>
+                                              Icon(Icons.image_not_supported, size: 80, color: Colors.grey[300]),
+                                        ),
+                                      )
+                                    else
+                                      Container(
+                                        width: 80,
+                                        height: 80,
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey[200],
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(Icons.menu_book, size: 50, color: Colors.grey),
+                                      ),
+                                    const SizedBox(width: 16),
+                                    // Course Info
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            course['name']?.toString() ?? 'Unknown Course',
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            (course['description'] ?? 'No description available.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
+                                            style: TextStyle(fontSize: 14, color: Colors.grey[700]),
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.slideshow, size: 16, color: Colors.blue),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                '${course['total_slides'] ?? 0} slides',
+                                                style: const TextStyle(fontSize: 12, color: Colors.blue),
+                                              ),
+                                              // You can add more info here, e.g., 'total_lessons' or 'duration'
+                                              // const SizedBox(width: 12),
+                                              // const Icon(Icons.alarm, size: 16, color: Colors.green),
+                                              // const SizedBox(width: 4),
+                                              // Text(
+                                              //   '${course['duration_minutes'] ?? 0} min',
+                                              //   style: const TextStyle(fontSize: 12, color: Colors.green),
+                                              // ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       );
-                    }
-                    return Column(
-                      children: courses.map((course) => AppCard(
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        child: ListTile(
-                          leading: const Icon(Icons.menu_book_rounded, color: Colors.deepPurple),
-                          title: Text(course['title'] ?? '-', style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text(course['description'] ?? ''),
-                          onTap: () {},
-                        ),
-                      )).toList(),
-                    );
-                  }),
+                    }),
+                  ),
                 ),
               ],
             ),

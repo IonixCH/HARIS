@@ -10,6 +10,100 @@ import '../../config/app_constants.dart';
 import '../../services/settings_service.dart';
 
 class ApiService extends GetxService {
+
+  // Fetch course detail (slides & progress) from Odoo
+  Future<ApiResponse<Map<String, dynamic>>> fetchCourseDetailFromOdoo(dynamic courseId) async {
+    try {
+      final url = '$baseUrl/api/elearning/course_detail';
+      final response = await _client.post(
+        Uri.parse(url),
+        headers: _headers,
+        body: '{"course_id": $courseId}',
+      ).timeout(timeoutDuration);
+      if (response.body.isEmpty) {
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: 'Server returned empty response',
+        );
+      }
+      final data = json.decode(response.body);
+      final result = data['result'] ?? data;
+      if (response.statusCode == 200 && (result['success'] == true || result['success'] == null)) {
+        return ApiResponse<Map<String, dynamic>>(
+          success: true,
+          message: result['message'] ?? 'Request successful',
+          data: result['data'] ?? result,
+        );
+      } else {
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: result['message'] ?? 'Request failed',
+        );
+      }
+    } catch (e) {
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: 'Error: ${e.toString()}',
+      );
+    }
+  }
+
+  // Fetch eLearning courses from Odoo
+  /// Ganti endpoint di bawah sesuai endpoint REST Odoo Anda
+  static const String odooCourseEndpoint = '/api/elearning/courses';
+  Future<ApiResponse<List<Map<String, dynamic>>>> fetchCoursesFromOdoo() async {
+    try {
+      final url = '$baseUrl$odooCourseEndpoint';
+      final response = await _client.post(
+        Uri.parse(url),
+        headers: _headers,
+        body: '{}', // Odoo type='json' biasanya butuh body meski kosong
+      ).timeout(timeoutDuration);
+
+      if (response.body.isEmpty) {
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: 'Server returned empty response',
+        );
+      }
+
+      // Cek jika respons HTML (bukan JSON)
+      if (response.headers['content-type']?.contains('text/html') == true) {
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: 'Server returned HTML instead of JSON. Endpoint $url tidak mengembalikan JSON. Cek endpoint Odoo Anda!',
+        );
+      }
+
+      final data = json.decode(response.body);
+      // Odoo type='json' biasanya return {'result': {success:..., data:...}}
+      final result = data['result'] ?? data;
+      if (response.statusCode == 200 && (result['success'] == true || result['success'] == null)) {
+        final List<dynamic> rawList = result['data'] ?? result;
+        final List<Map<String, dynamic>> courseList = rawList.cast<Map<String, dynamic>>();
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: true,
+          message: result['message'] ?? 'Request successful',
+          data: courseList,
+        );
+      } else {
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: result['message'] ?? 'Request failed',
+        );
+      }
+    } on FormatException catch (e) {
+      return ApiResponse<List<Map<String, dynamic>>>(
+        success: false,
+        message: 'Invalid JSON response: ${e.toString()}',
+      );
+    } catch (e) {
+      return ApiResponse<List<Map<String, dynamic>>>(
+        success: false,
+        message: 'Error: ${e.toString()}',
+      );
+    }
+  }
   final SettingsService _settingsService = Get.find<SettingsService>();
   
   String get baseUrl => _settingsService.fullApiUrl;
