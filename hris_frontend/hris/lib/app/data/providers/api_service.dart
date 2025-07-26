@@ -8,6 +8,7 @@ import '../models/user_model.dart';
 import '../models/attendance_model.dart';
 import '../../config/app_constants.dart';
 import '../../services/settings_service.dart';
+import '../../services/auth_service.dart';
 
 class ApiService extends GetxService {
   final SettingsService _settingsService = Get.find<SettingsService>();
@@ -48,7 +49,7 @@ class ApiService extends GetxService {
       if (response.body.isEmpty) {
         return ApiResponse<T>(
           success: false,
-          message: 'Server returned empty response',
+          message: 'Server mengembalikan respons kosong',
         );
       }
 
@@ -56,7 +57,7 @@ class ApiService extends GetxService {
       if (response.headers['content-type']?.contains('text/html') == true) {
         return ApiResponse<T>(
           success: false,
-          message: 'Server returned HTML instead of JSON. Please check server URL and ensure API endpoint exists.',
+          message: 'Server mengembalikan HTML alih-alih JSON. Periksa URL server dan pastikan endpoint API ada.',
         );
       }
 
@@ -89,37 +90,37 @@ class ApiService extends GetxService {
       developer.log('Request timeout', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Request timeout. Please check your connection and try again.',
+        message: 'Proses memakan waktu terlalu lama. Periksa koneksi internet Anda dan coba lagi.',
       );
     } on SocketException catch (e) {
       developer.log('Network connection error: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'No internet connection. Please check your network settings.',
+        message: 'Tidak ada koneksi internet. Periksa pengaturan jaringan Anda.',
       );
     } on HttpException catch (e) {
       developer.log('HTTP error occurred: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Server error occurred. Please try again later.',
+        message: 'Terjadi masalah pada server. Silakan coba lagi nanti.',
       );
     } on FormatException catch (e) {
       developer.log('Invalid response format: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Invalid response from server. The server might be returning HTML instead of JSON.',
+        message: 'Respons server tidak valid. Server mungkin mengembalikan HTML alih-alih JSON.',
       );
     } on http.ClientException catch (e) {
       developer.log('Client connection error: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Connection error. Please check your server URL and try again.',
+        message: 'Kesalahan koneksi. Periksa URL server Anda dan coba lagi.',
       );
     } catch (e) {
       developer.log('Unexpected error: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'An unexpected error occurred: ${e.toString()}',
+        message: 'Terjadi kesalahan yang tidak terduga: ${e.toString()}',
       );
     }
   }
@@ -149,7 +150,7 @@ class ApiService extends GetxService {
     } catch (e) {
       return ApiResponse<String>(
         success: false,
-        message: 'Network error: ${e.toString()}',
+        message: 'Kesalahan jaringan: ${e.toString()}',
       );
     }
   }
@@ -194,7 +195,7 @@ class ApiService extends GetxService {
       if (response.body.isEmpty) {
         return ApiResponse<String>(
           success: false,
-          message: 'Server returned empty response',
+          message: 'Server mengembalikan respons kosong',
         );
       }
 
@@ -215,7 +216,7 @@ class ApiService extends GetxService {
     } catch (e) {
       return ApiResponse<String>(
         success: false,
-        message: 'An unexpected error occurred: ${e.toString()}',
+        message: 'Terjadi kesalahan yang tidak terduga: ${e.toString()}',
       );
     }
   }
@@ -285,7 +286,7 @@ class ApiService extends GetxService {
     } catch (e) {
       return ApiResponse<CheckInOutResponse>(
         success: false,
-        message: 'Error: ${e.toString()}',
+        message: 'Kesalahan: ${e.toString()}',
       );
     }
   }
@@ -395,13 +396,38 @@ class ApiService extends GetxService {
   // Submit Leave Request
   Future<ApiResponse<Map<String, dynamic>>> submitLeaveRequest(Map<String, dynamic> leaveData) async {
     try {
+      // Get session token from AuthService
+      final authService = Get.find<AuthService>();
+      final sessionToken = authService.sessionToken;
+      
+      if (sessionToken.isEmpty) {
+        developer.log('❌ No session token found', name: 'ApiService');
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: 'Session token not found. Please login again.',
+        );
+      }
+      
+      developer.log('📤 Submitting leave with token: ${sessionToken.substring(0, 10)}...', name: 'ApiService');
+      developer.log('📋 Leave data: $leaveData', name: 'ApiService');
+      
+      final uri = Uri.parse('$baseUrl/api/leaves');
+      final headers = _headersWithAuth(sessionToken);
+      
+      developer.log('🌐 Request URL: $uri', name: 'ApiService');
+      developer.log('📨 Request headers: $headers', name: 'ApiService');
+      
       final response = await _client.post(
-        Uri.parse('$baseUrl/api/leaves'),
-        headers: _headers,
+        uri,
+        headers: headers, // Fix: Use headers with auth token
         body: json.encode(leaveData),
-      ).timeout(timeoutDuration);
+      ).timeout(Duration(seconds: 30)); // Increase timeout to 30 seconds
+
+      developer.log('📥 Response status: ${response.statusCode}', name: 'ApiService');
+      developer.log('📄 Response body: ${response.body}', name: 'ApiService');
 
       if (response.body.isEmpty) {
+        developer.log('❌ Server returned empty response', name: 'ApiService');
         return ApiResponse<Map<String, dynamic>>(
           success: false,
           message: 'Server returned empty response',
@@ -409,23 +435,59 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
+      developer.log('✅ Parsed response data: $data', name: 'ApiService');
       
       if (response.statusCode == 200 && data['success'] == true) {
+        developer.log('🎉 Leave request submitted successfully!', name: 'ApiService');
         return ApiResponse<Map<String, dynamic>>(
           success: true,
           message: data['message'] ?? 'Leave request submitted successfully',
           data: data['data'],
         );
       } else {
+        developer.log('❌ Server error: ${data['message']}', name: 'ApiService');
+        developer.log('🔍 Response status: ${response.statusCode}', name: 'ApiService');
+        developer.log('📄 Full response: $data', name: 'ApiService');
+        
+        // Forward backend error message directly
+        String backendMessage = data['message'] ?? 'Failed to submit leave request';
+        
         return ApiResponse<Map<String, dynamic>>(
           success: false,
-          message: data['message'] ?? 'Failed to submit leave request',
+          message: backendMessage,
         );
       }
-    } catch (e) {
+    } on TimeoutException {
+      developer.log('Submit leave request timeout', name: 'ApiService');
       return ApiResponse<Map<String, dynamic>>(
         success: false,
-        message: 'Error: ${e.toString()}',
+        message: 'Proses memakan waktu terlalu lama. Permohonan cuti mungkin sudah diproses. Silakan periksa riwayat cuti Anda.',
+      );
+    } on SocketException catch (e) {
+      developer.log('Submit leave network error: $e', name: 'ApiService');
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: 'Koneksi internet bermasalah. Periksa koneksi internet Anda dan coba lagi.',
+      );
+    } on HttpException catch (e) {
+      developer.log('Submit leave HTTP error: $e', name: 'ApiService');
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: 'Terjadi masalah komunikasi dengan server. Silakan coba lagi.',
+      );
+    } catch (e) {
+      developer.log('Submit leave unexpected error: $e', name: 'ApiService');
+      
+      // If we got a ClientException but suspect the request might have succeeded,
+      // let's give a more helpful error message
+      String errorMessage = 'Terjadi kesalahan yang tidak terduga: ${e.toString()}';
+      if (e.toString().contains('ClientException') || e.toString().contains('Failed to fetch')) {
+        errorMessage = 'Terjadi gangguan koneksi. Permohonan cuti mungkin sudah berhasil dikirim. Silakan periksa riwayat cuti untuk memastikan.';
+      }
+      
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: errorMessage,
       );
     }
   }
@@ -561,12 +623,22 @@ class ApiService extends GetxService {
   // Get Leave Types
   Future<ApiResponse<List<Map<String, dynamic>>>> getLeaveTypes() async {
     try {
+      // Get session token from AuthService for authenticated request
+      final authService = Get.find<AuthService>();
+      final sessionToken = authService.sessionToken;
+      
+      // Use authenticated headers if token is available
+      final headers = sessionToken.isNotEmpty ? _headersWithAuth(sessionToken) : _headers;
+      
+      developer.log('📋 Getting leave types with auth: ${sessionToken.isNotEmpty}', name: 'ApiService');
+      
       final response = await _client.get(
         Uri.parse('$baseUrl/api/leave-types'),
-        headers: _headers,
+        headers: headers,
       ).timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
+        developer.log('❌ Empty response for leave types', name: 'ApiService');
         return ApiResponse<List<Map<String, dynamic>>>(
           success: false,
           message: 'Server returned empty response',
@@ -574,21 +646,25 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
+      developer.log('📥 Leave types response: $data', name: 'ApiService');
       
       if (response.statusCode == 200 && data['success'] == true) {
         final leaveTypesList = List<Map<String, dynamic>>.from(data['data']);
+        developer.log('✅ Retrieved ${leaveTypesList.length} leave types', name: 'ApiService');
         return ApiResponse<List<Map<String, dynamic>>>(
           success: true,
           message: data['message'] ?? 'Leave types retrieved successfully',
           data: leaveTypesList,
         );
       } else {
+        developer.log('❌ Leave types API error: ${data['message']}', name: 'ApiService');
         return ApiResponse<List<Map<String, dynamic>>>(
           success: false,
           message: data['message'] ?? 'Failed to retrieve leave types',
         );
       }
     } catch (e) {
+      developer.log('❌ Leave types exception: $e', name: 'ApiService');
       return ApiResponse<List<Map<String, dynamic>>>(
         success: false,
         message: 'Error: ${e.toString()}',
