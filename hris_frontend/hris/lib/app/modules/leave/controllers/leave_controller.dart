@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../data/providers/api_service.dart';
+import '../../../services/auth_service.dart';
 
 class LeaveController extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
@@ -12,11 +13,9 @@ class LeaveController extends GetxController {
   var isLoadingData = false.obs;
 
   // Dynamic lists from API
-  final departments = <Map<String, dynamic>>[].obs;
   final leaveTypes = <Map<String, dynamic>>[].obs;
   
   // Fallback static lists
-  final staticDepartments = ['Administration', 'Human Resources', 'Sales', 'Purchase', 'Manufacturing', 'Research & Development'];
   final staticLeaveTypes = ['Annual Leave', 'Sick Leave', 'Emergency Leave', 'Training Time Off', 'Paid Time Off', 'Compensatory Days', 'Parental Leaves'];
 
   final dateFromController = TextEditingController();
@@ -33,46 +32,27 @@ class LeaveController extends GetxController {
     loadInitialData();
   }
 
-  // Load initial data (departments and leave types)
+  // Set department berdasarkan user yang login
+  void _setUserDepartment() {
+    final authService = Get.find<AuthService>();
+    final user = authService.currentUser;
+    
+    if (user?.departmentName != null && user!.departmentName!.isNotEmpty) {
+      // Langsung pakai nama department lengkap tanpa dipotong
+      department.value = user.departmentName!;
+      print('Auto-filled department: ${user.departmentName}');
+    }
+  }
+
   Future<void> loadInitialData() async {
     isLoadingData.value = true;
     
-    // Load both departments and leave types in parallel
-    await Future.wait([
-      loadDepartments(),
-      loadLeaveTypes(),
-    ]);
+    await loadLeaveTypes();
+    _setUserDepartment();
     
     isLoadingData.value = false;
   }
 
-  // Load departments from Odoo
-  Future<void> loadDepartments() async {
-    try {
-      final response = await _apiService.getDepartments();
-      
-      if (response.success && response.data != null) {
-        departments.value = response.data!;
-        print('Loaded ${departments.length} departments from API');
-      } else {
-        // Fallback to static departments if API fails
-        departments.value = staticDepartments.map((dept) => {
-          'id': staticDepartments.indexOf(dept) + 1,
-          'name': dept,
-        }).toList();
-        print('Using fallback departments');
-      }
-    } catch (e) {
-      // Fallback to static departments
-      departments.value = staticDepartments.map((dept) => {
-        'id': staticDepartments.indexOf(dept) + 1,
-        'name': dept,
-      }).toList();
-      print('Error loading departments: $e - Using fallback');
-    }
-  }
-
-  // Load leave types from Odoo
   Future<void> loadLeaveTypes() async {
     try {
       final response = await _apiService.getLeaveTypes();
@@ -147,7 +127,7 @@ class LeaveController extends GetxController {
       final leaveData = {
         'employee_id': 1, 
         'holiday_status_id': _getLeaveTypeId(leaveType.value),
-        'department_id': _getDepartmentId(department.value),
+        'department_name': department.value, // Langsung pakai nama department
         'request_date_from': dateFromController.text,
         'request_date_to': dateToController.text,
         'name': reasonController.text,
@@ -194,15 +174,20 @@ class LeaveController extends GetxController {
     return leaveTypeItem['id'] ?? 1;
   }
 
-  int _getDepartmentId(String departmentName) {
-    final departmentItem = departments.firstWhere(
-      (dept) => dept['name'] == departmentName,
-      orElse: () => {'id': 1},
-    );
-    return departmentItem['id'] ?? 1;
+  void _clearForm() {
+    // Jangan clear department, biarkan tetap terisi dengan department user
+    // department.value = '';
+    leaveType.value = '';
+    dateFromController.clear();
+    dateToController.clear();
+    reasonController.clear();
+    
+    // Set ulang department user
+    _setUserDepartment();
   }
 
-  void _clearForm() {
+  // Method untuk reset form secara manual (jika diperlukan)
+  void resetForm() {
     department.value = '';
     leaveType.value = '';
     dateFromController.clear();

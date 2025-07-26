@@ -79,20 +79,15 @@ class LeaveView extends GetView<LeaveController> {
                             const SizedBox(height: 6),
                             Obx(() => controller.isLoadingData.value
                               ? const CircularProgressIndicator()
-                              : DropdownButtonFormField<String>(
-                                  value: controller.department.value.isEmpty
-                                      ? null
-                                      : controller.department.value,
-                                  items: controller.departments
-                                      .map((dept) => DropdownMenuItem(
-                                        value: dept['name'].toString(),
-                                        child: Text(dept['name'].toString())
-                                      )).toList(),
-                                  onChanged: (val) => controller.department.value = val ?? '',
-                                  decoration: const InputDecoration(
-                                    prefixIcon: Icon(Icons.business),
-                                    border: OutlineInputBorder(),
-                                    hintText: 'Select Department',
+                              : TextFormField(
+                                  controller: TextEditingController(text: controller.department.value),
+                                  readOnly: true,
+                                  decoration: InputDecoration(
+                                    prefixIcon: const Icon(Icons.business),
+                                    border: const OutlineInputBorder(),
+                                    hintText: 'Department',
+                                    filled: true,
+                                    fillColor: Colors.grey.withOpacity(0.1),                                  
                                   ),
                                 )),
 
