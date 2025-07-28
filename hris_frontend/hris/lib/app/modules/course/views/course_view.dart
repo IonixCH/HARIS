@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hris/app/modules/course/views/slide_detail_view.dart';
+import 'package:hris/app/modules/course/views/slide_list_view.dart';
 import '../../../config/app_theme.dart';
 import '../../../widgets/app_widgets.dart'; // Assuming AppGradientBackground and AppEmptyState are here
 import '../controllers/course_controller.dart';
@@ -69,11 +71,15 @@ class CourseView extends GetView<CourseController> {
                           final course = courses[index];
                           return GestureDetector(
                             onTap: () {
-                              // Navigate to Course Detail View
-                              // You would typically pass the course ID or object to the detail view
-                              Get.toNamed('/course-detail', arguments: course);
-                              // Or if using direct navigation:
-                              // Get.to(() => CourseDetailView(course: course));
+                              final slides = course['slides'] ?? [];
+                              if (slides.isNotEmpty) {
+                                Get.to(() => SlideListView(
+                                  slides: slides,
+                                  courseName: course['name'] ?? 'Course',
+                                ));
+                              } else {
+                                Get.snackbar('No Slides', 'This course has no slides to show.');
+                              }
                             },
                             child: Card(
                               elevation: 3,

@@ -40,7 +40,6 @@ class SlideDetailView extends StatelessWidget {
         ],
       );
     } else if (type == 'document') {
-      // TODO: Integrasi document viewer
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -51,7 +50,14 @@ class SlideDetailView extends StatelessWidget {
           Container(
             height: 200,
             color: Colors.black12,
-            child: const Center(child: Text('Document preview here')),
+            width: double.infinity,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                slide['content']?.toString() ?? 'No content available',
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
           ),
         ],
       );
