@@ -355,6 +355,10 @@ class HomeController extends GetxController {
             ? dashboard.currentStatus.workingHours 
             : '00:00:00';
         
+        // Debug logging for dashboard working hours
+        developer.log('Dashboard working hours received: ${dashboard.currentStatus.workingHours}', name: 'HomeController');
+        developer.log('Working hours value set to: ${workingHours.value}', name: 'HomeController');
+        
         developer.log('✅ Attendance status loaded: CheckedIn=${isCheckedIn.value}, CheckIn=${checkInTime.value}', name: 'HomeController');
       } else {
         developer.log('Failed to load attendance status: ${response.message}', name: 'HomeController');
@@ -479,7 +483,10 @@ class HomeController extends GetxController {
               ? result.workingHours! 
               : '00:00:00';
           
+          // Debug logging for check-out working hours
           developer.log('Check-out successful at ${checkOutTime.value}', name: 'HomeController');
+          developer.log('Working hours received from toggle: ${result.workingHours}', name: 'HomeController');
+          developer.log('Working hours value set to: ${workingHours.value}', name: 'HomeController');
           
           // Single success snackbar only
           Get.snackbar(

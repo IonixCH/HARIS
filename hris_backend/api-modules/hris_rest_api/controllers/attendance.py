@@ -200,6 +200,10 @@ class AttendanceController(http.Controller):
                     minutes = int((duration.total_seconds() % 3600) // 60)
                     seconds = int(duration.total_seconds() % 60)
                     working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                    
+                    # Debug logging for dashboard working hours
+                    _logger.info(f"[DASHBOARD WORKING HOURS] Check-in: {check_in}, Check-out: {check_out}")
+                    _logger.info(f"[DASHBOARD WORKING HOURS] Duration: {duration}, Working hours: {working_hours}")
                 else:
                     # Calculate current working hours (still checked in)
                     check_in = today_attendance.check_in
@@ -392,91 +396,86 @@ class AttendanceController(http.Controller):
                 _logger.error(f"[TOGGLE] Error calculating distance: {e}")
                 return self._error_response("Error validating location", 500)
             
-            # Check if already checked in today
+            # Check attendance for today - enforce one check-in/check-out cycle per day
             today = datetime.now().date()
-            existing_attendance = request.env['hr.attendance'].sudo().search([
+            today_attendance = request.env['hr.attendance'].sudo().search([
                 ('employee_id', '=', employee.id),
                 ('check_in', '>=', today.strftime('%Y-%m-%d 00:00:00')),
-                ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
-                ('check_out', '=', False)
+                ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00'))
             ], limit=1)
             
-            if existing_attendance:
-                # Check out
-                try:
-                    check_out_time = self._get_current_datetime_local()
-                    # Convert WIB to UTC for storage
-                    check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
-                    
-                    # Check for constraint violations before update
-                    if existing_attendance.check_out:
-                        return self._error_response("Already checked out for today", 400)
-                    
-                    # Simple direct SQL update to avoid ORM constraints
-                    _logger.info(f"Updating checkout for attendance ID: {existing_attendance.id}")
-                    request.env.cr.execute("""
-                        UPDATE hr_attendance 
-                        SET check_out = %s 
-                        WHERE id = %s AND check_out IS NULL
-                    """, (check_out_utc, existing_attendance.id))
-                    
-                    # Check if update was successful
-                    if request.env.cr.rowcount == 0:
-                        return self._error_response("Failed to update checkout - already checked out", 400)
-                    
-                    # Commit the transaction
-                    request.env.cr.commit()
-                    _logger.info(f"Checkout committed successfully for attendance ID: {existing_attendance.id}")
-                    
-                    # Calculate working hours using UTC times
-                    check_in_utc = existing_attendance.check_in
-                    duration = check_out_utc - check_in_utc
-                    hours = int(duration.total_seconds() // 3600)
-                    minutes = int((duration.total_seconds() % 3600) // 60)
-                    seconds = int(duration.total_seconds() % 60)
-                    working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-                    
-                    check_out_formatted = self._format_time_local(check_out_utc)
-                    
-                    # Log attendance with GPS and camera info
-                    _logger.info(f"[TOGGLE CHECKOUT] Employee: {employee.name}, Location: {location}, GPS: ({latitude}, {longitude}), Distance: {distance/1000:.2f} km")
-                    _logger.info(f"[TOGGLE CHECKOUT] WIB time: {check_out_time} -> UTC stored: {check_out_utc} -> formatted: {check_out_formatted}")
-                    
-                    return self._json_response({
-                        'action': 'check_out',
-                        'check_out_time': check_out_formatted,
-                        'working_hours': working_hours,
-                        'is_checked_in': False,
-                        'location': location,
-                        'distance_from_office': f"{distance/1000:.2f} km",
-                        'message': f'Successfully checked out at {check_out_formatted}'
-                    }, message="Check out successful")
-                    
-                except Exception as checkout_error:
-                    _logger.error(f"Error during checkout: {str(checkout_error)}")
-                    # Rollback any failed transaction
+            if today_attendance:
+                # Already has attendance record for today
+                if not today_attendance.check_out:
+                    # Has check-in but no check-out, so do check-out
                     try:
-                        request.env.cr.rollback()
-                    except:
-                        pass
-                    return self._error_response(f"Checkout failed: {str(checkout_error)}", 500)
+                        check_out_time = self._get_current_datetime_local()
+                        # Convert WIB to UTC for storage
+                        check_out_utc = check_out_time.astimezone(pytz.UTC).replace(tzinfo=None)
+                        
+                        # Simple direct SQL update to avoid ORM constraints
+                        _logger.info(f"Updating checkout for attendance ID: {today_attendance.id}")
+                        request.env.cr.execute("""
+                            UPDATE hr_attendance 
+                            SET check_out = %s 
+                            WHERE id = %s AND check_out IS NULL
+                        """, (check_out_utc, today_attendance.id))
+                        
+                        # Check if update was successful
+                        if request.env.cr.rowcount == 0:
+                            return self._error_response("Failed to update checkout", 500)
+                        
+                        # Commit the transaction
+                        request.env.cr.commit()
+                        _logger.info(f"Checkout committed successfully for attendance ID: {today_attendance.id}")
+                        
+                        # Calculate working hours using UTC times
+                        check_in_utc = today_attendance.check_in
+                        duration = check_out_utc - check_in_utc
+                        hours = int(duration.total_seconds() // 3600)
+                        minutes = int((duration.total_seconds() % 3600) // 60)
+                        seconds = int(duration.total_seconds() % 60)
+                        working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                        
+                        # Debug logging for working hours calculation
+                        _logger.info(f"[TOGGLE WORKING HOURS] Check-in UTC: {check_in_utc}")
+                        _logger.info(f"[TOGGLE WORKING HOURS] Check-out UTC: {check_out_utc}")
+                        _logger.info(f"[TOGGLE WORKING HOURS] Duration: {duration}")
+                        _logger.info(f"[TOGGLE WORKING HOURS] Working hours: {working_hours}")
+                        
+                        check_out_formatted = self._format_time_local(check_out_utc)
+                        
+                        # Log attendance with GPS and camera info
+                        _logger.info(f"[TOGGLE CHECKOUT] Employee: {employee.name}, Location: {location}, GPS: ({latitude}, {longitude}), Distance: {distance/1000:.2f} km")
+                        _logger.info(f"[TOGGLE CHECKOUT] WIB time: {check_out_time} -> UTC stored: {check_out_utc} -> formatted: {check_out_formatted}")
+                        
+                        return self._json_response({
+                            'action': 'check_out',
+                            'check_out_time': check_out_formatted,
+                            'working_hours': working_hours,
+                            'is_checked_in': False,
+                            'location': location,
+                            'distance_from_office': f"{distance/1000:.2f} km",
+                            'message': f'Successfully checked out at {check_out_formatted}'
+                        }, message="Check out successful")
+                        
+                    except Exception as checkout_error:
+                        _logger.error(f"Error during checkout: {str(checkout_error)}")
+                        # Rollback any failed transaction
+                        try:
+                            request.env.cr.rollback()
+                        except:
+                            pass
+                        return self._error_response(f"Checkout failed: {str(checkout_error)}", 500)
+                else:
+                    # Already completed check-in and check-out for today
+                    return self._error_response("Anda sudah melakukan check-in dan check-out hari ini. Tunggu sampai besok untuk attendance berikutnya.", 400)
             else:
-                # Check in
+                # No attendance record for today, so do check-in
                 try:
                     check_in_time = self._get_current_datetime_local()
-                    # Convert WIB to UTC for storage (subtract 7 hours)
+                    # Convert WIB to UTC for storage
                     check_in_utc = check_in_time.astimezone(pytz.UTC).replace(tzinfo=None)
-                    
-                    # Check for duplicate check-ins
-                    duplicate_check = request.env['hr.attendance'].sudo().search([
-                        ('employee_id', '=', employee.id),
-                        ('check_in', '>=', today.strftime('%Y-%m-%d 00:00:00')),
-                        ('check_in', '<', (today + timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
-                        ('check_out', '=', False)
-                    ], limit=1)
-                    
-                    if duplicate_check:
-                        return self._error_response("Already checked in for today", 400)
                     
                     # Create new attendance record with UTC time
                     attendance = request.env['hr.attendance'].sudo().create({
