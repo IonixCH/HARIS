@@ -86,17 +86,46 @@ class PersonalDataView extends GetView<PersonalDataController> {
                         child: Column(
                           children: [
                             GestureDetector(
-                              onTap: controller.pickImage,
+                              onTap: _showPhotoOptions,
                               child: Obx(() {
                                 final photo = controller.photoBytes.value;
                                 if (photo != null) {
                                   return ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: Image.memory(
-                                      photo,
-                                      width: 140,
-                                      height: 140,
-                                      fit: BoxFit.cover,
+                                    child: Stack(
+                                      children: [
+                                        Container(
+                                          width: 140,
+                                          height: 140,
+                                          child: Image.memory(
+                                            photo,
+                                            width: 140,
+                                            height: 140,
+                                            fit: BoxFit.cover,
+                                            gaplessPlayback: true,
+                                            excludeFromSemantics: true,
+                                          ),
+                                        ),
+                                        // Edit overlay
+                                        Positioned(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(4),
+                                            decoration: const BoxDecoration(
+                                              color: Colors.black54,
+                                              borderRadius: BorderRadius.only(
+                                                topLeft: Radius.circular(8),
+                                              ),
+                                            ),
+                                            child: const Icon(
+                                              Icons.edit,
+                                              color: Colors.white,
+                                              size: 16,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   );
                                 } else {
@@ -106,24 +135,77 @@ class PersonalDataView extends GetView<PersonalDataController> {
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFE9E9E9),
                                       borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: Colors.grey.shade300),
                                     ),
-                                    child: const Icon(
-                                      Icons.photo_camera_outlined,
-                                      size: 40,
-                                      color: Colors.grey,
+                                    child: const Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.photo_camera_outlined,
+                                          size: 40,
+                                          color: Colors.grey,
+                                        ),
+                                        SizedBox(height: 8),
+                                        Text(
+                                          'Tap to add photo',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   );
                                 }
                               }),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Upload Photo',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
+                            // Photo action buttons
+                            Obx(() {
+                              final photo = controller.photoBytes.value;
+                              return Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (photo == null) ...[
+                                    TextButton.icon(
+                                      onPressed: () => controller.pickImageFromGallery(),
+                                      icon: const Icon(Icons.photo_library, size: 16),
+                                      label: const Text('Gallery'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: const Color(0xFF7C4DFF),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    TextButton.icon(
+                                      onPressed: () => controller.pickImageFromCamera(),
+                                      icon: const Icon(Icons.camera_alt, size: 16),
+                                      label: const Text('Camera'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: const Color(0xFF7C4DFF),
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    TextButton.icon(
+                                      onPressed: _showPhotoOptions,
+                                      icon: const Icon(Icons.edit, size: 16),
+                                      label: const Text('Change'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: const Color(0xFF7C4DFF),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    TextButton.icon(
+                                      onPressed: controller.removePhoto,
+                                      icon: const Icon(Icons.delete, size: 16),
+                                      label: const Text('Remove'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              );
+                            }),
                           ],
                         ),
                       ),
@@ -213,13 +295,27 @@ class PersonalDataView extends GetView<PersonalDataController> {
                             await controller.updateProfile();
                           },
                           child: controller.isUpdating.value 
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                ),
+                            ? const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Saving...',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
                               )
                             : const Text(
                                 'Update',
@@ -238,6 +334,64 @@ class PersonalDataView extends GetView<PersonalDataController> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _showPhotoOptions() {
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Select Photo Source',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 20),
+            
+            // Gallery Option
+            ListTile(
+              leading: const Icon(Icons.photo_library, color: Color(0xFF7C4DFF)),
+              title: const Text('Choose from Gallery'),
+              subtitle: const Text('Select an existing photo'),
+              onTap: () {
+                Get.back();
+                controller.pickImageFromGallery();
+              },
+            ),
+            
+            // Camera Option
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: Color(0xFF7C4DFF)),
+              title: const Text('Take a Photo'),
+              subtitle: const Text('Use camera to take new photo'),
+              onTap: () {
+                Get.back();
+                controller.pickImageFromCamera();
+              },
+            ),
+            
+            const SizedBox(height: 10),
+          ],
+        ),
       ),
     );
   }

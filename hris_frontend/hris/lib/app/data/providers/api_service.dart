@@ -792,6 +792,136 @@ class ApiService extends GetxService {
       },
     );
   }
+
+  // Upload employee photo
+  Future<ApiResponse<Map<String, dynamic>>> uploadEmployeePhoto({
+    required String sessionToken,
+    required int userId,
+    required List<int> photoBytes,
+    required String fileName,
+  }) async {
+    try {
+      print('API: Starting photo upload - Size: ${(photoBytes.length / 1024).toStringAsFixed(1)} KB');
+      
+      final uri = Uri.parse('$baseUrl/api/employees/$userId/photo');
+      final request = http.MultipartRequest('POST', uri);
+      
+      // Add headers with optimized settings
+      final headers = _headersWithAuth(sessionToken);
+      headers['Connection'] = 'keep-alive'; // Reuse connection
+      headers.forEach((key, value) {
+        request.headers[key] = value;
+      });
+      
+      // Add file - simpler version without content type
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'photo',
+          photoBytes,
+          filename: fileName,
+        ),
+      );
+      
+      print('API: Sending request...');
+      
+      // Reduced timeout for faster failure detection
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 10), // Reduced from default timeout
+        onTimeout: () {
+          throw TimeoutException('Upload timeout - try with smaller image', const Duration(seconds: 10));
+        },
+      );
+      
+      print('API: Response received - Status: ${streamedResponse.statusCode}');
+      final response = await http.Response.fromStream(streamedResponse);
+      
+      if (response.body.isEmpty) {
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: 'Server returned empty response',
+        );
+      }
+      
+      final data = json.decode(response.body);
+      
+      if (response.statusCode == 200 && data['success'] == true) {
+        print('API: Photo upload successful');
+        return ApiResponse<Map<String, dynamic>>(
+          success: true,
+          message: data['message'] ?? 'Photo uploaded successfully',
+          data: data['data'],
+        );
+      } else {
+        print('API: Photo upload failed - ${data['message']}');
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: data['message'] ?? 'Failed to upload photo',
+        );
+      }
+    } catch (e) {
+      print('API: Photo upload error - $e');
+      return ApiResponse<Map<String, dynamic>>(
+        success: false,
+        message: 'Error uploading photo: ${e.toString()}',
+      );
+    }
+  }
+
+  // Get employee photo info
+  Future<ApiResponse<Map<String, dynamic>>> getEmployeePhotoInfo({
+    required String sessionToken,
+    required int userId,
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.get(
+        Uri.parse('$baseUrl/api/employees/$userId/photo'),
+        headers: _headersWithAuth(sessionToken),
+      ),
+      (data) => data,
+    );
+  }
+
+  // Delete employee photo
+  Future<ApiResponse<Map<String, dynamic>>> deleteEmployeePhoto({
+    required String sessionToken,
+    required int userId,
+  }) async {
+    return _handleRequest<Map<String, dynamic>>(
+      () => _client.delete(
+        Uri.parse('$baseUrl/api/employees/$userId/photo'),
+        headers: _headersWithAuth(sessionToken),
+      ),
+      (data) => data,
+    );
+  }
+
+  // Download image from URL
+  Future<List<int>?> downloadImage(String imageUrl, {String? sessionToken}) async {
+    try {
+      final headers = <String, String>{
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      };
+      
+      // Add session token as Authorization Bearer if provided
+      if (sessionToken != null && sessionToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $sessionToken';
+      }
+      
+      final response = await _client.get(
+        Uri.parse(imageUrl),
+        headers: headers,
+      ).timeout(timeoutDuration);
+      
+      if (response.statusCode == 200) {
+        return response.bodyBytes;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      return null;
+    }
+  }
 }
 
 // Response wrapper class

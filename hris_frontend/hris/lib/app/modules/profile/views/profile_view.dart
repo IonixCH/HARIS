@@ -13,6 +13,11 @@ class ProfileView extends GetView<ProfileController> {
 
   @override
   Widget build(BuildContext context) {
+    // Refresh photo when view is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.onPageResumed();
+    });
+    
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
@@ -70,17 +75,34 @@ class ProfileView extends GetView<ProfileController> {
                       child: Obx(() {
                         final photo = controller.userPhoto.value;
                         if (photo != null) {
-                          return CircleAvatar(
-                            radius: 60,
-                            backgroundColor: Colors.grey[300],
-                            backgroundImage: MemoryImage(photo),
+                          return IgnorePointer(
+                            child: CircleAvatar(
+                              radius: 60,
+                              backgroundColor: Colors.grey[300],
+                              child: Container(
+                                padding: const EdgeInsets.all(8), 
+                                child: ClipOval(
+                                  child: Image.memory(
+                                    photo,
+                                    width: 104, // Reduced size for zoom out
+                                    height: 104, // Reduced size for zoom out
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                    excludeFromSemantics: true,
+                                  ),
+                                ),
+                              ),
+                            ),
                           );
                         } else {
                           return CircleAvatar(
                             radius: 60,
                             backgroundColor: Colors.grey[300],
-                            child: const Icon(Icons.person,
-                                size: 80, color: Colors.white),
+                            child: const Icon(
+                              Icons.person,
+                              size: 80, 
+                              color: Colors.white,
+                            ),
                           );
                         }
                       }),

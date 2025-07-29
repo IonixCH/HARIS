@@ -1,11 +1,13 @@
 import json
 import logging
+import base64
 from odoo import http # type: ignore
 from odoo.http import request # type: ignore
+from .base_controller import BaseController
 
 _logger = logging.getLogger(__name__)
 
-class EmployeeController(http.Controller):
+class EmployeeController(BaseController):
     @http.route('/api/employees/<int:user_id>', type='http', auth='none', methods=['PUT', 'OPTIONS'], csrf=False)
     def update_employee(self, user_id):
         """Update employee data based on user_id"""
@@ -220,14 +222,208 @@ class EmployeeController(http.Controller):
             _logger.error(f"Employee get error: {str(e)}")
             return self._error_response("Failed to retrieve employee", 500)
     
-    def _cors_headers(self):
-        """Return CORS headers for API responses"""
-        return {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
-            'Access-Control-Max-Age': '86400',
-        }
+    @http.route('/api/employees/<int:user_id>/photo', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
+    def upload_employee_photo(self, user_id):
+        """Upload employee photo"""
+        if request.httprequest.method == 'OPTIONS':
+            return self._handle_options()
+        
+        try:
+            # Get user from session
+            auth_user = self._get_user_from_session()
+            if not auth_user:
+                return self._error_response("Authentication required", 401)
+            
+            # Security: user can only update their own photo
+            if auth_user.id != user_id:
+                return self._error_response("Access denied: You can only update your own photo", 403)
+            
+            # Get user record
+            user = request.env['res.users'].sudo().browse(user_id)
+            if not user.exists():
+                return self._error_response("User not found", 404)
+                
+            # Get or create employee record
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user_id)], limit=1)
+            if not employee:
+                # Create employee if not exists
+                default_company = request.env['res.company'].sudo().search([], limit=1)
+                employee = request.env['hr.employee'].sudo().create({
+                    'name': user.name,
+                    'user_id': user_id,
+                    'work_email': user.email,
+                    'company_id': default_company.id if default_company else 1,
+                })
+                _logger.info(f"Created new employee record for user {user_id}")
+
+            # Handle file upload
+            if 'photo' not in request.httprequest.files:
+                return self._error_response("No photo file provided", 400)
+            
+            photo_file = request.httprequest.files['photo']
+            if photo_file.filename == '':
+                return self._error_response("No photo file selected", 400)
+            
+            # Check file type
+            allowed_extensions = ['jpg', 'jpeg', 'png', 'gif']
+            file_extension = photo_file.filename.lower().split('.')[-1] if '.' in photo_file.filename else ''
+            if file_extension not in allowed_extensions:
+                return self._error_response(f"Invalid file type. Allowed: {', '.join(allowed_extensions)}", 400)
+            
+            # Check file size (max 5MB)
+            max_size = 5 * 1024 * 1024  # 5MB
+            photo_file.seek(0, 2)  # Seek to end
+            file_size = photo_file.tell()
+            photo_file.seek(0)  # Seek back to beginning
+            
+            if file_size > max_size:
+                return self._error_response("File size too large. Maximum 5MB allowed", 400)
+            
+            # Read and encode file
+            photo_data = photo_file.read()
+            photo_base64 = base64.b64encode(photo_data).decode('utf-8')
+            
+            # Update employee photo
+            employee.sudo().write({
+                'image_1920': photo_base64
+            })
+            
+            _logger.info(f"Photo uploaded for employee {employee.id} (user {user_id})")
+            
+            return self._json_response(
+                data={
+                    'employee_id': employee.id,
+                    'user_id': user_id,
+                    'image_url': f'/web/image/hr.employee/{employee.id}/image_1920',
+                    'file_size': file_size,
+                    'file_name': photo_file.filename
+                },
+                message="Photo uploaded successfully"
+            )
+        
+        except Exception as e:
+            _logger.error(f"Photo upload error: {str(e)}")
+            return self._error_response("Failed to upload photo", 500)
+    
+    @http.route('/api/employees/<int:user_id>/photo', type='http', auth='none', methods=['DELETE', 'OPTIONS'], csrf=False)
+    def delete_employee_photo(self, user_id):
+        """Delete employee photo"""
+        if request.httprequest.method == 'OPTIONS':
+            return self._handle_options()
+        
+        try:
+            # Get user from session
+            auth_user = self._get_user_from_session()
+            if not auth_user:
+                return self._error_response("Authentication required", 401)
+            
+            # Security: user can only delete their own photo
+            if auth_user.id != user_id:
+                return self._error_response("Access denied: You can only delete your own photo", 403)
+            
+            # Get employee record
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user_id)], limit=1)
+            if not employee:
+                return self._error_response("Employee not found", 404)
+            
+            # Remove photo
+            employee.sudo().write({
+                'image_1920': False
+            })
+            
+            _logger.info(f"Photo deleted for employee {employee.id} (user {user_id})")
+            
+            return self._json_response(
+                data={
+                    'employee_id': employee.id,
+                    'user_id': user_id
+                },
+                message="Photo deleted successfully"
+            )
+        
+        except Exception as e:
+            _logger.error(f"Photo delete error: {str(e)}")
+            return self._error_response("Failed to delete photo", 500)
+    
+    @http.route('/api/employees/<int:user_id>/photo', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def get_employee_photo(self, user_id):
+        """Get employee photo URL"""
+        if request.httprequest.method == 'OPTIONS':
+            return self._handle_options()
+        
+        try:
+            # Get user from session
+            auth_user = self._get_user_from_session()
+            if not auth_user:
+                return self._error_response("Authentication required", 401)
+            
+            # Get employee record
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user_id)], limit=1)
+            if not employee:
+                return self._error_response("Employee not found", 404)
+            
+            # Return photo info with custom download URL
+            photo_data = {
+                'employee_id': employee.id,
+                'user_id': user_id,
+                'has_photo': bool(employee.image_1920),
+                'image_url': f'/api/employees/{user_id}/photo/download' if employee.image_1920 else None
+            }
+            
+            return self._json_response(
+                data=photo_data,
+                message="Photo info retrieved successfully"
+            )
+        
+        except Exception as e:
+            _logger.error(f"Photo get error: {str(e)}")
+            return self._error_response("Failed to retrieve photo info", 500)
+    
+    @http.route('/api/employees/<int:user_id>/photo/download', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def download_employee_photo(self, user_id):
+        """Download employee photo directly"""
+        if request.httprequest.method == 'OPTIONS':
+            return self._handle_options()
+        
+        try:
+            # Get user from session
+            auth_user = self._get_user_from_session()
+            if not auth_user:
+                return self._error_response("Authentication required", 401)
+            
+            # Get employee record
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user_id)], limit=1)
+            if not employee:
+                return self._error_response("Employee not found", 404)
+            
+            if not employee.image_1920:
+                return self._error_response("No photo found", 404)
+            
+            # Return image data directly
+            import base64
+            from werkzeug.wrappers import Response
+            
+            image_data = base64.b64decode(employee.image_1920)
+            
+            # Create response with image
+            response = Response(
+                image_data,
+                mimetype='image/jpeg',
+                headers={
+                    'Content-Type': 'image/jpeg',
+                    'Cache-Control': 'public, max-age=3600',
+                    'Access-Control-Allow-Origin': '*',
+                    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+                    'Access-Control-Allow-Headers': 'Content-Type, Authorization, Cookie',
+                    'Access-Control-Allow-Credentials': 'true'
+                }
+            )
+            
+            return response
+        
+        except Exception as e:
+            _logger.error(f"Photo download error: {str(e)}")
+            return self._error_response("Failed to download photo", 500)
     
     def _json_response(self, data=None, success=True, message="", status=200):
         """Standard JSON response format"""
