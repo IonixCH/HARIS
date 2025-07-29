@@ -14,9 +14,21 @@ class SlideDetailView extends StatelessWidget {
         title: Text(slide['title'] ?? '-', style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF7B2FF2),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: _buildSlideContent(),
+        child: Center(
+          child: Card(
+            elevation: 4,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: _buildSlideContent(),
+            ),
+          ),
+        ),
       ),
     );
   }
