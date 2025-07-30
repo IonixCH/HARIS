@@ -5,3 +5,4 @@ from . import employee
 from . import leave
 from . import attendance
 from . import resignation
+from . import course

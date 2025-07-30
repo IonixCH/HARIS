@@ -42,7 +42,7 @@ class _SlideListViewState extends State<SlideListView> {
                   accessedSlides.add(index);
                 });
                 Get.to(() => SlideDetailView(
-                  slide: slide,
+                  slideId: slide['id'],
                   courseName: widget.courseName,
                 ));
               },
