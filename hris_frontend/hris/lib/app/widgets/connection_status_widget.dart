@@ -5,11 +5,8 @@ import '../data/providers/api_service.dart';
 
 class ConnectionStatusWidget extends StatefulWidget {
   final bool showDetails;
-  
-  const ConnectionStatusWidget({
-    super.key,
-    this.showDetails = false,
-  });
+
+  const ConnectionStatusWidget({super.key, this.showDetails = false});
 
   @override
   State<ConnectionStatusWidget> createState() => _ConnectionStatusWidgetState();
@@ -18,10 +15,10 @@ class ConnectionStatusWidget extends StatefulWidget {
 class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
   final SettingsService _settingsService = Get.find<SettingsService>();
   final ApiService _apiService = Get.find<ApiService>();
-  
+
   bool? _isConnected;
   bool _isChecking = false;
-  
+
   @override
   void initState() {
     super.initState();
@@ -29,14 +26,14 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
       _checkConnection();
     }
   }
-  
+
   Future<void> _checkConnection() async {
     if (_isChecking) return;
-    
+
     setState(() {
       _isChecking = true;
     });
-    
+
     try {
       final result = await _apiService.testConnection();
       if (mounted) {
@@ -54,55 +51,61 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
       }
     }
   }
-  
+
   Color get _statusColor {
     if (_isChecking) return Colors.orange;
     if (_isConnected == null) return Colors.grey;
     return _isConnected! ? Colors.green : Colors.red;
   }
-  
+
   String get _statusText {
     if (_isChecking) return 'Checking...';
     if (_isConnected == null) return 'Unknown';
     return _isConnected! ? 'Connected' : 'Disconnected';
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: widget.showDetails ? _checkConnection : null,
-      child: Obx(() => Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.showDetails ? 16 : 12, 
-          vertical: widget.showDetails ? 12 : 8,
+      child: Obx(
+        () => Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.showDetails ? 16 : 12,
+            vertical: widget.showDetails ? 12 : 8,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(widget.showDetails ? 12 : 20),
+          ),
+          child: widget.showDetails
+              ? _buildDetailedView()
+              : _buildCompactView(),
         ),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
-          borderRadius: BorderRadius.circular(widget.showDetails ? 12 : 20),
-        ),
-        child: widget.showDetails ? _buildDetailedView() : _buildCompactView(),
-      )),
+      ),
     );
   }
-  
+
   String get _serverTypeHint {
     final host = _settingsService.currentHost.toLowerCase();
     final port = _settingsService.currentPort;
     final isHttps = _settingsService.useHttps;
-    
+
     if (host.contains('ngrok')) {
       return isHttps ? '🔒 Ngrok (HTTPS)' : '🌐 Ngrok (HTTP)';
     } else if (host == 'localhost' || host == '127.0.0.1') {
       return '🏠 Local Server';
     } else if (host == '10.0.2.2') {
       return '📱 Android Emulator';
-    } else if (host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('172.')) {
+    } else if (host.startsWith('192.168.') ||
+        host.startsWith('10.') ||
+        host.startsWith('172.')) {
       return '🏢 Local Network';
     } else {
       return isHttps ? '🔒 Remote Server' : '🌐 Remote Server';
     }
   }
-  
+
   Widget _buildCompactView() {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -122,9 +125,9 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
         ),
         SizedBox(width: 4),
         Text(
-          _settingsService.currentHost.length > 15 
-            ? '${_settingsService.currentHost.substring(0, 12)}...'
-            : _settingsService.currentHost,
+          _settingsService.currentHost.length > 15
+              ? '${_settingsService.currentHost.substring(0, 12)}...'
+              : _settingsService.currentHost,
           style: TextStyle(
             color: Colors.white,
             fontSize: 12,
@@ -134,7 +137,7 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
       ],
     );
   }
-  
+
   Widget _buildDetailedView() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -166,7 +169,7 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
                   Text(
                     _serverTypeHint,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 12,
                     ),
                   ),
@@ -174,18 +177,14 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
               ),
             ),
             if (widget.showDetails)
-              Icon(
-                Icons.refresh,
-                color: Colors.white,
-                size: 16,
-              ),
+              Icon(Icons.refresh, color: Colors.white, size: 16),
           ],
         ),
         SizedBox(height: 8),
         Text(
           _settingsService.baseUrl,
           style: TextStyle(
-            color: Colors.white.withOpacity(0.8),
+            color: Colors.white.withValues(alpha: 0.8),
             fontSize: 11,
             fontFamily: 'monospace',
           ),
@@ -196,7 +195,7 @@ class _ConnectionStatusWidgetState extends State<ConnectionStatusWidget> {
             child: Text(
               'Tap to retry',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.7),
+                color: Colors.white.withValues(alpha: 0.7),
                 fontSize: 10,
                 fontStyle: FontStyle.italic,
               ),

@@ -17,12 +17,11 @@ class LeaveView extends GetView<LeaveController> {
             // Container(
             //   decoration: const BoxDecoration(
             //     image: DecorationImage(
-            //       image: AssetImage('assets/bg_grid.png'), 
+            //       image: AssetImage('assets/bg_grid.png'),
             //       fit: BoxFit.cover,
             //     ),
             //   ),
             // ),
-
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -98,7 +97,9 @@ class LeaveView extends GetView<LeaveController> {
                                         border: const OutlineInputBorder(),
                                         hintText: 'Department',
                                         filled: true,
-                                        fillColor: Colors.grey.withOpacity(0.1),
+                                        fillColor: Colors.grey.withValues(
+                                          alpha: 0.1,
+                                        ),
                                       ),
                                     ),
                             ),

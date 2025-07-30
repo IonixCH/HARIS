@@ -38,30 +38,40 @@ class ServerSettingsTestPage extends StatelessWidget {
                         SizedBox(width: 8),
                         Text(
                           'Current Server Settings',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                     SizedBox(height: 16),
-                    Obx(() => Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildInfoRow('Host:', _settingsService.currentHost),
-                        _buildInfoRow('Port:', _settingsService.currentPort.toString()),
-                        _buildInfoRow('Protocol:', _settingsService.useHttps ? 'HTTPS' : 'HTTP'),
-                        _buildInfoRow('Full URL:', _settingsService.baseUrl),
-                        _buildInfoRow('API URL:', _settingsService.fullApiUrl),
-                      ],
-                    )),
+                    Obx(
+                      () => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildInfoRow('Host:', _settingsService.currentHost),
+                          _buildInfoRow(
+                            'Port:',
+                            _settingsService.currentPort.toString(),
+                          ),
+                          _buildInfoRow(
+                            'Protocol:',
+                            _settingsService.useHttps ? 'HTTPS' : 'HTTP',
+                          ),
+                          _buildInfoRow('Full URL:', _settingsService.baseUrl),
+                          _buildInfoRow(
+                            'API URL:',
+                            _settingsService.fullApiUrl,
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-            
+
             SizedBox(height: 16),
-            
+
             // Connection Status Card
             Card(
               child: Padding(
@@ -75,9 +85,8 @@ class ServerSettingsTestPage extends StatelessWidget {
                         SizedBox(width: 8),
                         Text(
                           'Connection Status',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -90,9 +99,9 @@ class ServerSettingsTestPage extends StatelessWidget {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 24),
-            
+
             // Action Buttons
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,9 +116,9 @@ class ServerSettingsTestPage extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
-                
+
                 SizedBox(height: 12),
-                
+
                 ElevatedButton.icon(
                   onPressed: _testConnection,
                   icon: Icon(Icons.wifi_find),
@@ -120,9 +129,9 @@ class ServerSettingsTestPage extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
-                
+
                 SizedBox(height: 12),
-                
+
                 ElevatedButton.icon(
                   onPressed: _resetSettings,
                   icon: Icon(Icons.refresh),
@@ -135,36 +144,41 @@ class ServerSettingsTestPage extends StatelessWidget {
                 ),
               ],
             ),
-            
+
             Spacer(),
-            
+
             // Quick Presets
             Text(
               'Quick Presets',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _settingsService.predefinedConfigs.map((config) => 
-                OutlinedButton(
-                  onPressed: () => _applyPreset(config),
-                  child: Text('${config.name}\n${config.url}', textAlign: TextAlign.center),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.all(12),
-                  ),
-                ),
-              ).toList(),
+              children: _settingsService.predefinedConfigs
+                  .map(
+                    (config) => OutlinedButton(
+                      onPressed: () => _applyPreset(config),
+                      child: Text(
+                        '${config.name}\n${config.url}',
+                        textAlign: TextAlign.center,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.all(12),
+                      ),
+                    ),
+                  )
+                  .toList(),
             ),
           ],
         ),
       ),
     );
   }
-  
+
   Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 4),
@@ -184,34 +198,31 @@ class ServerSettingsTestPage extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: TextStyle(
-                fontFamily: 'monospace',
-                color: Colors.black87,
-              ),
+              style: TextStyle(fontFamily: 'monospace', color: Colors.black87),
             ),
           ),
         ],
       ),
     );
   }
-  
+
   void _showServerSettings(BuildContext context) async {
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => ServerSettingsDialog(),
     );
-    
+
     if (result == true) {
       Get.snackbar(
         'Settings Updated',
         'Server configuration has been updated successfully!',
-        backgroundColor: Colors.green.withOpacity(0.1),
+        backgroundColor: Colors.green.withValues(alpha: 0.1),
         colorText: Colors.green,
         icon: Icon(Icons.check_circle, color: Colors.green),
       );
     }
   }
-  
+
   void _testConnection() async {
     Get.dialog(
       Center(
@@ -233,19 +244,19 @@ class ServerSettingsTestPage extends StatelessWidget {
       ),
       barrierDismissible: false,
     );
-    
+
     try {
       final success = await _apiService.testConnection();
       Get.back(); // Close loading dialog
-      
+
       Get.snackbar(
         success ? 'Connection Successful' : 'Connection Failed',
-        success 
-          ? 'Successfully connected to ${_settingsService.baseUrl}'
-          : 'Could not connect to ${_settingsService.baseUrl}',
-        backgroundColor: success 
-          ? Colors.green.withOpacity(0.1)
-          : Colors.red.withOpacity(0.1),
+        success
+            ? 'Successfully connected to ${_settingsService.baseUrl}'
+            : 'Could not connect to ${_settingsService.baseUrl}',
+        backgroundColor: success
+            ? Colors.green.withValues(alpha: 0.1)
+            : Colors.red.withValues(alpha: 0.1),
         colorText: success ? Colors.green : Colors.red,
         icon: Icon(
           success ? Icons.check_circle : Icons.error,
@@ -257,36 +268,36 @@ class ServerSettingsTestPage extends StatelessWidget {
       Get.snackbar(
         'Connection Error',
         'Error testing connection: $e',
-        backgroundColor: Colors.red.withOpacity(0.1),
+        backgroundColor: Colors.red.withValues(alpha: 0.1),
         colorText: Colors.red,
         icon: Icon(Icons.error, color: Colors.red),
       );
     }
   }
-  
+
   void _resetSettings() async {
     await _settingsService.resetToDefaults();
     Get.snackbar(
       'Settings Reset',
       'Server settings have been reset to defaults',
-      backgroundColor: Colors.blue.withOpacity(0.1),
+      backgroundColor: Colors.blue.withValues(alpha: 0.1),
       colorText: Colors.blue,
       icon: Icon(Icons.refresh, color: Colors.blue),
     );
   }
-  
+
   void _applyPreset(ServerConfig config) async {
     final success = await _settingsService.updateServerSettings(
       host: config.host,
       port: config.port,
       useHttps: config.useHttps,
     );
-    
+
     if (success) {
       Get.snackbar(
         'Preset Applied',
         'Applied ${config.name} configuration',
-        backgroundColor: Colors.blue.withOpacity(0.1),
+        backgroundColor: Colors.blue.withValues(alpha: 0.1),
         colorText: Colors.blue,
         icon: Icon(Icons.check, color: Colors.blue),
       );

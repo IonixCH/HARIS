@@ -31,238 +31,274 @@ class AuthView extends GetView<AuthController> {
                   child: Container(
                     padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(25),
                     ),
-                    child: Icon(
-                      Icons.settings,
-                      color: Colors.white,
-                      size: 24,
-                    ),
+                    child: Icon(Icons.settings, color: Colors.white, size: 24),
                   ),
                 ),
               ),
             ),
-            
+
             // Server status indicator in top left
-            Positioned(
-              top: 50,
-              left: 20,
-              child: ConnectionStatusWidget(),
-            ),
-            
+            Positioned(top: 50, left: 20, child: ConnectionStatusWidget()),
+
             // Main content
             Center(
               child: SingleChildScrollView(
                 padding: EdgeInsets.all(24.0),
                 child: Obx(() {
-              if (controller.isLoginMode.value) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppCard(
-                      padding: EdgeInsets.symmetric(vertical: 32.0, horizontal: 20.0),
-                      margin: EdgeInsets.zero,
-                      elevation: 8,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 400),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 56,
-                              height: 56,
-                              margin: EdgeInsets.only(bottom: 24),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
-                              ),
-                              child: Center(
-                                child: Icon(
-                                  Icons.shield_outlined,
-                                  color: AppTheme.primaryColor,
-                                  size: 36,
-                                ),
-                              ),
-                            ),
-                            // Judul di dalam card
-                            Text(
-                              'Sign in to your\nAccount',
-                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                color: AppTheme.textPrimary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            SizedBox(height: 12.0),
-                            Text(
-                              'Enter your email and password to log in',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: AppTheme.textSecondary,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            SizedBox(height: 32.0),
-                            if (controller.errorMessage.value.isNotEmpty)
-                              Padding(
-                                padding: EdgeInsets.only(bottom: 16.0),
-                                child: AppErrorMessage(
-                                  message: controller.errorMessage.value,
-                                ),
-                              ),
-                            _buildLoginForm(),
-                            SizedBox(height: 8.0),
-                            Row(
+                  if (controller.isLoginMode.value) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppCard(
+                          padding: EdgeInsets.symmetric(
+                            vertical: 32.0,
+                            horizontal: 20.0,
+                          ),
+                          margin: EdgeInsets.zero,
+                          elevation: 8,
+                          child: Container(
+                            constraints: const BoxConstraints(maxWidth: 400),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Checkbox(
-                                  value: controller.rememberMe.value,
-                                  onChanged: controller.toggleRememberMe,
-                                ),
-                                Text('Remember me'),
-                                Spacer(),
-                                GestureDetector(
-                                  onTap: controller.forgotPassword,
-                                  child: Text('Forgot Password', style: TextStyle(color: Colors.blue, fontSize: 13)),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 16.0),
-                            AppButton(
-                              text: 'Log in',
-                              onPressed: controller.login,
-                              isLoading: controller.isLoading,
-                              width: double.infinity,
-                              type: ButtonType.primary,
-                            ),
-                            SizedBox(height: 16.0),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  "Don't have an account? ",
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: AppTheme.textSecondary,
+                                Container(
+                                  width: 56,
+                                  height: 56,
+                                  margin: EdgeInsets.only(bottom: 24),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black12,
+                                        blurRadius: 4,
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    if (controller.isLoginMode.value) controller.toggleAuthMode();
-                                  },
-                                  child: Text(
-                                    'Sign Up Here',
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.shield_outlined,
                                       color: AppTheme.primaryColor,
-                                      fontWeight: FontWeight.w600,
+                                      size: 36,
                                     ),
                                   ),
+                                ),
+                                // Judul di dalam card
+                                Text(
+                                  'Sign in to your\nAccount',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineLarge
+                                      ?.copyWith(
+                                        color: AppTheme.textPrimary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                SizedBox(height: 12.0),
+                                Text(
+                                  'Enter your email and password to log in',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(color: AppTheme.textSecondary),
+                                  textAlign: TextAlign.center,
+                                ),
+                                SizedBox(height: 32.0),
+                                if (controller.errorMessage.value.isNotEmpty)
+                                  Padding(
+                                    padding: EdgeInsets.only(bottom: 16.0),
+                                    child: AppErrorMessage(
+                                      message: controller.errorMessage.value,
+                                    ),
+                                  ),
+                                _buildLoginForm(),
+                                SizedBox(height: 8.0),
+                                Row(
+                                  children: [
+                                    Checkbox(
+                                      value: controller.rememberMe.value,
+                                      onChanged: controller.toggleRememberMe,
+                                    ),
+                                    Text('Remember me'),
+                                    Spacer(),
+                                    GestureDetector(
+                                      onTap: controller.forgotPassword,
+                                      child: Text(
+                                        'Forgot Password',
+                                        style: TextStyle(
+                                          color: Colors.blue,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 16.0),
+                                AppButton(
+                                  text: 'Log in',
+                                  onPressed: controller.login,
+                                  isLoading: controller.isLoading,
+                                  width: double.infinity,
+                                  type: ButtonType.primary,
+                                ),
+                                SizedBox(height: 16.0),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      "Don't have an account? ",
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: AppTheme.textSecondary,
+                                          ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () {
+                                        if (controller.isLoginMode.value)
+                                          controller.toggleAuthMode();
+                                      },
+                                      child: Text(
+                                        'Sign Up Here',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: AppTheme.primaryColor,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                );
-              } else {
-                // REGISTER MODE
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: AppCard(
-                        padding: EdgeInsets.symmetric(vertical: 32.0, horizontal: 20.0),
-                        margin: EdgeInsets.zero,
-                        elevation: 8,
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 400),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Logo di dalam card
-                              Container(
-                                width: 56,
-                                height: 56,
-                                margin: EdgeInsets.only(bottom: 24),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.shield_outlined,
-                                    color: AppTheme.primaryColor,
-                                    size: 36,
-                                  ),
-                                ),
-                              ),
-                              // Judul di dalam card
-                              Text(
-                                'Create an account',
-                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                  color: AppTheme.textPrimary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              SizedBox(height: 8.0),
-                              Text(
-                                'Fill the form below to create your account',
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppTheme.textSecondary,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              SizedBox(height: 24.0),
-                              _buildRegisterFormCustom(context),
-                              SizedBox(height: 16.0),
-                              AppButton(
-                                text: 'Sign Up',
-                                onPressed: controller.register,
-                                isLoading: controller.isLoading,
-                                width: double.infinity,
-                                type: ButtonType.primary,
-                              ),
-                              SizedBox(height: 16.0),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                      ],
+                    );
+                  } else {
+                    // REGISTER MODE
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: AppCard(
+                            padding: EdgeInsets.symmetric(
+                              vertical: 32.0,
+                              horizontal: 20.0,
+                            ),
+                            margin: EdgeInsets.zero,
+                            elevation: 8,
+                            child: Container(
+                              constraints: const BoxConstraints(maxWidth: 400),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    'Already have an account? ',
-                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: AppTheme.textSecondary,
+                                  // Logo di dalam card
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    margin: EdgeInsets.only(bottom: 24),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(16),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black12,
+                                          blurRadius: 4,
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: controller.toggleAuthMode,
-                                    child: Text(
-                                      'Log In',
-                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.shield_outlined,
                                         color: AppTheme.primaryColor,
-                                        fontWeight: FontWeight.w600,
-                                        decoration: TextDecoration.underline,
+                                        size: 36,
                                       ),
                                     ),
                                   ),
+                                  // Judul di dalam card
+                                  Text(
+                                    'Create an account',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(
+                                          color: AppTheme.textPrimary,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(height: 8.0),
+                                  Text(
+                                    'Fill the form below to create your account',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: AppTheme.textSecondary,
+                                        ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(height: 24.0),
+                                  _buildRegisterFormCustom(context),
+                                  SizedBox(height: 16.0),
+                                  AppButton(
+                                    text: 'Sign Up',
+                                    onPressed: controller.register,
+                                    isLoading: controller.isLoading,
+                                    width: double.infinity,
+                                    type: ButtonType.primary,
+                                  ),
+                                  SizedBox(height: 16.0),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Already have an account? ',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: AppTheme.textSecondary,
+                                            ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: controller.toggleAuthMode,
+                                        child: Text(
+                                          'Log In',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                color: AppTheme.primaryColor,
+                                                fontWeight: FontWeight.w600,
+                                                decoration:
+                                                    TextDecoration.underline,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                );
-              }
-            }),
-          ),
-        ),
-        ], // Close Stack children
-      ), // Close Stack
-    ), // Close Scaffold body
+                      ],
+                    );
+                  }
+                }),
+              ),
+            ),
+          ], // Close Stack children
+        ), // Close Stack
+      ), // Close Scaffold body
     );
   }
 
@@ -271,10 +307,12 @@ class AuthView extends GetView<AuthController> {
       context: context,
       builder: (context) => SimpleServerDialog(),
     );
-    
+
     // If settings were updated, the API service will automatically use new settings
     if (result == true) {
-      print('Server settings updated to: ${Get.find<SettingsService>().baseUrl}');
+      print(
+        'Server settings updated to: ${Get.find<SettingsService>().baseUrl}',
+      );
     }
   }
 
@@ -296,14 +334,14 @@ class AuthView extends GetView<AuthController> {
               return null;
             },
           ),
-          
+
           AppTextField(
             label: 'Password',
             hint: 'Enter your password',
             controller: controller.passwordController,
             prefixIcon: Icons.lock_outline,
-            suffixIcon: controller.obscurePassword.value 
-                ? Icons.visibility_off 
+            suffixIcon: controller.obscurePassword.value
+                ? Icons.visibility_off
                 : Icons.visibility,
             onSuffixTap: controller.togglePasswordVisibility,
             obscureText: controller.obscurePassword.value,
@@ -358,8 +396,8 @@ class AuthView extends GetView<AuthController> {
             hint: 'Create a password',
             controller: controller.passwordController,
             prefixIcon: Icons.lock_outline,
-            suffixIcon: controller.obscurePassword.value 
-                ? Icons.visibility_off 
+            suffixIcon: controller.obscurePassword.value
+                ? Icons.visibility_off
                 : Icons.visibility,
             onSuffixTap: controller.togglePasswordVisibility,
             obscureText: controller.obscurePassword.value,
@@ -371,8 +409,8 @@ class AuthView extends GetView<AuthController> {
             hint: 'Confirm your password',
             controller: controller.confirmPasswordController,
             prefixIcon: Icons.lock_outline,
-            suffixIcon: controller.obscurePassword.value 
-                ? Icons.visibility_off 
+            suffixIcon: controller.obscurePassword.value
+                ? Icons.visibility_off
                 : Icons.visibility,
             onSuffixTap: controller.togglePasswordVisibility,
             obscureText: controller.obscurePassword.value,

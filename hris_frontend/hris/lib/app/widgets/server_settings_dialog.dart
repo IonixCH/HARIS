@@ -13,30 +13,32 @@ class ServerSettingsDialog extends StatefulWidget {
 
 class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
   final SettingsService _settingsService = Get.find<SettingsService>();
-  
+
   late TextEditingController _hostController;
   late TextEditingController _portController;
   late bool _useHttps;
-  
+
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
   String? _errorMessage;
-  
+
   @override
   void initState() {
     super.initState();
     _hostController = TextEditingController(text: _settingsService.currentHost);
-    _portController = TextEditingController(text: _settingsService.currentPort.toString());
+    _portController = TextEditingController(
+      text: _settingsService.currentPort.toString(),
+    );
     _useHttps = _settingsService.useHttps;
   }
-  
+
   @override
   void dispose() {
     _hostController.dispose();
     _portController.dispose();
     super.dispose();
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -62,17 +64,17 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                     padding: EdgeInsets.only(bottom: 16),
                     child: AppErrorMessage(message: _errorMessage!),
                   ),
-                
+
                 // Quick presets
                 Text(
                   'Quick Presets',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 8),
-                ...(_settingsService.predefinedConfigs.map((config) => 
-                  ListTile(
+                ...(_settingsService.predefinedConfigs.map(
+                  (config) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(config.name),
                     subtitle: Text(config.url),
@@ -83,23 +85,26 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                     onTap: () => _applyPreset(config),
                   ),
                 )),
-                
+
                 Divider(height: 32),
-                
+
                 // Manual configuration
                 Text(
                   'Manual Configuration',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 SizedBox(height: 16),
-                
+
                 // Protocol selection
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Protocol:', style: Theme.of(context).textTheme.bodyMedium),
+                      child: Text(
+                        'Protocol:',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -107,32 +112,36 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                         Radio<bool>(
                           value: false,
                           groupValue: _useHttps,
-                          onChanged: (value) => setState(() => _useHttps = value!),
+                          onChanged: (value) =>
+                              setState(() => _useHttps = value!),
                         ),
                         Text('HTTP'),
                         SizedBox(width: 16),
                         Radio<bool>(
                           value: true,
                           groupValue: _useHttps,
-                          onChanged: (value) => setState(() => _useHttps = value!),
+                          onChanged: (value) =>
+                              setState(() => _useHttps = value!),
                         ),
                         Text('HTTPS'),
                       ],
                     ),
                   ],
                 ),
-                
+
                 SizedBox(height: 16),
-                
+
                 // Host field
                 TextFormField(
                   controller: _hostController,
                   decoration: InputDecoration(
                     labelText: 'Server Host/IP',
-                    hintText: 'localhost, 192.168.1.100, abc123.ngrok-free.app, etc.',
+                    hintText:
+                        'localhost, 192.168.1.100, abc123.ngrok-free.app, etc.',
                     prefixIcon: Icon(Icons.dns),
                     border: OutlineInputBorder(),
-                    helperText: 'For ngrok: use the subdomain without http/https',
+                    helperText:
+                        'For ngrok: use the subdomain without http/https',
                     helperMaxLines: 2,
                   ),
                   validator: (value) {
@@ -140,7 +149,8 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                       return 'Host is required';
                     }
                     // Remove common protocols if user accidentally includes them
-                    final cleanValue = value.trim()
+                    final cleanValue = value
+                        .trim()
                         .replaceFirst(RegExp(r'^https?://'), '')
                         .replaceFirst(RegExp(r'/$'), '');
                     if (cleanValue != value.trim()) {
@@ -149,9 +159,9 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                     return null;
                   },
                 ),
-                
+
                 SizedBox(height: 16),
-                
+
                 // Port field
                 TextFormField(
                   controller: _portController,
@@ -174,9 +184,9 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                     return null;
                   },
                 ),
-                
+
                 SizedBox(height: 16),
-                
+
                 // Current URL preview
                 Container(
                   padding: EdgeInsets.all(12),
@@ -225,18 +235,18 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
         ),
         ElevatedButton(
           onPressed: _isLoading ? null : _saveSettings,
-          child: _isLoading 
-            ? SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text('Save'),
+          child: _isLoading
+              ? SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text('Save'),
         ),
       ],
     );
   }
-  
+
   void _applyPreset(ServerConfig config) {
     setState(() {
       _hostController.text = config.host;
@@ -245,40 +255,46 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
       _errorMessage = null;
     });
   }
-  
+
   String _cleanHost(String host) {
     // Remove protocol and trailing slash
-    return host.trim()
+    return host
+        .trim()
         .replaceFirst(RegExp(r'^https?://'), '')
         .replaceFirst(RegExp(r'/$'), '');
   }
-  
+
   String _buildPreviewUrl() {
     final protocol = _useHttps ? 'https' : 'http';
-    final host = _hostController.text.trim().isEmpty ? 'localhost' : _cleanHost(_hostController.text.trim());
-    final port = _portController.text.trim().isEmpty ? '8069' : _portController.text.trim();
+    final host = _hostController.text.trim().isEmpty
+        ? 'localhost'
+        : _cleanHost(_hostController.text.trim());
+    final port = _portController.text.trim().isEmpty
+        ? '8069'
+        : _portController.text.trim();
     final portInt = int.tryParse(port) ?? 8069;
-    
+
     // Handle standard ports
-    if ((protocol == 'https' && portInt == 443) || (protocol == 'http' && portInt == 80)) {
+    if ((protocol == 'https' && portInt == 443) ||
+        (protocol == 'http' && portInt == 80)) {
       return '$protocol://$host/api';
     }
-    
+
     return '$protocol://$host:$port/api';
   }
-  
+
   Future<void> _testConnection() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-    
+
     try {
       final host = _cleanHost(_hostController.text.trim());
       final port = int.parse(_portController.text.trim());
-      
+
       // Create a temporary service for testing
       final tempService = SettingsService();
       await tempService.updateServerSettings(
@@ -286,20 +302,21 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
         port: port,
         useHttps: _useHttps,
       );
-      
+
       final success = await tempService.testConnection();
-      
+
       if (success) {
         Get.snackbar(
           'Connection Test',
           'Successfully connected to the server!',
           icon: Icon(Icons.check_circle, color: Colors.green),
-          backgroundColor: Colors.green.withOpacity(0.1),
+          backgroundColor: Colors.green.withValues(alpha: 0.1),
           colorText: Colors.green,
         );
       } else {
         setState(() {
-          _errorMessage = 'Failed to connect to the server. Please check your settings and ensure the server is running.';
+          _errorMessage =
+              'Failed to connect to the server. Please check your settings and ensure the server is running.';
         });
       }
     } catch (e) {
@@ -312,32 +329,32 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
       });
     }
   }
-  
+
   Future<void> _saveSettings() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-    
+
     try {
       final host = _cleanHost(_hostController.text.trim());
       final port = int.parse(_portController.text.trim());
-      
+
       final success = await _settingsService.updateServerSettings(
         host: host,
         port: port,
         useHttps: _useHttps,
       );
-      
+
       if (success) {
         Get.back(result: true);
         Get.snackbar(
           'Settings Saved',
           'Server settings updated successfully!',
           icon: Icon(Icons.check_circle, color: Colors.green),
-          backgroundColor: Colors.green.withOpacity(0.1),
+          backgroundColor: Colors.green.withValues(alpha: 0.1),
           colorText: Colors.green,
         );
       } else {
@@ -355,7 +372,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
       });
     }
   }
-  
+
   Future<void> _resetToDefaults() async {
     await _settingsService.resetToDefaults();
     setState(() {
@@ -364,7 +381,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
       _useHttps = _settingsService.useHttps;
       _errorMessage = null;
     });
-    
+
     Get.snackbar(
       'Settings Reset',
       'Settings have been reset to defaults',
