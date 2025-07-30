@@ -8,6 +8,7 @@ import '../models/user_model.dart';
 import '../models/attendance_model.dart';
 import '../../config/app_constants.dart';
 import '../../services/settings_service.dart';
+import '../../services/auth_service.dart';
 
 class ApiService extends GetxService {
 
@@ -155,6 +156,26 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
+      
+      // Handle 401 Unauthorized globally
+      if (response.statusCode == 401) {
+        developer.log('Unauthorized access - redirecting to login', name: 'ApiService');
+        
+        // Clear session and navigate to login
+        try {
+          final authService = Get.find<AuthService>();
+          await authService.logout();
+        } catch (e) {
+          developer.log('Error clearing auth session: $e', name: 'ApiService');
+        }
+        
+        Get.offAllNamed('/auth');
+        
+        return ApiResponse<T>(
+          success: false,
+          message: data['message'] ?? 'Session expired. Please login again.',
+        );
+      }
       
       if (response.statusCode == 200 && data['success'] == true) {
         final rawData = data['data'];
@@ -570,7 +591,7 @@ class ApiService extends GetxService {
   }) async {
     try {
       final response = await _client.post(
-        Uri.parse('$baseUrl/auth/change-password'),
+        Uri.parse('$baseUrl/api/auth/change-password'),
         headers: _headersWithAuth(sessionToken),
         body: json.encode({
           'current_password': currentPassword,
@@ -586,6 +607,22 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
+      
+      // Handle 401 Unauthorized
+      if (response.statusCode == 401) {
+        try {
+          final authService = Get.find<AuthService>();
+          await authService.logout();
+        } catch (e) {
+          developer.log('Error clearing auth session: $e', name: 'ApiService');
+        }
+        Get.offAllNamed('/auth');
+        
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: data['message'] ?? 'Session expired. Please login again.',
+        );
+      }
       
       if (response.statusCode == 200 && data['success'] == true) {
         return ApiResponse<Map<String, dynamic>>(

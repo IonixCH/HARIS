@@ -393,6 +393,15 @@ class AuthService extends GetxController {
         );
       } else {
         print('❌ AuthService: Password change failed - ${response.message}');
+        
+        // Check if session expired
+        if (response.message.toLowerCase().contains('unauthorized') ||
+            response.message.toLowerCase().contains('expired') ||
+            response.message.toLowerCase().contains('invalid session')) {
+          await _clearSession();
+          Get.offAllNamed('/auth');
+        }
+        
         return ApiResponse<void>(
           success: false,
           message: response.message,

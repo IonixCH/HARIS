@@ -92,10 +92,11 @@ class ChangePassController extends GetxController {
       if (response.success) {
         Get.snackbar(
           'Success',
-          response.message,
+          '${response.message}. Please login with your new password.',
           backgroundColor: Colors.green,
           colorText: Colors.white,
           snackPosition: SnackPosition.TOP,
+          duration: Duration(seconds: 3),
         );
 
         // Clear form
@@ -103,8 +104,9 @@ class ChangePassController extends GetxController {
         newPasswordController.clear();
         confirmPasswordController.clear();
 
-        // Navigate back
-        Get.back();
+        // Logout user and navigate to login
+        await _authService.logout();
+        Get.offAllNamed('/auth');
       } else {
         errorMessage.value = response.message;
         Get.snackbar(
