@@ -77,8 +77,11 @@ class ElearningCourseController(BaseController):
                     filename = getattr(resource, 'file_name', None) or getattr(resource, 'name', None) or 'document.pdf'
                     pdf_url = f"{base_url}/web/content/{resource._name}/{resource.id}/data/{filename}?download=true"
             # Video
-            if slide.slide_type == 'video' and getattr(slide, 'video_url', False):
-                video_url = slide.video_url
+            if 'video' in (slide.slide_type or ''):
+                print(f"[DEBUG] slide.video_url: {getattr(slide, 'video_url', None)}")
+                _logger.info(f"[DEBUG] slide.video_url: {getattr(slide, 'video_url', None)}")
+                if getattr(slide, 'video_url', False):
+                    video_url = slide.video_url
             # Ubah type 'document' menjadi 'pdf' agar konsisten dengan frontend
             slide_type = slide.slide_type
             if slide_type == 'document':
@@ -132,8 +135,11 @@ class ElearningCourseController(BaseController):
                         if getattr(resource, 'data', False):
                             filename = getattr(resource, 'file_name', None) or getattr(resource, 'name', None) or 'document.pdf'
                             pdf_url = f"{base_url}/web/content/{resource._name}/{resource.id}/data/{filename}?download=true"
-                if slide.slide_type == 'video' and getattr(slide, 'video_url', False):
-                    video_url = slide.video_url
+                if slide.slide_type == 'video':
+                    if getattr(slide, 'video_url', False):
+                        video_url = slide.video_url
+                    elif hasattr(slide, 'idi') and getattr(slide, 'idi', False):
+                        video_url = slide.idi
                 slides.append({
                     'id': slide.id,
                     'title': slide.name,

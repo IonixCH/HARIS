@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:flutter/services.dart';
 
 class SlideDetailView extends StatefulWidget {
   final int slideId;
@@ -93,9 +94,9 @@ class _SlideDetailViewState extends State<SlideDetailView> {
     print('DEBUG SLIDE OBJECT:');
     print(slide);
     final type = (slide!['type'] ?? '').toLowerCase();
-    if (type == 'video') {
+    if (type.contains('video')) {
       final videoUrl = slide!['video_url']?.toString() ?? '';
-      final videoId = YoutubePlayer.convertUrlToId(videoUrl ?? '');
+      final videoId = YoutubePlayer.convertUrlToId(videoUrl);
       if (videoId != null && videoId.isNotEmpty) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,10 +113,34 @@ class _SlideDetailViewState extends State<SlideDetailView> {
               showVideoProgressIndicator: true,
               progressIndicatorColor: Color(0xFF7B2FF2),
             ),
+            const SizedBox(height: 16),
+            if (videoUrl.isNotEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      videoUrl,
+                      style: const TextStyle(fontSize: 14, color: Colors.blue),
+                      maxLines: 2,
+                      enableInteractiveSelection: true,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.copy, size: 20),
+                    tooltip: 'Copy',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: videoUrl));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Link video disalin!')),
+                      );
+                    },
+                  ),
+                ],
+              ),
           ],
         );
-      } else {
-        // Fallback tombol buka di browser
+      } else if (videoUrl.isNotEmpty) {
+        // Fallback tombol buka di browser untuk semua link video
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -125,7 +150,7 @@ class _SlideDetailViewState extends State<SlideDetailView> {
             const SizedBox(height: 16),
             ElevatedButton.icon(
               icon: const Icon(Icons.open_in_new),
-              label: const Text('Buka di YouTube'),
+              label: const Text('Buka Video'),
               onPressed: () async {
                 final uri = Uri.tryParse(videoUrl);
                 if (uri != null && await canLaunchUrl(uri)) {
@@ -133,6 +158,39 @@ class _SlideDetailViewState extends State<SlideDetailView> {
                 }
               },
             ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    videoUrl,
+                    style: const TextStyle(fontSize: 14, color: Colors.blue),
+                    maxLines: 2,
+                    enableInteractiveSelection: true,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.copy, size: 20),
+                  tooltip: 'Copy',
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: videoUrl));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Link video disalin!')),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+        );
+      } else {
+        // Jika tipe video tapi url kosong, tampilkan pesan khusus
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: const [
+            Icon(Icons.ondemand_video, size: 48, color: Color(0xFF7B2FF2)),
+            SizedBox(height: 16),
+            Text('Belum ada link video yang diisi pada slide ini', style: TextStyle(fontSize: 16, color: Colors.grey)),
           ],
         );
       }
