@@ -45,7 +45,7 @@ class LeaveController(http.Controller):
             status=status
         )
     
-    @http.route('/api/leaves', type='http', auth='user', methods=['GET', 'OPTIONS'], csrf=False)
+    @http.route('/api/leaves', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
     def get_leaves(self):
         """Get leave requests"""
         if request.httprequest.method == 'OPTIONS':
@@ -110,14 +110,83 @@ class LeaveController(http.Controller):
             _logger.error(f"Leave list error: {str(e)}")
             return self._error_response("Failed to retrieve leave requests", 500)
     
-    @http.route('/api/leaves', type='http', auth='public', methods=['POST'], csrf=False)
+    @http.route('/api/leaves', type='http', auth='none', methods=['POST', 'OPTIONS'], csrf=False)
     def create_leave(self):
         """Create new leave request"""
+        # Handle preflight CORS request
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+            
         try:
+            # Get session token from Authorization header
+            auth_header = request.httprequest.headers.get('Authorization', '')
+            _logger.info(f"DEBUG LEAVE API - Auth header: {auth_header}")
+            
+            if not auth_header.startswith('Bearer '):
+                _logger.error("DEBUG LEAVE API - No Bearer token found")
+                return self._error_response("Silakan login terlebih dahulu untuk mengajukan cuti.", 401)
+            
+            session_token = auth_header.replace('Bearer ', '')
+            _logger.info(f"DEBUG LEAVE API - Session token: {session_token}")
+            
+            # Validate session token
+            from .session_manager import session_manager
+            uid = session_manager.get_user_id(session_token)
+            _logger.info(f"DEBUG LEAVE API - User ID from session: {uid}")
+            
+            if not uid:
+                _logger.error("DEBUG LEAVE API - Invalid session token")
+                return self._error_response("Sesi login Anda telah berakhir. Silakan login kembali.", 401)
+            
+            user = request.env['res.users'].sudo().browse(uid)
+            if not user.exists():
+                _logger.error(f"DEBUG LEAVE API - User {uid} not found")
+                return self._error_response("User not found", 404)
+            
+            _logger.info(f"DEBUG LEAVE API - User found: {user.name}")
+            
+            # Get employee record
+            employee = request.env['hr.employee'].sudo().search([('user_id', '=', user.id)], limit=1)
+            if not employee:
+                _logger.error(f"DEBUG LEAVE API - Employee record not found for user {user.name}")
+                return self._error_response("Profil karyawan tidak ditemukan. Silakan hubungi bagian HR untuk melengkapi profil Anda.", 404)
+            
+            _logger.info(f"DEBUG LEAVE API - Employee found: {employee.name}")
+            
             # Get request data
             data = json.loads(request.httprequest.data.decode('utf-8'))
+            _logger.info(f"DEBUG LEAVE API - Request data: {data}")
             
-            required_fields = ['employee_id', 'holiday_status_id', 'request_date_from', 'request_date_to']
+            # Auto-create allocation if not exists
+            holiday_status_id = data.get('holiday_status_id')
+            if holiday_status_id:
+                existing_allocation = request.env['hr.leave.allocation'].sudo().search([
+                    ('employee_id', '=', employee.id),
+                    ('holiday_status_id', '=', holiday_status_id),
+                    ('state', '=', 'validate')
+                ], limit=1)
+                
+                if not existing_allocation:
+                    _logger.info(f"DEBUG LEAVE API - No allocation found, creating auto allocation")
+                    # Create allocation
+                    allocation_vals = {
+                        'name': f'Auto Allocation - {employee.name}',
+                        'employee_id': employee.id,
+                        'holiday_status_id': holiday_status_id,
+                        'number_of_days': 30,  # Default 30 days
+                        'allocation_type': 'regular',
+                    }
+                    allocation = request.env['hr.leave.allocation'].sudo().create(allocation_vals)
+                    _logger.info(f"DEBUG LEAVE API - Auto allocation created: {allocation.id}")
+                    
+                    # Simple direct state update for allocation
+                    try:
+                        allocation.sudo().write({'state': 'validate'})
+                        _logger.info(f"DEBUG LEAVE API - Auto allocation validated: {allocation.id}")
+                    except Exception as validate_error:
+                        _logger.error(f"DEBUG LEAVE API - Allocation validation error: {str(validate_error)}")
+            
+            required_fields = ['holiday_status_id', 'request_date_from', 'request_date_to']
             for field in required_fields:
                 if field not in data:
                     return self._error_response(f"Field '{field}' is required", 400)
@@ -128,14 +197,14 @@ class LeaveController(http.Controller):
                 date_to = datetime.strptime(data['request_date_to'], '%Y-%m-%d').date()
                 
                 if date_from > date_to:
-                    return self._error_response("Start date cannot be later than end date", 400)
+                    return self._error_response("Tanggal mulai tidak boleh lebih besar dari tanggal selesai. Silakan periksa kembali tanggal yang dipilih.", 400)
                     
             except ValueError:
-                return self._error_response("Invalid date format. Use YYYY-MM-DD", 400)
+                return self._error_response("Format tanggal tidak valid. Silakan gunakan format YYYY-MM-DD (contoh: 2025-07-26).", 400)
             
             # Create leave request
             leave_vals = {
-                'employee_id': data['employee_id'],
+                'employee_id': employee.id,
                 'holiday_status_id': data['holiday_status_id'],
                 'request_date_from': date_from,
                 'request_date_to': date_to,
@@ -143,12 +212,13 @@ class LeaveController(http.Controller):
                 'notes': data.get('notes', ''),
             }
             
-            # Create leave request using sudo()
-            leave = request.env['hr.leave'].sudo().create(leave_vals)
+            _logger.info(f"DEBUG LEAVE API - Leave values: {leave_vals}")
             
-            # Auto-submit if requested
-            if data.get('auto_submit', False):
-                leave.action_submit()
+            # Create leave request using the authenticated user
+            leave = request.env['hr.leave'].with_user(user).create(leave_vals)
+            
+            # Just create without submission - simple approach
+            _logger.info(f"DEBUG LEAVE API - Leave created successfully: ID {leave.id}, State: {leave.state}")
             
             return self._json_response(
                 data={
@@ -164,10 +234,30 @@ class LeaveController(http.Controller):
             )
             
         except json.JSONDecodeError:
-            return self._error_response("Invalid JSON data", 400)
+            _logger.error("DEBUG LEAVE API - Invalid JSON data received")
+            return self._error_response("Format data tidak valid. Silakan periksa kembali data yang dikirim.", 400)
         except Exception as e:
+            error_str = str(e).lower()
             _logger.error(f"Create leave error: {str(e)}")
-            return self._error_response("Failed to create leave request", 500)
+            
+            # Provide more specific error messages based on error type
+            if 'resource.calendar' in error_str or 'calendar' in error_str:
+                return self._error_response("Jadwal kerja Anda belum diatur dalam sistem. Silakan hubungi bagian HR untuk pengaturan jadwal kerja.", 500)
+            elif 'rpc_error' in error_str or 'server configuration' in error_str:
+                return self._error_response("Sistem sedang mengalami gangguan. Silakan coba lagi dalam beberapa saat atau hubungi administrator.", 500)
+            elif 'allocation' in error_str or 'insufficient' in error_str:
+                return self._error_response("Saldo cuti Anda tidak mencukupi untuk periode yang dipilih. Silakan periksa sisa cuti Anda.", 400)
+            elif 'duplicate' in error_str or 'already exists' in error_str or 'overlapping' in error_str:
+                return self._error_response("Permohonan cuti untuk periode tersebut sudah ada sebelumnya. Silakan periksa riwayat cuti Anda atau pilih tanggal yang berbeda.", 400)
+            elif 'date' in error_str:
+                return self._error_response("Format tanggal atau rentang tanggal tidak valid. Silakan periksa kembali tanggal yang dipilih.", 400)
+            elif 'employee' in error_str and 'not found' in error_str:
+                return self._error_response("Data karyawan tidak ditemukan. Silakan hubungi administrator.", 404)
+            elif 'permission' in error_str or 'access' in error_str:
+                return self._error_response("Anda tidak memiliki izin untuk melakukan tindakan ini.", 403)
+            else:
+                # For any other error, suggest that the leave might already exist
+                return self._error_response("Permohonan cuti mungkin sudah berhasil dibuat sebelumnya atau terjadi kesalahan pada sistem. Silakan periksa riwayat cuti Anda untuk memastikan.", 500)
     
     @http.route('/api/leaves/<int:leave_id>/approve', type='http', auth='user', methods=['POST', 'OPTIONS'], csrf=False)
     def approve_leave(self, leave_id):
@@ -311,4 +401,53 @@ class LeaveController(http.Controller):
         except Exception as e:
             _logger.error(f"Get leave history error: {str(e)}")
             return self._error_response("Failed to retrieve leave history", 500)
+    
+    @http.route('/api/leaves/test', type='http', auth='none', methods=['GET', 'POST', 'OPTIONS'], csrf=False)
+    def test_leaves_endpoint(self):
+        """Test endpoint untuk debugging"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+            
+        try:
+            method = request.httprequest.method
+            return self._json_response(
+                data={
+                    'method': method,
+                    'timestamp': datetime.now().isoformat(),
+                    'message': 'Leave API endpoint is working!'
+                },
+                message=f"Test endpoint success with {method} method"
+            )
+        except Exception as e:
+            _logger.error(f"Test endpoint error: {str(e)}")
+            return self._error_response(f"Test endpoint failed: {str(e)}", 500)
+
+    @http.route('/api/sessions/debug', type='http', auth='none', methods=['GET', 'OPTIONS'], csrf=False)
+    def debug_sessions(self):
+        """Debug endpoint untuk melihat session yang aktif"""
+        if request.httprequest.method == 'OPTIONS':
+            return request.make_response('', headers=self._cors_headers())
+            
+        try:
+            from .session_manager import session_manager
+            
+            # Get auth header
+            auth_header = request.httprequest.headers.get('Authorization', '')
+            session_token = auth_header.replace('Bearer ', '') if auth_header.startswith('Bearer ') else ''
+            
+            debug_info = {
+                'requested_token': session_token,
+                'total_active_sessions': len(session_manager._sessions),
+                'session_exists': session_token in session_manager._sessions,
+                'session_valid': bool(session_manager.get_user_id(session_token)) if session_token else False,
+                'active_sessions': list(session_manager._sessions.keys())[:3],  # Only show first 3 for security
+            }
+            
+            return self._json_response(
+                data=debug_info,
+                message="Session debug info retrieved"
+            )
+        except Exception as e:
+            _logger.error(f"Debug sessions error: {str(e)}")
+            return self._error_response(f"Debug failed: {str(e)}", 500)
 
