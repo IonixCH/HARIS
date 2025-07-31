@@ -249,18 +249,37 @@ class AuthController extends GetxController {
           }
         });
       } else {
-        errorMessage.value = response.message;
-        Get.snackbar(
-          'Registration Failed',
-          response.message,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 3),
-        );
+        // Deteksi jika pesan error mengandung HTML atau response tidak sesuai JSON
+        final msg = response.message;
+        if (msg != null && (msg.contains('<!DOCTYPE html>') || msg.contains('<html') || msg.contains('Server mengembalikan HTML'))) {
+          errorMessage.value = 'Please Fill all field';
+          Get.snackbar(
+            'Registration Failed',
+            'Please Fill all field',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            duration: const Duration(seconds: 3),
+          );
+        } else {
+          errorMessage.value = msg ?? 'Please fill all field';
+          Get.snackbar(
+            'Registration Failed',
+            errorMessage.value,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            duration: const Duration(seconds: 3),
+          );
+        }
       }
     } catch (e) {
-      errorMessage.value = 'An unexpected error occurred';
-      // Remove extra snackbar - error is already shown via errorMessage
+      errorMessage.value = 'Please Fill all field';
+      Get.snackbar(
+        'Registration Failed',
+        errorMessage.value,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
     }
   }
 
