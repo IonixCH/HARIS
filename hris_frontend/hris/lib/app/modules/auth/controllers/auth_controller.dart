@@ -191,16 +191,16 @@ class AuthController extends GetxController {
         // Deteksi jika pesan error mengandung HTML atau response tidak sesuai JSON
         final msg = response.message;
         if (msg != null && (msg.contains('<!DOCTYPE html>') || msg.contains('<html') || msg.contains('Server mengembalikan HTML'))) {
-          errorMessage.value = 'Login gagal: Password salah atau Username Salah.';
+          errorMessage.value = 'Login failed: Username or password is incorrect.';
           Get.snackbar(
             'Login Failed',
-            'Login gagal: Password salah atau Username Salah.',
+            'Login failed: Username or password is incorrect.',
             backgroundColor: Colors.red,
             colorText: Colors.white,
             duration: const Duration(seconds: 3),
           );
         } else {
-          errorMessage.value = msg ?? 'Login gagal: Username/Password salah atau server error.';
+          errorMessage.value = msg ?? 'Login failed: Username or password is incorrect.';
           Get.snackbar(
             'Login Failed',
             errorMessage.value,
