@@ -2,11 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'slide_detail_view.dart';
 
+// NOTE: Untuk memastikan AppBar tidak putih di seluruh aplikasi,
+// pastikan ThemeData di main.dart seperti berikut:
+// theme: ThemeData(
+//   appBarTheme: const AppBarTheme(
+//     backgroundColor: Color(0xFF7B2FF2),
+//     foregroundColor: Colors.white,
+//   ),
+// ),
+//
+// Untuk widget maps, pastikan diberi height fix, misal:
+// SizedBox(height: 300, child: GoogleMap(...)),
+
 class SlideListView extends StatefulWidget {
   final List slides;
   final String courseName;
 
-  const SlideListView({super.key, required this.slides, required this.courseName});
+  const SlideListView({
+    super.key,
+    required this.slides,
+    required this.courseName,
+  });
 
   @override
   State<SlideListView> createState() => _SlideListViewState();
@@ -19,8 +35,13 @@ class _SlideListViewState extends State<SlideListView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.courseName, style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: const Color(0xFF7B2FF2),
+        title: Text(
+          widget.courseName,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: const Color(0xFF7B2FF2), // pastikan warna ungu
+        foregroundColor: Colors.white, // pastikan teks/icon putih
+        elevation: 0,
       ),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
@@ -41,10 +62,12 @@ class _SlideListViewState extends State<SlideListView> {
                 setState(() {
                   accessedSlides.add(index);
                 });
-                Get.to(() => SlideDetailView(
-                  slideId: slide['id'],
-                  courseName: widget.courseName,
-                ));
+                Get.to(
+                  () => SlideDetailView(
+                    slideId: slide['id'],
+                    courseName: widget.courseName,
+                  ),
+                );
               },
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -63,10 +86,10 @@ class _SlideListViewState extends State<SlideListView> {
                         slide['type'] == 'video'
                             ? Icons.ondemand_video
                             : slide['type'] == 'document'
-                                ? Icons.description
-                                : slide['type'] == 'quiz'
-                                    ? Icons.quiz
-                                    : Icons.slideshow,
+                            ? Icons.description
+                            : slide['type'] == 'quiz'
+                            ? Icons.quiz
+                            : Icons.slideshow,
                         color: const Color(0xFF7B2FF2),
                         size: 32,
                       ),
@@ -79,14 +102,20 @@ class _SlideListViewState extends State<SlideListView> {
                         children: [
                           Text(
                             slide['title'] ?? '-',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 8),
                           Text(
                             slide['type']?.toString().capitalize ?? '',
-                            style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[700],
+                            ),
                           ),
                         ],
                       ),
@@ -95,7 +124,11 @@ class _SlideListViewState extends State<SlideListView> {
                     if (isAccessed)
                       Padding(
                         padding: const EdgeInsets.only(left: 8, top: 4),
-                        child: Icon(Icons.check_circle, color: Colors.green[600], size: 24),
+                        child: Icon(
+                          Icons.check_circle,
+                          color: Colors.green[600],
+                          size: 24,
+                        ),
                       ),
                   ],
                 ),

@@ -5,13 +5,19 @@ import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+
 import 'package:flutter/services.dart';
+import 'package:hris/app/services/settings_service.dart';
 
 class SlideDetailView extends StatefulWidget {
   final int slideId;
   final String courseName;
 
-  const SlideDetailView({super.key, required this.slideId, required this.courseName});
+  const SlideDetailView({
+    super.key,
+    required this.slideId,
+    required this.courseName,
+  });
 
   @override
   State<SlideDetailView> createState() => _SlideDetailViewState();
@@ -34,8 +40,9 @@ class _SlideDetailViewState extends State<SlideDetailView> {
       error = null;
     });
     try {
-      // Ganti URL di bawah sesuai endpoint detail slide Anda
-      final url = Uri.parse('http://localhost:8069/api/elearning/slide/${widget.slideId}');
+      // Ambil baseUrl dari SettingsService (mengacu ke server settings user)
+      final baseUrl = Get.find<SettingsService>().baseUrl;
+      final url = Uri.parse('$baseUrl/api/elearning/slide/${widget.slideId}');
       final resp = await http.get(url);
       if (resp.statusCode == 200) {
         final data = json.decode(resp.body);
@@ -45,7 +52,7 @@ class _SlideDetailViewState extends State<SlideDetailView> {
         });
       } else {
         setState(() {
-          error = 'Gagal memuat slide (status ${resp.statusCode})';
+          error = 'Gagal memuat slide (status {resp.statusCode})';
           isLoading = false;
         });
       }
@@ -61,31 +68,34 @@ class _SlideDetailViewState extends State<SlideDetailView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(slide != null ? (slide!['title'] ?? '-') : '-', style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          slide != null ? (slide!['title'] ?? '-') : '-',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         backgroundColor: const Color(0xFF7B2FF2),
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(child: Text(error!))
-              : slide == null
-                  ? const Center(child: Text('Slide tidak ditemukan'))
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
-                      child: Center(
-                        child: Card(
-                          elevation: 4,
-                          color: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: _buildSlideContent(),
-                          ),
-                        ),
-                      ),
-                    ),
+          ? Center(child: Text(error!))
+          : slide == null
+          ? const Center(child: Text('Slide tidak ditemukan'))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: Card(
+                  elevation: 4,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: _buildSlideContent(),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 
@@ -101,9 +111,16 @@ class _SlideDetailViewState extends State<SlideDetailView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.ondemand_video, size: 48, color: Color(0xFF7B2FF2)),
+            const Icon(
+              Icons.ondemand_video,
+              size: 48,
+              color: Color(0xFF7B2FF2),
+            ),
             const SizedBox(height: 16),
-            Text('Video: ${slide!['title'] ?? '-'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(
+              'Video: ${slide!['title'] ?? '-'}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             YoutubePlayer(
               controller: YoutubePlayerController(
@@ -144,9 +161,16 @@ class _SlideDetailViewState extends State<SlideDetailView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.ondemand_video, size: 48, color: Color(0xFF7B2FF2)),
+            const Icon(
+              Icons.ondemand_video,
+              size: 48,
+              color: Color(0xFF7B2FF2),
+            ),
             const SizedBox(height: 16),
-            Text('Video: ${slide!['title'] ?? '-'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(
+              'Video: ${slide!['title'] ?? '-'}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               icon: const Icon(Icons.open_in_new),
@@ -190,25 +214,33 @@ class _SlideDetailViewState extends State<SlideDetailView> {
           children: const [
             Icon(Icons.ondemand_video, size: 48, color: Color(0xFF7B2FF2)),
             SizedBox(height: 16),
-            Text('Belum ada link video yang diisi pada slide ini', style: TextStyle(fontSize: 16, color: Colors.grey)),
+            Text(
+              'Belum ada link video yang diisi pada slide ini',
+              style: TextStyle(fontSize: 16, color: Colors.grey),
+            ),
           ],
         );
       }
     } else if (type == 'document' || type == 'pdf') {
-      final pdfUrl = slide!['pdf_url']?.toString() ?? slide!['url']?.toString() ?? '';
+      final pdfUrl =
+          slide!['pdf_url']?.toString() ?? slide!['url']?.toString() ?? '';
       if (pdfUrl.isNotEmpty) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(Icons.description, size: 48, color: Color(0xFF7B2FF2)),
             const SizedBox(height: 16),
-            Text('Document: ${slide!['title'] ?? '-'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(
+              'Document: ${slide!['title'] ?? '-'}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             SizedBox(
               height: 400,
               child: PDF().cachedFromUrl(
                 pdfUrl,
-                placeholder: (progress) => Center(child: Text('Loading PDF: $progress%')),
+                placeholder: (progress) =>
+                    Center(child: Text('Loading PDF: $progress%')),
                 errorWidget: (error) => Column(
                   children: [
                     Text('Gagal memuat PDF: $error'),
@@ -218,7 +250,10 @@ class _SlideDetailViewState extends State<SlideDetailView> {
                       onPressed: () async {
                         final uri = Uri.tryParse(pdfUrl);
                         if (uri != null && await canLaunchUrl(uri)) {
-                          await launchUrl(uri, mode: LaunchMode.platformDefault);
+                          await launchUrl(
+                            uri,
+                            mode: LaunchMode.platformDefault,
+                          );
                         }
                       },
                     ),
@@ -235,7 +270,10 @@ class _SlideDetailViewState extends State<SlideDetailView> {
         children: [
           const Icon(Icons.description, size: 48, color: Color(0xFF7B2FF2)),
           const SizedBox(height: 16),
-          Text('Document: ${slide!['title'] ?? '-'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(
+            'Document: ${slide!['title'] ?? '-'}',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 16),
           Container(
             height: 200,
@@ -258,7 +296,10 @@ class _SlideDetailViewState extends State<SlideDetailView> {
         children: [
           const Icon(Icons.quiz, size: 48, color: Color(0xFF7B2FF2)),
           const SizedBox(height: 16),
-          Text('Quiz: ${slide!['title'] ?? '-'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(
+            'Quiz: ${slide!['title'] ?? '-'}',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 16),
           Container(
             height: 200,
