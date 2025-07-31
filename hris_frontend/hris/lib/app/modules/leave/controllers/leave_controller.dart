@@ -163,12 +163,15 @@ class LeaveController extends GetxController {
         dateToController.text.isEmpty ||
         reasonController.text.isEmpty) {
       Get.snackbar(
-        'Form Belum Lengkap',
-        'Silakan lengkapi semua field yang diperlukan sebelum mengirim permohonan cuti.',
+        'Form Incomplete',
+        'Please fill out all required fields before submitting.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
-        icon: Icon(Icons.warning_amber_rounded, color: Colors.white),
+        margin: const EdgeInsets.all(8),
+        borderRadius: 8,
+        duration: const Duration(seconds: 3),
+        icon: const Icon(Icons.warning, color: Colors.white),
       );
       return;
     }

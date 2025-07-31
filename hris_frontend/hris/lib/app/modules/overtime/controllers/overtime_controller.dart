@@ -169,11 +169,15 @@ class OvertimeController extends GetxController {
         dateToController.text.isEmpty) {
       Get.snackbar(
         'Form Incomplete',
-        'Please fill out all fields.',
-        backgroundColor: Colors.red,
+        'Please fill out all required fields before submitting.',
+        backgroundColor: Colors.orange,
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
-      );
+        margin: const EdgeInsets.all(8),
+        borderRadius: 8,
+        duration: const Duration(seconds: 3),
+        icon: const Icon(Icons.warning, color: Colors.white),
+    );
       return;
     }
 

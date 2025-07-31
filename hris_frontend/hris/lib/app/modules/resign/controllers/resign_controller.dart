@@ -92,14 +92,23 @@ class ResignController extends GetxController {
       d == null ? '' : '${d.day.toString().padLeft(2, '0')}-'
                   '${d.month.toString().padLeft(2, '0')}-${d.year}';
 
+  void showIncompleteFormError() {
+    Get.snackbar(
+      'Form Incomplete',
+      'Please fill out all required fields before submitting.',
+      backgroundColor: Colors.orange,
+      colorText: Colors.white,
+      snackPosition: SnackPosition.TOP,
+      margin: const EdgeInsets.all(8),
+      borderRadius: 8,
+      duration: const Duration(seconds: 3),
+      icon: const Icon(Icons.warning, color: Colors.white),
+    );
+  }
+
   Future<void> submit() async {
     if (resignDate.value == null || reason.value.trim().isEmpty) {
-      Get.snackbar(
-        'Incomplete',
-        'Please complete all fields',
-        backgroundColor: Colors.red[100],
-        colorText: Colors.red[900],
-      );
+      showIncompleteFormError();
       return;
     }
 
