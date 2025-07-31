@@ -7,11 +7,14 @@ import '../../../widgets/simple_server_dialog.dart';
 import '../../../widgets/connection_status_widget.dart';
 import '../../../services/settings_service.dart';
 
-class AuthView extends GetView<AuthController> {
+class AuthView extends StatelessWidget {
   const AuthView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<AuthController>();
+    final loginFormKey = GlobalKey<FormState>();
+    final registerFormKey = GlobalKey<FormState>();
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -113,7 +116,7 @@ class AuthView extends GetView<AuthController> {
                                       message: controller.errorMessage.value,
                                     ),
                                   ),
-                                _buildLoginForm(),
+                                _buildLoginForm(loginFormKey),
                                 SizedBox(height: 8.0),
                                 Row(
                                   children: [
@@ -246,7 +249,10 @@ class AuthView extends GetView<AuthController> {
                                     textAlign: TextAlign.center,
                                   ),
                                   SizedBox(height: 24.0),
-                                  _buildRegisterFormCustom(context),
+                                  _buildRegisterFormCustom(
+                                    context,
+                                    registerFormKey,
+                                  ),
                                   SizedBox(height: 16.0),
                                   AppButton(
                                     text: 'Sign Up',
@@ -316,9 +322,10 @@ class AuthView extends GetView<AuthController> {
     }
   }
 
-  Widget _buildLoginForm() {
+  Widget _buildLoginForm(GlobalKey<FormState> formKey) {
+    final controller = Get.find<AuthController>();
     return Form(
-      key: controller.loginFormKey,
+      key: formKey,
       child: Column(
         children: [
           AppTextField(
@@ -352,9 +359,13 @@ class AuthView extends GetView<AuthController> {
     );
   }
 
-  Widget _buildRegisterFormCustom(BuildContext context) {
+  Widget _buildRegisterFormCustom(
+    BuildContext context,
+    GlobalKey<FormState> formKey,
+  ) {
+    final controller = Get.find<AuthController>();
     return Form(
-      key: controller.registerFormKey,
+      key: formKey,
       child: Column(
         children: [
           AppTextField(

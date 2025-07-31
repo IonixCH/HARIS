@@ -6,51 +6,53 @@ class AppTheme {
   static const Color primaryColor = Color(0xFF1976D2); // Contoh warna utama
   static const Color primaryDark = Color(0xFF4F46E5); // Indigo-600
   static const Color primaryLight = Color(0xFF8B5CF6); // Violet-500
-  
+
   // Secondary Colors - Complementary warm tones
   static const Color secondaryColor = Color(0xFFEC4899); // Pink-500
   static const Color secondaryDark = Color(0xFFDB2777); // Pink-600
   static const Color secondaryLight = Color(0xFFF472B6); // Pink-400
-  
+
   // Accent Colors
-  static const Color accentColor = Color(0xFF7C4DFF); // Contoh warna aksen (ungu)
+  static const Color accentColor = Color(
+    0xFF7C4DFF,
+  ); // Contoh warna aksen (ungu)
   static const Color accentLight = Color(0xFF34D399); // Emerald-400
-  
+
   // Gradient Collections
   static const List<Color> primaryGradient = [
     Color(0xFF6366F1), // Indigo-500
     Color(0xFF8B5CF6), // Violet-500
   ];
-  
+
   static const List<Color> secondaryGradient = [
     Color(0xFFEC4899), // Pink-500
     Color(0xFFF97316), // Orange-500
   ];
-  
+
   static const List<Color> successGradient = [
     Color(0xFF10B981), // Emerald-500
     Color(0xFF059669), // Emerald-600
   ];
-  
+
   static const List<Color> warningGradient = [
     Color(0xFFF59E0B), // Amber-500
     Color(0xFFEAB308), // Yellow-500
   ];
-  
+
   // Neutral Colors - Enhanced gray palette
   static const Color textPrimary = Color(0xFF111827); // Gray-900
   static const Color textSecondary = Color(0xFF6B7280); // Gray-500
   static const Color textTertiary = Color(0xFF9CA3AF); // Gray-400
   static const Color textMuted = Color(0xFFD1D5DB); // Gray-300
   static const Color textWhite = Colors.white;
-  
+
   // Background Colors
   /// Menggunakan warna ungu Home (gradient utama)
-  static const Color backgroundPrimary = Color(0xFF6B73FF); // Ungu Home
-  static const Color backgroundSecondary = Color(0xFF8B5CF6); // Violet-500 (dari gradient)
-  static const Color backgroundTertiary = Color(0xFF6366F1); // Indigo-500 (dari gradient)
+  static const Color backgroundPrimary = Colors.white; // Ubah jadi putih
+  static const Color backgroundSecondary = Color(0xFFF8FAFC); // Soft gray
+  static const Color backgroundTertiary = Color(0xFFF1F5F9); // Lighter gray
   static const Color backgroundWhite = Colors.white;
-  
+
   // Status Colors - Modern vibrant palette
   static const Color successColor = Color(0xFF10B981); // Emerald-500
   static const Color successLight = Color(0xFFD1FAE5); // Emerald-100
@@ -60,29 +62,29 @@ class AppTheme {
   static const Color errorLight = Color(0xFFFEE2E2); // Red-100
   static const Color infoColor = Color(0xFF3B82F6); // Blue-500
   static const Color infoLight = Color(0xFFDBEAFE); // Blue-100
-  
+
   // Surface Colors
   static const Color surfacePrimary = Colors.white;
   static const Color surfaceSecondary = Color(0xFFF8FAFC); // Slate-50
   static const Color surfaceTertiary = Color(0xFFF1F5F9); // Slate-100
-  
+
   // Border Colors
   static const Color borderLight = Color(0xFFE5E7EB); // Gray-200
   static const Color borderMedium = Color(0xFFD1D5DB); // Gray-300
   static const Color borderDark = Color(0xFF9CA3AF); // Gray-400
-  
+
   // Shadow Colors
   static const Color shadowLight = Color(0x0A000000); // 4% black
   static const Color shadowMedium = Color(0x14000000); // 8% black
   static const Color shadowDark = Color(0x1F000000); // 12% black
-  
+
   // Main Theme Data
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       primarySwatch: createMaterialColor(primaryColor),
       primaryColor: primaryColor,
-      scaffoldBackgroundColor: backgroundPrimary,
+      scaffoldBackgroundColor: backgroundPrimary, // Sekarang putih
       // Color Scheme
       colorScheme: const ColorScheme.light(
         primary: primaryColor,
@@ -113,28 +115,30 @@ class AppTheme {
           statusBarIconBrightness: Brightness.light,
           statusBarBrightness: Brightness.dark,
         ),
-        titleTextStyle: const TextStyle(
-          color: textWhite,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
           fontSize: 20,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.5,
+          shadows: [
+            Shadow(
+              color: Colors.black.withOpacity(0.15),
+              offset: Offset(0, 1),
+              blurRadius: 2,
+            ),
+          ],
         ),
-        iconTheme: const IconThemeData(
-          color: textWhite,
-          size: 24,
-        ),
+        iconTheme: const IconThemeData(color: Colors.white, size: 24),
         toolbarHeight: 64,
       ),
-      
+
       // Enhanced Card Theme
       cardTheme: CardThemeData(
         color: surfacePrimary,
-        elevation: 4,
+        elevation: 6,
         shadowColor: shadowMedium,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         clipBehavior: Clip.antiAlias,
       ),
       // Enhanced Button Themes
@@ -155,7 +159,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primaryColor,
@@ -171,7 +175,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primaryColor,
@@ -183,32 +187,35 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       // Enhanced Input Decoration
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: backgroundWhite,
+        fillColor: backgroundSecondary,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: borderLight, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: borderLight, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: primaryColor, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: errorColor, width: 1),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: errorColor, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 16,
+        ),
         hintStyle: const TextStyle(color: textTertiary),
         labelStyle: const TextStyle(color: textSecondary),
       ),
@@ -227,7 +234,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: -0.25,
         ),
-        
+
         // Headline styles - for section headers
         headlineLarge: TextStyle(
           color: textPrimary,
@@ -247,7 +254,7 @@ class AppTheme {
           fontWeight: FontWeight.w600,
           letterSpacing: 0,
         ),
-        
+
         // Title styles - for card titles and labels
         titleLarge: TextStyle(
           color: textPrimary,
@@ -267,7 +274,7 @@ class AppTheme {
           fontWeight: FontWeight.w500,
           letterSpacing: 0.1,
         ),
-        
+
         // Body styles - for content text
         bodyLarge: TextStyle(
           color: textPrimary,
@@ -290,7 +297,7 @@ class AppTheme {
           letterSpacing: 0.4,
           height: 1.3,
         ),
-        
+
         // Label styles - for form labels and captions
         labelLarge: TextStyle(
           color: textPrimary,
@@ -311,20 +318,17 @@ class AppTheme {
           letterSpacing: 1.5,
         ),
       ),
-      
+
       // Icon Theme
-      iconTheme: const IconThemeData(
-        color: textSecondary,
-        size: 24,
-      ),
-      
+      iconTheme: const IconThemeData(color: textSecondary, size: 24),
+
       // Divider Theme
       dividerTheme: const DividerThemeData(
         color: borderLight,
         thickness: 1,
         space: 1,
       ),
-      
+
       // Bottom Navigation Bar Theme
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: backgroundWhite,
@@ -341,7 +345,7 @@ class AppTheme {
           fontWeight: FontWeight.normal,
         ),
       ),
-      
+
       // Additional theme properties
       visualDensity: VisualDensity.adaptivePlatformDensity,
       splashFactory: InkSparkle.splashFactory,
@@ -353,7 +357,7 @@ class AppTheme {
       ),
     );
   }
-  
+
   // Helper method to create MaterialColor
   static MaterialColor createMaterialColor(Color color) {
     List<double> strengths = <double>[.05];
@@ -376,71 +380,55 @@ class AppTheme {
     }
     return MaterialColor(
       (color.r * 255.0).round() << 16 |
-      (color.g * 255.0).round() << 8 |
-      (color.b * 255.0).round() << 0 |
-      0xFF000000,
+          (color.g * 255.0).round() << 8 |
+          (color.b * 255.0).round() << 0 |
+          0xFF000000,
       swatch,
     );
   }
-  
+
   // Enhanced Shadow Styles
   static List<BoxShadow> get lightShadow => [
-    BoxShadow(
-      color: shadowLight,
-      blurRadius: 4,
-      offset: const Offset(0, 2),
-    ),
+    BoxShadow(color: shadowLight, blurRadius: 4, offset: const Offset(0, 2)),
   ];
-  
+
   static List<BoxShadow> get mediumShadow => [
-    BoxShadow(
-      color: shadowMedium,
-      blurRadius: 8,
-      offset: const Offset(0, 4),
-    ),
+    BoxShadow(color: shadowMedium, blurRadius: 8, offset: const Offset(0, 4)),
   ];
-  
+
   static List<BoxShadow> get largeShadow => [
-    BoxShadow(
-      color: shadowDark,
-      blurRadius: 16,
-      offset: const Offset(0, 8),
-    ),
+    BoxShadow(color: shadowDark, blurRadius: 16, offset: const Offset(0, 8)),
   ];
-  
+
   static List<BoxShadow> get elevatedShadow => [
-    BoxShadow(
-      color: shadowMedium,
-      blurRadius: 24,
-      offset: const Offset(0, 12),
-    ),
+    BoxShadow(color: shadowMedium, blurRadius: 24, offset: const Offset(0, 12)),
   ];
-  
+
   // Gradient Styles
   static LinearGradient get primaryLinearGradient => const LinearGradient(
     colors: primaryGradient,
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static LinearGradient get secondaryLinearGradient => const LinearGradient(
     colors: secondaryGradient,
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static LinearGradient get successLinearGradient => const LinearGradient(
     colors: successGradient,
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static LinearGradient get warningLinearGradient => const LinearGradient(
     colors: warningGradient,
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   // Border Radius Styles
   static BorderRadius get extraSmallRadius => BorderRadius.circular(4);
   static BorderRadius get smallRadius => BorderRadius.circular(8);
@@ -448,7 +436,7 @@ class AppTheme {
   static BorderRadius get largeRadius => BorderRadius.circular(16);
   static BorderRadius get extraLargeRadius => BorderRadius.circular(24);
   static BorderRadius get circularRadius => BorderRadius.circular(999);
-  
+
   // Spacing Constants
   static const double spacing2 = 2;
   static const double spacing4 = 4;
@@ -461,37 +449,43 @@ class AppTheme {
   static const double spacing40 = 40;
   static const double spacing48 = 48;
   static const double spacing64 = 64;
-  
+
   // Padding Styles
   static const EdgeInsets paddingXS = EdgeInsets.all(4);
   static const EdgeInsets paddingS = EdgeInsets.all(8);
   static const EdgeInsets paddingM = EdgeInsets.all(16);
   static const EdgeInsets paddingL = EdgeInsets.all(24);
   static const EdgeInsets paddingXL = EdgeInsets.all(32);
-  
-  static const EdgeInsets paddingHorizontalS = EdgeInsets.symmetric(horizontal: 8);
-  static const EdgeInsets paddingHorizontalM = EdgeInsets.symmetric(horizontal: 16);
-  static const EdgeInsets paddingHorizontalL = EdgeInsets.symmetric(horizontal: 24);
-  
+
+  static const EdgeInsets paddingHorizontalS = EdgeInsets.symmetric(
+    horizontal: 8,
+  );
+  static const EdgeInsets paddingHorizontalM = EdgeInsets.symmetric(
+    horizontal: 16,
+  );
+  static const EdgeInsets paddingHorizontalL = EdgeInsets.symmetric(
+    horizontal: 24,
+  );
+
   static const EdgeInsets paddingVerticalS = EdgeInsets.symmetric(vertical: 8);
   static const EdgeInsets paddingVerticalM = EdgeInsets.symmetric(vertical: 16);
   static const EdgeInsets paddingVerticalL = EdgeInsets.symmetric(vertical: 24);
-  
+
   // Animation Durations
   static const Duration animationFast = Duration(milliseconds: 150);
   static const Duration animationNormal = Duration(milliseconds: 300);
   static const Duration animationSlow = Duration(milliseconds: 500);
-  
+
   // Common UI Constants
   static const double iconSizeS = 16;
   static const double iconSizeM = 24;
   static const double iconSizeL = 32;
   static const double iconSizeXL = 48;
-  
+
   static const double buttonHeightS = 32;
   static const double buttonHeightM = 48;
   static const double buttonHeightL = 56;
-  
+
   static const double inputHeight = 56;
   static const double appBarHeight = 64;
   static const double bottomNavHeight = 80;

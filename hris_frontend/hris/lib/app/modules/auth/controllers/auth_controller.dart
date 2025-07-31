@@ -5,7 +5,7 @@ import '../../../data/models/user_model.dart';
 
 class AuthController extends GetxController {
   final AuthService _authService = Get.find<AuthService>();
-  
+
   final usernameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
@@ -13,10 +13,7 @@ class AuthController extends GetxController {
   final confirmPasswordController = TextEditingController();
   final dobController = TextEditingController();
   final phoneController = TextEditingController();
-  
-  final loginFormKey = GlobalKey<FormState>();
-  final registerFormKey = GlobalKey<FormState>();
-  
+
   final RxBool isLoginMode = true.obs;
   final RxBool obscurePassword = true.obs;
   final RxBool obscureConfirmPassword = true.obs;
@@ -32,29 +29,30 @@ class AuthController extends GetxController {
     super.onInit();
     _checkInitialAuthState();
   }
-  
+
   Future<void> _checkInitialAuthState() async {
     try {
       int retries = 0;
-      const maxRetries = 50; 
+      const maxRetries = 50;
       const retryDelay = Duration(milliseconds: 100);
-      
+
       while (!_authService.isInitialized && retries < maxRetries) {
         await Future.delayed(retryDelay);
         retries++;
       }
-      
+
       print('🔍 AuthController: Checking initial auth state...');
       print('🔍 AuthService.isInitialized: ${_authService.isInitialized}');
       print('🔍 AuthService.isLoggedIn: ${_authService.isLoggedIn}');
       print('🔍 CurrentUser: ${_authService.currentUser?.name}');
-      print('🔍 SessionToken: ${_authService.sessionToken.isNotEmpty ? "Present" : "Missing"}');
-      
-      if (_authService.isLoggedIn && 
-          _authService.currentUser != null && 
+      print(
+        '🔍 SessionToken: ${_authService.sessionToken.isNotEmpty ? "Present" : "Missing"}',
+      );
+
+      if (_authService.isLoggedIn &&
+          _authService.currentUser != null &&
           _authService.sessionToken.isNotEmpty &&
           _authService.currentUser!.id > 0) {
-        
         print('✅ User fully authenticated, redirecting to home');
         Future.delayed(Duration(milliseconds: 100), () {
           try {
@@ -160,24 +158,22 @@ class AuthController extends GetxController {
     }
     return null;
   }
-  
+
   Future<void> login() async {
-    if (!loginFormKey.currentState!.validate()) return;
-    
     errorMessage.value = '';
-    
+
     try {
       print('🔐 Starting login process...');
       final response = await _authService.login(
         emailController.text.trim(),
         passwordController.text,
       );
-      
+
       print('🔐 Login response: ${response.success} - ${response.message}');
-      
+
       if (response.success) {
         print('✅ Login successful, user: ${response.data?.name}');
-        
+
         // Use Future.delayed for safe navigation after login
         Future.delayed(Duration(milliseconds: 100), () {
           try {
@@ -209,8 +205,6 @@ class AuthController extends GetxController {
 
   // Register
   Future<void> register() async {
-    if (!registerFormKey.currentState!.validate()) return;
-
     errorMessage.value = '';
 
     // Tambahkan print di sini
@@ -225,9 +219,8 @@ class AuthController extends GetxController {
         confirmPasswordController.text,
         phoneController.text.trim(),
       );
-      
+
       if (response.success) {
-        
         // Navigate to home or dashboard
         Future.delayed(Duration(milliseconds: 100), () {
           try {
@@ -256,7 +249,7 @@ class AuthController extends GetxController {
   Future<void> logout() async {
     try {
       await _authService.logout();
-      
+
       // Navigate to login
       Get.offAllNamed('/auth');
     } catch (e) {
@@ -302,12 +295,13 @@ class AuthController extends GetxController {
     FocusScope.of(context).unfocus();
     DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().subtract(Duration(days: 365*18)),
+      initialDate: DateTime.now().subtract(Duration(days: 365 * 18)),
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
     );
     if (picked != null) {
-      dobController.text = '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+      dobController.text =
+          '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
     }
   }
 }

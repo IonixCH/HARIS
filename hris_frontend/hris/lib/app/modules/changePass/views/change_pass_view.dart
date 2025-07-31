@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/change_pass_controller.dart';
 
-class ChangePasswordView extends GetView<ChangePassController> {
+class ChangePasswordView extends StatelessWidget {
   const ChangePasswordView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<ChangePassController>();
     final Color primary = const Color(0xFF4285F4);
+    final formKey = GlobalKey<FormState>();
 
     return Scaffold(
       backgroundColor: primary,
@@ -26,14 +28,21 @@ class ChangePasswordView extends GetView<ChangePassController> {
             children: [
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 40,
+                  ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         backgroundColor: Colors.white,
                         radius: 18,
                         child: IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Color(0xFF7C4DFF), size: 20),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF7C4DFF),
+                            size: 20,
+                          ),
                           onPressed: () => Get.back(),
                         ),
                       ),
@@ -58,7 +67,7 @@ class ChangePasswordView extends GetView<ChangePassController> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Form(
-                    key: controller.formKey,
+                    key: formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -76,144 +85,191 @@ class ChangePasswordView extends GetView<ChangePassController> {
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         const SizedBox(height: 28),
-                        
+
                         // Current Password
-                        Obx(() => TextFormField(
-                          controller: controller.currentPasswordController,
-                          obscureText: controller.obscureCurrentPassword.value,
-                          validator: controller.validateCurrentPassword,
-                          decoration: InputDecoration(
-                            labelText: 'Current Password',
-                            prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF7C4DFF)),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                controller.obscureCurrentPassword.value
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: Colors.purple[200],
+                        Obx(
+                          () => TextFormField(
+                            controller: controller.currentPasswordController,
+                            obscureText:
+                                controller.obscureCurrentPassword.value,
+                            validator: controller.validateCurrentPassword,
+                            decoration: InputDecoration(
+                              labelText: 'Current Password',
+                              prefixIcon: const Icon(
+                                Icons.lock_outline,
+                                color: Color(0xFF7C4DFF),
                               ),
-                              onPressed: controller.toggleCurrentPasswordVisibility,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            hintText: 'Enter current password',
-                          ),
-                        )),
-                        const SizedBox(height: 20),
-                        
-                        // New Password
-                        Obx(() => TextFormField(
-                          controller: controller.newPasswordController,
-                          obscureText: controller.obscureNewPassword.value,
-                          validator: controller.validateNewPassword,
-                          decoration: InputDecoration(
-                            labelText: 'New Password',
-                            prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF7C4DFF)),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                controller.obscureNewPassword.value
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: Colors.purple[200],
-                              ),
-                              onPressed: controller.toggleNewPasswordVisibility,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            hintText: 'Enter new password',
-                          ),
-                        )),
-                        const SizedBox(height: 20),
-                        
-                        // Confirm New Password
-                        Obx(() => TextFormField(
-                          controller: controller.confirmPasswordController,
-                          obscureText: controller.obscureConfirmPassword.value,
-                          validator: controller.validateConfirmPassword,
-                          decoration: InputDecoration(
-                            labelText: 'Confirm New Password',
-                            prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF7C4DFF)),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                controller.obscureConfirmPassword.value
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: Colors.purple[200],
-                              ),
-                              onPressed: controller.toggleConfirmPasswordVisibility,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            hintText: 'Confirm new password',
-                          ),
-                        )),
-                        const SizedBox(height: 32),
-                        
-                        // Error Message
-                        Obx(() => controller.errorMessage.value.isNotEmpty
-                            ? Container(
-                                margin: const EdgeInsets.only(bottom: 16),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.red[100],
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.red[300]!),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  controller.obscureCurrentPassword.value
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  color: Colors.purple[200],
                                 ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.error, color: Colors.red[700], size: 20),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        controller.errorMessage.value,
-                                        style: TextStyle(
-                                          color: Colors.red[700],
-                                          fontSize: 14,
+                                onPressed:
+                                    controller.toggleCurrentPasswordVisibility,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              hintText: 'Enter current password',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // New Password
+                        Obx(
+                          () => TextFormField(
+                            controller: controller.newPasswordController,
+                            obscureText: controller.obscureNewPassword.value,
+                            validator: controller.validateNewPassword,
+                            decoration: InputDecoration(
+                              labelText: 'New Password',
+                              prefixIcon: const Icon(
+                                Icons.lock_outline,
+                                color: Color(0xFF7C4DFF),
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  controller.obscureNewPassword.value
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  color: Colors.purple[200],
+                                ),
+                                onPressed:
+                                    controller.toggleNewPasswordVisibility,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              hintText: 'Enter new password',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Confirm New Password
+                        Obx(
+                          () => TextFormField(
+                            controller: controller.confirmPasswordController,
+                            obscureText:
+                                controller.obscureConfirmPassword.value,
+                            validator: controller.validateConfirmPassword,
+                            decoration: InputDecoration(
+                              labelText: 'Confirm New Password',
+                              prefixIcon: const Icon(
+                                Icons.lock_outline,
+                                color: Color(0xFF7C4DFF),
+                              ),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  controller.obscureConfirmPassword.value
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  color: Colors.purple[200],
+                                ),
+                                onPressed:
+                                    controller.toggleConfirmPasswordVisibility,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              hintText: 'Confirm new password',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+
+                        // Error Message
+                        Obx(
+                          () => controller.errorMessage.value.isNotEmpty
+                              ? Container(
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red[100],
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.red[300]!),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.error,
+                                        color: Colors.red[700],
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          controller.errorMessage.value,
+                                          style: TextStyle(
+                                            color: Colors.red[700],
+                                            fontSize: 14,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : const SizedBox()),
-                        
+                                    ],
+                                  ),
+                                )
+                              : const SizedBox(),
+                        ),
+
                         // Submit Button
                         SizedBox(
                           width: double.infinity,
                           height: 48,
-                          child: Obx(() => ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primary,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
+                          child: Obx(
+                            () => ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                elevation: 0,
                               ),
-                              elevation: 0,
+                              onPressed: controller.isLoading.value
+                                  ? null
+                                  : () {
+                                      if (formKey.currentState?.validate() ??
+                                          false) {
+                                        controller.changePassword();
+                                      }
+                                    },
+                              child: controller.isLoading.value
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Change Password',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                             ),
-                            onPressed: controller.isLoading.value ? null : controller.changePassword,
-                            child: controller.isLoading.value
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  )
-                                : const Text(
-                                    'Change Password',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                          )),
+                          ),
                         ),
                         const SizedBox(height: 32),
                       ],

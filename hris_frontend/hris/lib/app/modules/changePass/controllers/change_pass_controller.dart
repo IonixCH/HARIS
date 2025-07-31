@@ -10,17 +10,12 @@ class ChangePassController extends GetxController {
   final newPasswordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
-  // Form key
-  final formKey = GlobalKey<FormState>();
-
   // Observable variables
   final RxBool isLoading = false.obs;
   final RxBool obscureCurrentPassword = true.obs;
   final RxBool obscureNewPassword = true.obs;
   final RxBool obscureConfirmPassword = true.obs;
   final RxString errorMessage = ''.obs;
-
-
 
   @override
   void onClose() {
@@ -78,8 +73,6 @@ class ChangePassController extends GetxController {
 
   // Change password
   Future<void> changePassword() async {
-    if (!formKey.currentState!.validate()) return;
-
     errorMessage.value = '';
     isLoading.value = true;
 
