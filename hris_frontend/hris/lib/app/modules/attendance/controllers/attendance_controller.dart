@@ -32,7 +32,8 @@ class AttendanceHistoryModel {
 }
 
 class AttendanceController extends GetxController {
-  final RxList<AttendanceHistoryModel> historyList = <AttendanceHistoryModel>[].obs;
+  final RxList<AttendanceHistoryModel> historyList =
+      <AttendanceHistoryModel>[].obs;
 
   Future<void> fetchAttendanceHistory({String? token}) async {
     try {
@@ -52,12 +53,14 @@ class AttendanceController extends GetxController {
         },
       );
 
-      print('Attendance API response: \\n${response.body}');
+      Get.log('Attendance API response: \\n${response.body}');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> result = jsonDecode(response.body);
         final List<dynamic> data = result['data'] ?? [];
-        historyList.value = data.map((e) => AttendanceHistoryModel.fromJson(e)).toList();
+        historyList.value = data
+            .map((e) => AttendanceHistoryModel.fromJson(e))
+            .toList();
       } else {
         historyList.clear();
       }

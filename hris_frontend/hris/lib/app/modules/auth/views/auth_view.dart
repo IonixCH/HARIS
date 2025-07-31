@@ -316,7 +316,7 @@ class AuthView extends StatelessWidget {
 
     // If settings were updated, the API service will automatically use new settings
     if (result == true) {
-      print(
+      Get.log(
         'Server settings updated to: ${Get.find<SettingsService>().baseUrl}',
       );
     }

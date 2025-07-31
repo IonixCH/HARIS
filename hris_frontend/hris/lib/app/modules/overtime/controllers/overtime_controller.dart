@@ -7,7 +7,7 @@ import '../../../services/auth_service.dart';
 class OvertimeController extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
   final AuthService _authService = Get.find<AuthService>();
-  
+
   // Form controllers
   final TextEditingController dateFromController = TextEditingController();
   final TextEditingController dateToController = TextEditingController();
@@ -15,13 +15,13 @@ class OvertimeController extends GetxController {
   // Observable variables
   var isLoading = false.obs;
   var isLoadingOvertimeTypes = false.obs;
-  
+
   var selectedOvertimeType = ''.obs;
   var selectedDateFrom = DateTime.now().obs;
   var selectedDateTo = DateTime.now().obs;
   var calculatedHours = 0.0.obs;
   var department = ''.obs;
-  
+
   var overtimeTypes = <Map<String, dynamic>>[].obs;
 
   @override
@@ -29,21 +29,25 @@ class OvertimeController extends GetxController {
     super.onInit();
     _setUserDepartment();
     loadOvertimeTypes();
-    
+
     // Set default dates
-    dateFromController.text = DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now());
-    dateToController.text = DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now().add(Duration(hours: 8)));
-    
+    dateFromController.text = DateFormat(
+      'yyyy-MM-dd HH:mm',
+    ).format(DateTime.now());
+    dateToController.text = DateFormat(
+      'yyyy-MM-dd HH:mm',
+    ).format(DateTime.now().add(Duration(hours: 8)));
+
     calculateHours();
   }
 
   // Set department berdasarkan user yang login (sama seperti leave)
   void _setUserDepartment() {
     final user = _authService.currentUser;
-    
+
     if (user?.departmentName != null && user!.departmentName!.isNotEmpty) {
       department.value = user.departmentName!;
-      print('Auto-filled department: ${user.departmentName}');
+      Get.log('Auto-filled department: ${user.departmentName}');
     }
   }
 
@@ -51,26 +55,63 @@ class OvertimeController extends GetxController {
     try {
       isLoadingOvertimeTypes.value = true;
       final response = await _apiService.getOvertimeTypes();
-      
+
       if (response.success && response.data != null) {
         overtimeTypes.value = response.data!;
-        print('✅ Loaded ${overtimeTypes.length} overtime types from API');
+        Get.log('✅ Loaded ${overtimeTypes.length} overtime types from API');
       } else {
-        print('⚠️ API failed, using fallback overtime types: ${response.message}');
+        Get.log(
+          '⚠️ API failed, using fallback overtime types: ${response.message}',
+        );
         // Fallback overtime types based on Odoo model
         overtimeTypes.value = [
-          {'id': 1, 'name': 'Leave Hour', 'type': 'leave', 'duration_type': 'hours'},
-          {'id': 2, 'name': 'Leave Day', 'type': 'leave', 'duration_type': 'days'},
-          {'id': 3, 'name': 'Cash Hour', 'type': 'cash', 'duration_type': 'hours'},
-          {'id': 4, 'name': 'Cash Day', 'type': 'cash', 'duration_type': 'days'},
+          {
+            'id': 1,
+            'name': 'Leave Hour',
+            'type': 'leave',
+            'duration_type': 'hours',
+          },
+          {
+            'id': 2,
+            'name': 'Leave Day',
+            'type': 'leave',
+            'duration_type': 'days',
+          },
+          {
+            'id': 3,
+            'name': 'Cash Hour',
+            'type': 'cash',
+            'duration_type': 'hours',
+          },
+          {
+            'id': 4,
+            'name': 'Cash Day',
+            'type': 'cash',
+            'duration_type': 'days',
+          },
         ];
       }
     } catch (e) {
-      print('❌ Error loading overtime types: $e');
+      Get.log('❌ Error loading overtime types: $e');
       overtimeTypes.value = [
-        {'id': 1, 'name': 'Leave Hour', 'type': 'leave', 'duration_type': 'hours'},
-        {'id': 2, 'name': 'Leave Day', 'type': 'leave', 'duration_type': 'days'},
-        {'id': 3, 'name': 'Cash Hour', 'type': 'cash', 'duration_type': 'hours'},
+        {
+          'id': 1,
+          'name': 'Leave Hour',
+          'type': 'leave',
+          'duration_type': 'hours',
+        },
+        {
+          'id': 2,
+          'name': 'Leave Day',
+          'type': 'leave',
+          'duration_type': 'days',
+        },
+        {
+          'id': 3,
+          'name': 'Cash Hour',
+          'type': 'cash',
+          'duration_type': 'hours',
+        },
         {'id': 4, 'name': 'Cash Day', 'type': 'cash', 'duration_type': 'days'},
       ];
     } finally {
@@ -85,13 +126,13 @@ class OvertimeController extends GetxController {
       firstDate: DateTime(2023),
       lastDate: DateTime(2100),
     );
-    
+
     if (datePicked != null) {
       TimeOfDay? timePicked = await showTimePicker(
         context: Get.context!,
         initialTime: TimeOfDay.fromDateTime(selectedDateFrom.value),
       );
-      
+
       if (timePicked != null) {
         selectedDateFrom.value = DateTime(
           datePicked.year,
@@ -100,14 +141,18 @@ class OvertimeController extends GetxController {
           timePicked.hour,
           timePicked.minute,
         );
-        dateFromController.text = DateFormat('yyyy-MM-dd HH:mm').format(selectedDateFrom.value);
-        
+        dateFromController.text = DateFormat(
+          'yyyy-MM-dd HH:mm',
+        ).format(selectedDateFrom.value);
+
         // Auto-adjust date to if it's before date from
         if (selectedDateTo.value.isBefore(selectedDateFrom.value)) {
           selectedDateTo.value = selectedDateFrom.value.add(Duration(hours: 8));
-          dateToController.text = DateFormat('yyyy-MM-dd HH:mm').format(selectedDateTo.value);
+          dateToController.text = DateFormat(
+            'yyyy-MM-dd HH:mm',
+          ).format(selectedDateTo.value);
         }
-        
+
         calculateHours();
       }
     }
@@ -120,13 +165,13 @@ class OvertimeController extends GetxController {
       firstDate: selectedDateFrom.value,
       lastDate: DateTime(2100),
     );
-    
+
     if (datePicked != null) {
       TimeOfDay? timePicked = await showTimePicker(
         context: Get.context!,
         initialTime: TimeOfDay.fromDateTime(selectedDateTo.value),
       );
-      
+
       if (timePicked != null) {
         DateTime newDateTime = DateTime(
           datePicked.year,
@@ -135,7 +180,7 @@ class OvertimeController extends GetxController {
           timePicked.hour,
           timePicked.minute,
         );
-        
+
         if (newDateTime.isBefore(selectedDateFrom.value)) {
           Get.snackbar(
             'Invalid Date',
@@ -146,9 +191,11 @@ class OvertimeController extends GetxController {
           );
           return;
         }
-        
+
         selectedDateTo.value = newDateTime;
-        dateToController.text = DateFormat('yyyy-MM-dd HH:mm').format(selectedDateTo.value);
+        dateToController.text = DateFormat(
+          'yyyy-MM-dd HH:mm',
+        ).format(selectedDateTo.value);
         calculateHours();
       }
     }
@@ -156,7 +203,9 @@ class OvertimeController extends GetxController {
 
   void calculateHours() {
     if (selectedDateFrom.value.isBefore(selectedDateTo.value)) {
-      Duration difference = selectedDateTo.value.difference(selectedDateFrom.value);
+      Duration difference = selectedDateTo.value.difference(
+        selectedDateFrom.value,
+      );
       calculatedHours.value = difference.inMinutes / 60.0;
     } else {
       calculatedHours.value = 0.0;
@@ -177,7 +226,7 @@ class OvertimeController extends GetxController {
         borderRadius: 8,
         duration: const Duration(seconds: 3),
         icon: const Icon(Icons.warning, color: Colors.white),
-    );
+      );
       return;
     }
 
@@ -197,8 +246,8 @@ class OvertimeController extends GetxController {
 
       // Prepare data for Odoo backend
       final overtimeData = {
-        'employee_id': _authService.currentUser?.id ?? 1, 
-        'department_name': department.value, 
+        'employee_id': _authService.currentUser?.id ?? 1,
+        'department_name': department.value,
         'overtime_type_id': _getOvertimeTypeId(selectedOvertimeType.value),
         'date_from': selectedDateFrom.value.toLocal().toIso8601String(),
         'date_to': selectedDateTo.value.toLocal().toIso8601String(),
@@ -208,7 +257,7 @@ class OvertimeController extends GetxController {
       };
 
       final response = await _apiService.submitOvertimeRequest(overtimeData);
-      
+
       if (response.success) {
         Get.snackbar(
           'Berhasil',
@@ -216,7 +265,9 @@ class OvertimeController extends GetxController {
           backgroundColor: Colors.green,
           colorText: Colors.white,
           snackPosition: SnackPosition.TOP,
-          duration: Duration(seconds: 2), // tambahkan durasi agar snackbar sempat tampil
+          duration: Duration(
+            seconds: 2,
+          ), // tambahkan durasi agar snackbar sempat tampil
         );
         _clearForm();
         // Delay sebelum menutup halaman agar snackbar sempat muncul
@@ -226,7 +277,6 @@ class OvertimeController extends GetxController {
       } else {
         throw Exception(response.message);
       }
-
     } catch (e) {
       Get.snackbar(
         'Submission Failed',
@@ -250,15 +300,19 @@ class OvertimeController extends GetxController {
 
   void _clearForm() {
     selectedOvertimeType.value = '';
-    
+
     // Reset to default dates
     selectedDateFrom.value = DateTime.now();
     selectedDateTo.value = DateTime.now().add(Duration(hours: 8));
-    dateFromController.text = DateFormat('yyyy-MM-dd HH:mm').format(selectedDateFrom.value);
-    dateToController.text = DateFormat('yyyy-MM-dd HH:mm').format(selectedDateTo.value);
-    
+    dateFromController.text = DateFormat(
+      'yyyy-MM-dd HH:mm',
+    ).format(selectedDateFrom.value);
+    dateToController.text = DateFormat(
+      'yyyy-MM-dd HH:mm',
+    ).format(selectedDateTo.value);
+
     calculateHours();
-    
+
     // Set ulang department user
     _setUserDepartment();
   }

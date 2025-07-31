@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 class QrController extends GetxController {
   late MobileScannerController scannerController;
-  
+
   RxBool isScanning = true.obs;
   RxBool isCameraInitialized = false.obs;
   RxBool hasPermission = false.obs;
@@ -23,14 +23,14 @@ class QrController extends GetxController {
 
   Future<void> initializeQRScanner() async {
     try {
-      print('🔵 Initializing QR Scanner...');
-      
+      Get.log('🔵 Initializing QR Scanner...');
+
       // Check and request camera permission
       await checkCameraPermission();
-      
+
       if (!hasPermission.value) {
         errorMessage.value = 'Camera permission is required to scan QR codes';
-        print('❌ Camera permission denied');
+        Get.log('❌ Camera permission denied');
         return;
       }
 
@@ -43,11 +43,10 @@ class QrController extends GetxController {
         useNewCameraSelector: true,
       );
 
-      print('✅ QR Scanner initialized successfully');
+      Get.log('✅ QR Scanner initialized successfully');
       isCameraInitialized.value = true;
-      
     } catch (e) {
-      print('❌ Error initializing QR Scanner: $e');
+      Get.log('❌ Error initializing QR Scanner: $e');
       errorMessage.value = 'Failed to initialize camera: $e';
       isCameraInitialized.value = false;
     }
@@ -56,20 +55,21 @@ class QrController extends GetxController {
   Future<void> checkCameraPermission() async {
     try {
       PermissionStatus permission = await Permission.camera.status;
-      
+
       if (permission.isDenied) {
         permission = await Permission.camera.request();
       }
-      
+
       hasPermission.value = permission.isGranted;
-      
+
       if (permission.isPermanentlyDenied) {
-        errorMessage.value = 'Camera permission permanently denied. Please enable it in app settings.';
+        errorMessage.value =
+            'Camera permission permanently denied. Please enable it in app settings.';
       }
-      
-      print('📱 Camera permission status: ${permission.toString()}');
+
+      Get.log('📱 Camera permission status: ${permission.toString()}');
     } catch (e) {
-      print('❌ Error checking camera permission: $e');
+      Get.log('❌ Error checking camera permission: $e');
       hasPermission.value = false;
     }
   }
@@ -78,15 +78,15 @@ class QrController extends GetxController {
     try {
       if (capture.barcodes.isNotEmpty) {
         final String code = capture.barcodes.first.rawValue ?? '';
-        
+
         if (code.isNotEmpty && isScanning.value) {
-          print('🎯 QR Code detected: $code');
+          Get.log('🎯 QR Code detected: $code');
           scannedResult.value = code;
           isScanning.value = false;
-          
+
           // Provide haptic feedback
           HapticFeedback.mediumImpact();
-          
+
           // Show success dialog or navigate
           Get.dialog(
             AlertDialog(
@@ -105,10 +105,7 @@ class QrController extends GetxController {
                     ),
                     child: Text(
                       code,
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(fontFamily: 'monospace', fontSize: 14),
                     ),
                   ),
                 ],
@@ -129,30 +126,27 @@ class QrController extends GetxController {
                   },
                   child: Text('Scan Again'),
                 ),
-                TextButton(
-                  onPressed: () => Get.back(),
-                  child: Text('Close'),
-                ),
+                TextButton(onPressed: () => Get.back(), child: Text('Close')),
               ],
             ),
           );
         }
       }
     } catch (e) {
-      print('❌ Error processing QR code: $e');
+      Get.log('❌ Error processing QR code: $e');
       errorMessage.value = 'Error processing QR code: $e';
     }
   }
 
   void startScanning() {
-    print('🔄 Starting QR scanning...');
+    Get.log('🔄 Starting QR scanning...');
     isScanning.value = true;
     scannedResult.value = '';
     errorMessage.value = '';
   }
 
   void stopScanning() {
-    print('⏹️ Stopping QR scanning...');
+    Get.log('⏹️ Stopping QR scanning...');
     isScanning.value = false;
   }
 
@@ -160,9 +154,9 @@ class QrController extends GetxController {
     try {
       await scannerController.toggleTorch();
       isFlashOn.value = !isFlashOn.value;
-      print('💡 Flash toggled: ${isFlashOn.value}');
+      Get.log('💡 Flash toggled: ${isFlashOn.value}');
     } catch (e) {
-      print('❌ Error toggling flash: $e');
+      Get.log('❌ Error toggling flash: $e');
     }
   }
 
@@ -170,21 +164,21 @@ class QrController extends GetxController {
     try {
       await scannerController.switchCamera();
       isFrontCamera.value = !isFrontCamera.value;
-      print('📷 Camera switched: ${isFrontCamera.value ? 'Front' : 'Back'}');
+      Get.log('📷 Camera switched: ${isFrontCamera.value ? 'Front' : 'Back'}');
     } catch (e) {
-      print('❌ Error switching camera: $e');
+      Get.log('❌ Error switching camera: $e');
     }
   }
 
   void resetScanner() {
-    print('🔄 Resetting QR scanner...');
+    Get.log('🔄 Resetting QR scanner...');
     scannedResult.value = '';
     errorMessage.value = '';
     startScanning();
   }
 
   Future<void> retryInitialization() async {
-    print('🔄 Retrying QR scanner initialization...');
+    Get.log('🔄 Retrying QR scanner initialization...');
     isCameraInitialized.value = false;
     errorMessage.value = '';
     await initializeQRScanner();
@@ -194,9 +188,9 @@ class QrController extends GetxController {
   void onClose() {
     try {
       scannerController.dispose();
-      print('🗑️ QR Scanner disposed');
+      Get.log('🗑️ QR Scanner disposed');
     } catch (e) {
-      print('❌ Error disposing scanner: $e');
+      Get.log('❌ Error disposing scanner: $e');
     }
     super.onClose();
   }

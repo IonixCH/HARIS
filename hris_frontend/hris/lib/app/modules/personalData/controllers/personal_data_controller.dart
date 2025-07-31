@@ -2,7 +2,7 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
-import '../../../services/auth_service.dart'; 
+import '../../../services/auth_service.dart';
 import '../../../services/settings_service.dart';
 import '../../../data/providers/api_service.dart';
 import '../../profile/controllers/profile_controller.dart';
@@ -16,7 +16,7 @@ class PersonalDataController extends GetxController {
 
   // Foto profil
   final photoBytes = Rxn<Uint8List>();
-  
+
   // Loading state untuk mencegah multiple API calls
   final isUpdating = false.obs;
 
@@ -41,7 +41,7 @@ class PersonalDataController extends GetxController {
         positionCtrl.text = user.position!;
       }
     }
-    
+
     // Load existing photo if available
     _loadExistingPhoto();
   }
@@ -51,17 +51,17 @@ class PersonalDataController extends GetxController {
       final authService = Get.find<AuthService>();
       final apiService = Get.find<ApiService>();
       final user = authService.currentUser;
-      
+
       if (user?.id != null) {
         final response = await apiService.getEmployeePhotoInfo(
           sessionToken: authService.sessionToken,
           userId: user!.id,
         );
-        
+
         if (response.success && response.data != null) {
           final photoData = response.data!;
           final imageUrl = photoData['image_url'] as String?;
-          
+
           if (imageUrl != null && imageUrl.isNotEmpty) {
             // Download the actual image data
             await _downloadExistingPhoto(imageUrl);
@@ -69,14 +69,14 @@ class PersonalDataController extends GetxController {
         }
       }
     } catch (e) {
-      print('Error loading existing photo: $e');
+      Get.log('Error loading existing photo: $e');
     }
   }
 
   Future<void> _downloadExistingPhoto(String imageUrl) async {
     try {
       final apiService = Get.find<ApiService>();
-      
+
       // Build full URL if needed
       String fullUrl = imageUrl;
       if (!imageUrl.startsWith('http')) {
@@ -84,13 +84,13 @@ class PersonalDataController extends GetxController {
         final baseUrl = settingsService.baseUrl;
         fullUrl = '$baseUrl$imageUrl';
       }
-      
+
       final response = await apiService.downloadImage(fullUrl);
       if (response != null) {
         photoBytes.value = Uint8List.fromList(response);
       }
     } catch (e) {
-      print('Error downloading existing photo: $e');
+      Get.log('Error downloading existing photo: $e');
     }
   }
 
@@ -115,10 +115,13 @@ class PersonalDataController extends GetxController {
 
   Future<void> pickImage() async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+    );
     if (picked != null) {
       final bytes = await picked.readAsBytes();
-      
+
       // Check file size (max 5MB)
       if (bytes.length > 5 * 1024 * 1024) {
         Get.snackbar(
@@ -129,7 +132,7 @@ class PersonalDataController extends GetxController {
         );
         return;
       }
-      
+
       photoBytes.value = bytes;
       Get.snackbar(
         'Success',
@@ -143,14 +146,14 @@ class PersonalDataController extends GetxController {
   Future<void> pickImageFromGallery() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
-      source: ImageSource.gallery, 
-      imageQuality: 40,  // Reduced from 60 to 40 - much smaller
-      maxWidth: 512,     // Reduced from 800 to 512 - faster upload
-      maxHeight: 512,    // Reduced from 800 to 512 - faster upload
+      source: ImageSource.gallery,
+      imageQuality: 40, // Reduced from 60 to 40 - much smaller
+      maxWidth: 512, // Reduced from 800 to 512 - faster upload
+      maxHeight: 512, // Reduced from 800 to 512 - faster upload
     );
     if (picked != null) {
       final bytes = await picked.readAsBytes();
-      
+
       // Reduced file size limit to 1MB for faster upload
       if (bytes.length > 1 * 1024 * 1024) {
         Get.snackbar(
@@ -161,7 +164,7 @@ class PersonalDataController extends GetxController {
         );
         return;
       }
-      
+
       photoBytes.value = bytes;
     }
   }
@@ -169,14 +172,14 @@ class PersonalDataController extends GetxController {
   Future<void> pickImageFromCamera() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
-      source: ImageSource.camera, 
-      imageQuality: 40,  // Reduced from 60 to 40 - much smaller
-      maxWidth: 512,     // Reduced from 800 to 512 - faster upload
-      maxHeight: 512,    // Reduced from 800 to 512 - faster upload
+      source: ImageSource.camera,
+      imageQuality: 40, // Reduced from 60 to 40 - much smaller
+      maxWidth: 512, // Reduced from 800 to 512 - faster upload
+      maxHeight: 512, // Reduced from 800 to 512 - faster upload
     );
     if (picked != null) {
       final bytes = await picked.readAsBytes();
-      
+
       // Reduced file size limit to 1MB for faster upload
       if (bytes.length > 1 * 1024 * 1024) {
         Get.snackbar(
@@ -187,7 +190,7 @@ class PersonalDataController extends GetxController {
         );
         return;
       }
-      
+
       photoBytes.value = bytes;
     }
   }
@@ -196,12 +199,11 @@ class PersonalDataController extends GetxController {
     Get.dialog(
       AlertDialog(
         title: const Text('Remove Photo'),
-        content: const Text('Are you sure you want to remove your profile photo?'),
+        content: const Text(
+          'Are you sure you want to remove your profile photo?',
+        ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
               Get.back();
@@ -213,10 +215,7 @@ class PersonalDataController extends GetxController {
                 colorText: Colors.white,
               );
             },
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Remove', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -229,17 +228,21 @@ class PersonalDataController extends GetxController {
     if (isUpdating.value) {
       return;
     }
-    
+
     try {
       isUpdating.value = true;
-      
+
       final authService = Get.find<AuthService>();
       final apiService = Get.find<ApiService>();
       final user = authService.currentUser;
-      
+
       if (user?.id == null) {
-        Get.snackbar('Error', 'User ID not found', 
-                     backgroundColor: Colors.red, colorText: Colors.white);
+        Get.snackbar(
+          'Error',
+          'User ID not found',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
         return;
       }
 
@@ -255,27 +258,32 @@ class PersonalDataController extends GetxController {
           colorText: Colors.white,
           duration: const Duration(seconds: 2),
         );
-        
+
         try {
-          final photoResponse = await apiService.uploadEmployeePhoto(
-            sessionToken: authService.sessionToken,
-            userId: user!.id,
-            photoBytes: photoBytes.value!,
-            fileName: 'profile_${user.id}_${DateTime.now().millisecondsSinceEpoch}.jpg',
-          ).timeout(const Duration(seconds: 15)); // Reduced from 30 to 15 seconds
-          
+          final photoResponse = await apiService
+              .uploadEmployeePhoto(
+                sessionToken: authService.sessionToken,
+                userId: user!.id,
+                photoBytes: photoBytes.value!,
+                fileName:
+                    'profile_${user.id}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+              )
+              .timeout(
+                const Duration(seconds: 15),
+              ); // Reduced from 30 to 15 seconds
+
           if (photoResponse.success) {
             hasChanges = true;
-            
+
             // Add small delay to ensure backend has finished processing
             await Future.delayed(const Duration(milliseconds: 500));
-            
+
             // Refresh foto di ProfileController dari server
             final profileCtrl = Get.find<ProfileController>();
             await profileCtrl.refreshPhoto();
           } else {
             Get.snackbar(
-              'Upload Failed', 
+              'Upload Failed',
               'Photo upload failed. Please try again with a smaller image.',
               backgroundColor: Colors.red,
               colorText: Colors.white,
@@ -284,7 +292,7 @@ class PersonalDataController extends GetxController {
           }
         } catch (e) {
           Get.snackbar(
-            'Upload Failed', 
+            'Upload Failed',
             'Photo upload failed. Please check your internet connection.',
             backgroundColor: Colors.red,
             colorText: Colors.white,
@@ -295,13 +303,13 @@ class PersonalDataController extends GetxController {
 
       // Prepare update data for basic profile fields
       final updateData = <String, dynamic>{};
-      
+
       // Update name if changed
       final fullName = fullNameCtrl.text.trim();
       if (fullName.isNotEmpty && fullName != user?.name) {
         updateData['name'] = fullName;
       }
-      
+
       // Update username if changed
       final username = usernameCtrl.text.trim();
       if (username.isNotEmpty && username != user?.username) {
@@ -319,57 +327,73 @@ class PersonalDataController extends GetxController {
 
         if (response.success) {
           hasChanges = true;
-          
+
           // Update local data
           final profileCtrl = Get.find<ProfileController>();
-          
+
           // Update nama jika berubah
           if (updateData.containsKey('name')) {
             profileCtrl.updateName(fullName);
           }
-          
-          // Update username jika berubah 
+
+          // Update username jika berubah
           if (updateData.containsKey('username')) {
-            print('Username updated to: $username');
+            Get.log('Username updated to: $username');
           }
 
           // PENTING: Refresh data user dari server untuk sinkronisasi
           try {
             await _refreshUserData();
           } catch (e) {
-            print('Failed to refresh user data: $e');
+            Get.log('Failed to refresh user data: $e');
           }
         } else {
-          Get.snackbar('Error', response.message, 
-                       backgroundColor: Colors.red, colorText: Colors.white);
+          Get.snackbar(
+            'Error',
+            response.message,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
           return;
         }
       }
 
       if (hasChanges) {
-        Get.snackbar('Success', 'Profile updated successfully', 
-                     backgroundColor: Colors.green, colorText: Colors.white);
+        Get.snackbar(
+          'Success',
+          'Profile updated successfully',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
         Get.back(); // Only this Get.back() to close the page
       } else {
-        Get.snackbar('Info', 'No changes to update', 
-                     backgroundColor: Colors.orange, colorText: Colors.white);
+        Get.snackbar(
+          'Info',
+          'No changes to update',
+          backgroundColor: Colors.orange,
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to update profile: ${e.toString()}', 
-                   backgroundColor: Colors.red, colorText: Colors.white);
+      Get.snackbar(
+        'Error',
+        'Failed to update profile: ${e.toString()}',
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
     } finally {
       isUpdating.value = false;
     }
   }
-  
+
   /// Refresh user data from server after successful update
   Future<void> _refreshUserData() async {
     try {
       final authService = Get.find<AuthService>();
-      
+
       // Refresh user data from server
       await authService.refreshUser();
-      
+
       // Update the text controllers with fresh data
       final user = authService.currentUser;
       if (user != null) {
@@ -386,13 +410,13 @@ class PersonalDataController extends GetxController {
           positionCtrl.text = user.position!;
         }
       }
-      
+
       // Refresh ProfileController data
       final profileCtrl = Get.find<ProfileController>();
-      await profileCtrl.refreshProfile(); // This will reload user data and photo from server
-      
+      await profileCtrl
+          .refreshProfile(); // This will reload user data and photo from server
     } catch (e) {
-      print('Error refreshing user data: $e');
+      Get.log('Error refreshing user data: $e');
     }
   }
 }

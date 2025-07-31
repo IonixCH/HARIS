@@ -101,7 +101,7 @@ class _SlideDetailViewState extends State<SlideDetailView> {
 
   Widget _buildSlideContent() {
     if (slide == null) return const SizedBox();
-    print('DEBUG SLIDE OBJECT:');
+    Get.log('DEBUG SLIDE OBJECT:');
     print(slide);
     final type = (slide!['type'] ?? '').toLowerCase();
     if (type.contains('video')) {

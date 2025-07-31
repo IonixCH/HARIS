@@ -41,11 +41,11 @@ class AuthController extends GetxController {
         retries++;
       }
 
-      print('🔍 AuthController: Checking initial auth state...');
-      print('🔍 AuthService.isInitialized: ${_authService.isInitialized}');
-      print('🔍 AuthService.isLoggedIn: ${_authService.isLoggedIn}');
-      print('🔍 CurrentUser: ${_authService.currentUser?.name}');
-      print(
+      Get.log('🔍 AuthController: Checking initial auth state...');
+      Get.log('🔍 AuthService.isInitialized: ${_authService.isInitialized}');
+      Get.log('🔍 AuthService.isLoggedIn: ${_authService.isLoggedIn}');
+      Get.log('🔍 CurrentUser: ${_authService.currentUser?.name}');
+      Get.log(
         '🔍 SessionToken: ${_authService.sessionToken.isNotEmpty ? "Present" : "Missing"}',
       );
 
@@ -53,19 +53,19 @@ class AuthController extends GetxController {
           _authService.currentUser != null &&
           _authService.sessionToken.isNotEmpty &&
           _authService.currentUser!.id > 0) {
-        print('✅ User fully authenticated, redirecting to home');
+        Get.log('✅ User fully authenticated, redirecting to home');
         Future.delayed(Duration(milliseconds: 100), () {
           try {
             Get.offAllNamed('/home');
           } catch (e) {
-            print('Navigation error: $e');
+            Get.log('Navigation error: $e');
           }
         });
       } else {
-        print('ℹ️ User not authenticated, staying on auth page');
+        Get.log('ℹ️ User not authenticated, staying on auth page');
       }
     } catch (e) {
-      print('❌ Error checking initial auth state: $e');
+      Get.log('❌ Error checking initial auth state: $e');
     }
   }
 
@@ -163,23 +163,23 @@ class AuthController extends GetxController {
     errorMessage.value = '';
 
     try {
-      print('🔐 Starting login process...');
+      Get.log('🔐 Starting login process...');
       final response = await _authService.login(
         emailController.text.trim(),
         passwordController.text,
       );
 
-      print('🔐 Login response: ${response.success} - ${response.message}');
+      Get.log('🔐 Login response: ${response.success} - ${response.message}');
 
       if (response.success) {
-        print('✅ Login successful, user: ${response.data?.name}');
+        Get.log('✅ Login successful, user: ${response.data?.name}');
 
         // Use Future.delayed for safe navigation after login
         Future.delayed(Duration(milliseconds: 100), () {
           try {
             Get.offAllNamed('/home');
           } catch (e) {
-            print('Login navigation error: $e');
+            Get.log('Login navigation error: $e');
             // Fallback navigation
             Future.delayed(Duration(milliseconds: 200), () {
               Get.offAllNamed('/home');
@@ -187,11 +187,15 @@ class AuthController extends GetxController {
           }
         });
       } else {
-        print('❌ Login failed: ${response.message}');
+        Get.log('❌ Login failed: ${response.message}');
         // Deteksi jika pesan error mengandung HTML atau response tidak sesuai JSON
         final msg = response.message;
-        if (msg != null && (msg.contains('<!DOCTYPE html>') || msg.contains('<html') || msg.contains('Server mengembalikan HTML'))) {
-          errorMessage.value = 'Login failed: Username or password is incorrect.';
+        if (msg != null &&
+            (msg.contains('<!DOCTYPE html>') ||
+                msg.contains('<html') ||
+                msg.contains('Server mengembalikan HTML'))) {
+          errorMessage.value =
+              'Login failed: Username or password is incorrect.';
           Get.snackbar(
             'Login Failed',
             'Login failed: Username or password is incorrect.',
@@ -200,7 +204,8 @@ class AuthController extends GetxController {
             duration: const Duration(seconds: 3),
           );
         } else {
-          errorMessage.value = msg ?? 'Login failed: Username or password is incorrect.';
+          errorMessage.value =
+              msg ?? 'Login failed: Username or password is incorrect.';
           Get.snackbar(
             'Login Failed',
             errorMessage.value,
@@ -227,7 +232,7 @@ class AuthController extends GetxController {
     errorMessage.value = '';
 
     // Tambahkan print di sini
-    print('Register phone: ${phoneController.text.trim()}');
+    Get.log('Register phone: ${phoneController.text.trim()}');
 
     try {
       final response = await _authService.register(
@@ -245,13 +250,16 @@ class AuthController extends GetxController {
           try {
             Get.offAllNamed('/home');
           } catch (e) {
-            print('Registration navigation error: $e');
+            Get.log('Registration navigation error: $e');
           }
         });
       } else {
         // Deteksi jika pesan error mengandung HTML atau response tidak sesuai JSON
         final msg = response.message;
-        if (msg != null && (msg.contains('<!DOCTYPE html>') || msg.contains('<html') || msg.contains('Server mengembalikan HTML'))) {
+        if (msg != null &&
+            (msg.contains('<!DOCTYPE html>') ||
+                msg.contains('<html') ||
+                msg.contains('Server mengembalikan HTML'))) {
           errorMessage.value = 'Please Fill all field';
           Get.snackbar(
             'Registration Failed',
@@ -292,7 +300,7 @@ class AuthController extends GetxController {
       Get.offAllNamed('/auth');
     } catch (e) {
       // Just log error, don't show snackbar during logout
-      print('Logout error: $e');
+      Get.log('Logout error: $e');
       // Still redirect to login even if logout fails
       Get.offAllNamed('/auth');
     }

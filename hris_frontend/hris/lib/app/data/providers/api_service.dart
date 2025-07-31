@@ -11,16 +11,19 @@ import '../../services/settings_service.dart';
 import '../../services/auth_service.dart';
 
 class ApiService extends GetxService {
-
   // Fetch course detail (slides & progress) from Odoo
-  Future<ApiResponse<Map<String, dynamic>>> fetchCourseDetailFromOdoo(dynamic courseId) async {
+  Future<ApiResponse<Map<String, dynamic>>> fetchCourseDetailFromOdoo(
+    dynamic courseId,
+  ) async {
     try {
       final url = '$baseUrl/api/elearning/course_detail';
-      final response = await _client.post(
-        Uri.parse(url),
-        headers: _headers,
-        body: '{"course_id": $courseId}',
-      ).timeout(timeoutDuration);
+      final response = await _client
+          .post(
+            Uri.parse(url),
+            headers: _headers,
+            body: '{"course_id": $courseId}',
+          )
+          .timeout(timeoutDuration);
       if (response.body.isEmpty) {
         return ApiResponse<Map<String, dynamic>>(
           success: false,
@@ -29,7 +32,8 @@ class ApiService extends GetxService {
       }
       final data = json.decode(response.body);
       final result = data['result'] ?? data;
-      if (response.statusCode == 200 && (result['success'] == true || result['success'] == null)) {
+      if (response.statusCode == 200 &&
+          (result['success'] == true || result['success'] == null)) {
         return ApiResponse<Map<String, dynamic>>(
           success: true,
           message: result['message'] ?? 'Request successful',
@@ -55,11 +59,13 @@ class ApiService extends GetxService {
   Future<ApiResponse<List<Map<String, dynamic>>>> fetchCoursesFromOdoo() async {
     try {
       final url = '$baseUrl$odooCourseEndpoint';
-      final response = await _client.post(
-        Uri.parse(url),
-        headers: _headers,
-        body: '{}', // Odoo type='json' biasanya butuh body meski kosong
-      ).timeout(timeoutDuration);
+      final response = await _client
+          .post(
+            Uri.parse(url),
+            headers: _headers,
+            body: '{}', // Odoo type='json' biasanya butuh body meski kosong
+          )
+          .timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
         return ApiResponse<List<Map<String, dynamic>>>(
@@ -72,16 +78,19 @@ class ApiService extends GetxService {
       if (response.headers['content-type']?.contains('text/html') == true) {
         return ApiResponse<List<Map<String, dynamic>>>(
           success: false,
-          message: 'Server returned HTML instead of JSON. Endpoint $url tidak mengembalikan JSON. Cek endpoint Odoo Anda!',
+          message:
+              'Server returned HTML instead of JSON. Endpoint $url tidak mengembalikan JSON. Cek endpoint Odoo Anda!',
         );
       }
 
       final data = json.decode(response.body);
       // Odoo type='json' biasanya return {'result': {success:..., data:...}}
       final result = data['result'] ?? data;
-      if (response.statusCode == 200 && (result['success'] == true || result['success'] == null)) {
+      if (response.statusCode == 200 &&
+          (result['success'] == true || result['success'] == null)) {
         final List<dynamic> rawList = result['data'] ?? result;
-        final List<Map<String, dynamic>> courseList = rawList.cast<Map<String, dynamic>>();
+        final List<Map<String, dynamic>> courseList = rawList
+            .cast<Map<String, dynamic>>();
         return ApiResponse<List<Map<String, dynamic>>>(
           success: true,
           message: result['message'] ?? 'Request successful',
@@ -105,23 +114,26 @@ class ApiService extends GetxService {
       );
     }
   }
+
   final SettingsService _settingsService = Get.find<SettingsService>();
-  
+
   String get baseUrl => _settingsService.fullApiUrl;
-  static const Duration timeoutDuration = Duration(milliseconds: AppConstants.connectTimeout);
-  
+  static const Duration timeoutDuration = Duration(
+    milliseconds: AppConstants.connectTimeout,
+  );
+
   final http.Client _client = http.Client();
 
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
 
   Map<String, String> _headersWithAuth(String sessionToken) => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $sessionToken',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $sessionToken',
+  };
 
   @override
   void onClose() {
@@ -135,11 +147,17 @@ class ApiService extends GetxService {
   ) async {
     try {
       final response = await request().timeout(timeoutDuration);
-      
-      developer.log('Response status: ${response.statusCode}', name: 'ApiService');
-      developer.log('Response headers: ${response.headers}', name: 'ApiService');
+
+      developer.log(
+        'Response status: ${response.statusCode}',
+        name: 'ApiService',
+      );
+      developer.log(
+        'Response headers: ${response.headers}',
+        name: 'ApiService',
+      );
       developer.log('Response body: ${response.body}', name: 'ApiService');
-      
+
       if (response.body.isEmpty) {
         return ApiResponse<T>(
           success: false,
@@ -151,16 +169,20 @@ class ApiService extends GetxService {
       if (response.headers['content-type']?.contains('text/html') == true) {
         return ApiResponse<T>(
           success: false,
-          message: 'Server mengembalikan HTML alih-alih JSON. Periksa URL server dan pastikan endpoint API ada.',
+          message:
+              'Server mengembalikan HTML alih-alih JSON. Periksa URL server dan pastikan endpoint API ada.',
         );
       }
 
       final data = json.decode(response.body);
-      
+
       // Handle 401 Unauthorized globally
       if (response.statusCode == 401) {
-        developer.log('Unauthorized access - redirecting to login', name: 'ApiService');
-        
+        developer.log(
+          'Unauthorized access - redirecting to login',
+          name: 'ApiService',
+        );
+
         // Clear session and navigate to login
         try {
           final authService = Get.find<AuthService>();
@@ -168,18 +190,18 @@ class ApiService extends GetxService {
         } catch (e) {
           developer.log('Error clearing auth session: $e', name: 'ApiService');
         }
-        
+
         Get.offAllNamed('/auth');
-        
+
         return ApiResponse<T>(
           success: false,
           message: data['message'] ?? 'Session expired. Please login again.',
         );
       }
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         final rawData = data['data'];
-        
+
         if (rawData != null) {
           final parsedData = parser(rawData);
           return ApiResponse<T>(
@@ -204,13 +226,15 @@ class ApiService extends GetxService {
       developer.log('Request timeout', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Proses memakan waktu terlalu lama. Periksa koneksi internet Anda dan coba lagi.',
+        message:
+            'Proses memakan waktu terlalu lama. Periksa koneksi internet Anda dan coba lagi.',
       );
     } on SocketException catch (e) {
       developer.log('Network connection error: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Tidak ada koneksi internet. Periksa pengaturan jaringan Anda.',
+        message:
+            'Tidak ada koneksi internet. Periksa pengaturan jaringan Anda.',
       );
     } on HttpException catch (e) {
       developer.log('HTTP error occurred: $e', name: 'ApiService');
@@ -222,7 +246,8 @@ class ApiService extends GetxService {
       developer.log('Invalid response format: $e', name: 'ApiService');
       return ApiResponse<T>(
         success: false,
-        message: 'Respons server tidak valid. Server mungkin mengembalikan HTML alih-alih JSON.',
+        message:
+            'Respons server tidak valid. Server mungkin mengembalikan HTML alih-alih JSON.',
       );
     } on http.ClientException catch (e) {
       developer.log('Client connection error: $e', name: 'ApiService');
@@ -248,7 +273,7 @@ class ApiService extends GetxService {
       );
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200) {
         return ApiResponse<String>(
           success: true,
@@ -301,11 +326,13 @@ class ApiService extends GetxService {
   // Logout (with session)
   Future<ApiResponse<String>> logout(String sessionId) async {
     try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl${AppConstants.logoutEndpoint}'),
-        headers: _headersWithAuth(sessionId),
-      ).timeout(timeoutDuration);
-      
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl${AppConstants.logoutEndpoint}'),
+            headers: _headersWithAuth(sessionId),
+          )
+          .timeout(timeoutDuration);
+
       if (response.body.isEmpty) {
         return ApiResponse<String>(
           success: false,
@@ -314,7 +341,7 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         return ApiResponse<String>(
           success: true,
@@ -347,7 +374,9 @@ class ApiService extends GetxService {
   }
 
   // Attendance Dashboard
-  Future<ApiResponse<AttendanceDashboard>> getAttendanceDashboard(String sessionToken) async {
+  Future<ApiResponse<AttendanceDashboard>> getAttendanceDashboard(
+    String sessionToken,
+  ) async {
     return _handleRequest<AttendanceDashboard>(
       () => _client.get(
         Uri.parse('$baseUrl${AppConstants.attendanceDashboardEndpoint}'),
@@ -358,14 +387,18 @@ class ApiService extends GetxService {
   }
 
   // Toggle Check-in/Check-out
-  Future<ApiResponse<CheckInOutResponse>> toggleCheckInOut(String sessionToken) async {
+  Future<ApiResponse<CheckInOutResponse>> toggleCheckInOut(
+    String sessionToken,
+  ) async {
     try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/attendance/toggle'),
-        headers: _headersWithAuth(sessionToken),
-        body: json.encode({}),
-      ).timeout(Duration(seconds: 15));
-      
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/attendance/toggle'),
+            headers: _headersWithAuth(sessionToken),
+            body: json.encode({}),
+          )
+          .timeout(Duration(seconds: 15));
+
       if (response.body.isEmpty) {
         return ApiResponse<CheckInOutResponse>(
           success: false,
@@ -374,10 +407,10 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         final rawData = data['data'];
-        
+
         if (rawData != null) {
           final parsedData = CheckInOutResponse.fromJson(rawData);
           return ApiResponse<CheckInOutResponse>(
@@ -423,12 +456,14 @@ class ApiService extends GetxService {
         'notes': notes,
       };
 
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/attendance/toggle'),
-        headers: _headersWithAuth(sessionToken),
-        body: json.encode(requestBody),
-      ).timeout(Duration(seconds: 15));
-      
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/attendance/toggle'),
+            headers: _headersWithAuth(sessionToken),
+            body: json.encode(requestBody),
+          )
+          .timeout(Duration(seconds: 15));
+
       if (response.body.isEmpty) {
         return ApiResponse<CheckInOutResponse>(
           success: false,
@@ -437,10 +472,10 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         final rawData = data['data'];
-        
+
         if (rawData != null) {
           final parsedData = CheckInOutResponse.fromJson(rawData);
           return ApiResponse<CheckInOutResponse>(
@@ -472,10 +507,9 @@ class ApiService extends GetxService {
   // Get Departments
   Future<ApiResponse<List<Map<String, dynamic>>>> getDepartments() async {
     try {
-      final response = await _client.get(
-        Uri.parse('$baseUrl/api/departments'),
-        headers: _headers,
-      ).timeout(timeoutDuration);
+      final response = await _client
+          .get(Uri.parse('$baseUrl/api/departments'), headers: _headers)
+          .timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
         return ApiResponse<List<Map<String, dynamic>>>(
@@ -485,7 +519,7 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         final departmentList = List<Map<String, dynamic>>.from(data['data']);
         return ApiResponse<List<Map<String, dynamic>>>(
@@ -508,12 +542,14 @@ class ApiService extends GetxService {
   }
 
   // Submit Leave Request
-  Future<ApiResponse<Map<String, dynamic>>> submitLeaveRequest(Map<String, dynamic> leaveData) async {
+  Future<ApiResponse<Map<String, dynamic>>> submitLeaveRequest(
+    Map<String, dynamic> leaveData,
+  ) async {
     try {
       // Get session token from AuthService
       final authService = Get.find<AuthService>();
       final sessionToken = authService.sessionToken;
-      
+
       if (sessionToken.isEmpty) {
         developer.log('❌ No session token found', name: 'ApiService');
         return ApiResponse<Map<String, dynamic>>(
@@ -521,23 +557,31 @@ class ApiService extends GetxService {
           message: 'Session token not found. Please login again.',
         );
       }
-      
-      developer.log('📤 Submitting leave with token: ${sessionToken.substring(0, 10)}...', name: 'ApiService');
+
+      developer.log(
+        '📤 Submitting leave with token: ${sessionToken.substring(0, 10)}...',
+        name: 'ApiService',
+      );
       developer.log('📋 Leave data: $leaveData', name: 'ApiService');
-      
+
       final uri = Uri.parse('$baseUrl/api/leaves');
       final headers = _headersWithAuth(sessionToken);
-      
+
       developer.log('🌐 Request URL: $uri', name: 'ApiService');
       developer.log('📨 Request headers: $headers', name: 'ApiService');
-      
-      final response = await _client.post(
-        uri,
-        headers: headers, // Fix: Use headers with auth token
-        body: json.encode(leaveData),
-      ).timeout(Duration(seconds: 30)); // Increase timeout to 30 seconds
 
-      developer.log('📥 Response status: ${response.statusCode}', name: 'ApiService');
+      final response = await _client
+          .post(
+            uri,
+            headers: headers, // Fix: Use headers with auth token
+            body: json.encode(leaveData),
+          )
+          .timeout(Duration(seconds: 30)); // Increase timeout to 30 seconds
+
+      developer.log(
+        '📥 Response status: ${response.statusCode}',
+        name: 'ApiService',
+      );
       developer.log('📄 Response body: ${response.body}', name: 'ApiService');
 
       if (response.body.isEmpty) {
@@ -550,9 +594,12 @@ class ApiService extends GetxService {
 
       final data = json.decode(response.body);
       developer.log('✅ Parsed response data: $data', name: 'ApiService');
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
-        developer.log('🎉 Leave request submitted successfully!', name: 'ApiService');
+        developer.log(
+          '🎉 Leave request submitted successfully!',
+          name: 'ApiService',
+        );
         return ApiResponse<Map<String, dynamic>>(
           success: true,
           message: data['message'] ?? 'Leave request submitted successfully',
@@ -560,12 +607,16 @@ class ApiService extends GetxService {
         );
       } else {
         developer.log('❌ Server error: ${data['message']}', name: 'ApiService');
-        developer.log('🔍 Response status: ${response.statusCode}', name: 'ApiService');
+        developer.log(
+          '🔍 Response status: ${response.statusCode}',
+          name: 'ApiService',
+        );
         developer.log('📄 Full response: $data', name: 'ApiService');
-        
+
         // Forward backend error message directly
-        String backendMessage = data['message'] ?? 'Failed to submit leave request';
-        
+        String backendMessage =
+            data['message'] ?? 'Failed to submit leave request';
+
         return ApiResponse<Map<String, dynamic>>(
           success: false,
           message: backendMessage,
@@ -575,13 +626,15 @@ class ApiService extends GetxService {
       developer.log('Submit leave request timeout', name: 'ApiService');
       return ApiResponse<Map<String, dynamic>>(
         success: false,
-        message: 'Proses memakan waktu terlalu lama. Permohonan cuti mungkin sudah diproses. Silakan periksa riwayat cuti Anda.',
+        message:
+            'Proses memakan waktu terlalu lama. Permohonan cuti mungkin sudah diproses. Silakan periksa riwayat cuti Anda.',
       );
     } on SocketException catch (e) {
       developer.log('Submit leave network error: $e', name: 'ApiService');
       return ApiResponse<Map<String, dynamic>>(
         success: false,
-        message: 'Koneksi internet bermasalah. Periksa koneksi internet Anda dan coba lagi.',
+        message:
+            'Koneksi internet bermasalah. Periksa koneksi internet Anda dan coba lagi.',
       );
     } on HttpException catch (e) {
       developer.log('Submit leave HTTP error: $e', name: 'ApiService');
@@ -591,14 +644,17 @@ class ApiService extends GetxService {
       );
     } catch (e) {
       developer.log('Submit leave unexpected error: $e', name: 'ApiService');
-      
+
       // If we got a ClientException but suspect the request might have succeeded,
       // let's give a more helpful error message
-      String errorMessage = 'Terjadi kesalahan yang tidak terduga: ${e.toString()}';
-      if (e.toString().contains('ClientException') || e.toString().contains('Failed to fetch')) {
-        errorMessage = 'Terjadi gangguan koneksi. Permohonan cuti mungkin sudah berhasil dikirim. Silakan periksa riwayat cuti untuk memastikan.';
+      String errorMessage =
+          'Terjadi kesalahan yang tidak terduga: ${e.toString()}';
+      if (e.toString().contains('ClientException') ||
+          e.toString().contains('Failed to fetch')) {
+        errorMessage =
+            'Terjadi gangguan koneksi. Permohonan cuti mungkin sudah berhasil dikirim. Silakan periksa riwayat cuti untuk memastikan.';
       }
-      
+
       return ApiResponse<Map<String, dynamic>>(
         success: false,
         message: errorMessage,
@@ -612,16 +668,20 @@ class ApiService extends GetxService {
       // Get session token from AuthService for authenticated request
       final authService = Get.find<AuthService>();
       final sessionToken = authService.sessionToken;
-      
+
       // Use authenticated headers if token is available
-      final headers = sessionToken.isNotEmpty ? _headersWithAuth(sessionToken) : _headers;
-      
-      developer.log('📋 Getting leave types with auth: ${sessionToken.isNotEmpty}', name: 'ApiService');
-      
-      final response = await _client.get(
-        Uri.parse('$baseUrl/api/leave-types'),
-        headers: headers,
-      ).timeout(timeoutDuration);
+      final headers = sessionToken.isNotEmpty
+          ? _headersWithAuth(sessionToken)
+          : _headers;
+
+      developer.log(
+        '📋 Getting leave types with auth: ${sessionToken.isNotEmpty}',
+        name: 'ApiService',
+      );
+
+      final response = await _client
+          .get(Uri.parse('$baseUrl/api/leave-types'), headers: headers)
+          .timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
         developer.log('❌ Empty response for leave types', name: 'ApiService');
@@ -633,17 +693,23 @@ class ApiService extends GetxService {
 
       final data = json.decode(response.body);
       developer.log('📥 Leave types response: $data', name: 'ApiService');
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         final leaveTypesList = List<Map<String, dynamic>>.from(data['data']);
-        developer.log('✅ Retrieved ${leaveTypesList.length} leave types', name: 'ApiService');
+        developer.log(
+          '✅ Retrieved ${leaveTypesList.length} leave types',
+          name: 'ApiService',
+        );
         return ApiResponse<List<Map<String, dynamic>>>(
           success: true,
           message: data['message'] ?? 'Leave types retrieved successfully',
           data: leaveTypesList,
         );
       } else {
-        developer.log('❌ Leave types API error: ${data['message']}', name: 'ApiService');
+        developer.log(
+          '❌ Leave types API error: ${data['message']}',
+          name: 'ApiService',
+        );
         return ApiResponse<List<Map<String, dynamic>>>(
           success: false,
           message: data['message'] ?? 'Failed to retrieve leave types',
@@ -660,13 +726,15 @@ class ApiService extends GetxService {
 
   // === OVERTIME METHODS === //
 
-  // Submit Overtime Request  
-  Future<ApiResponse<Map<String, dynamic>>> submitOvertimeRequest(Map<String, dynamic> overtimeData) async {
+  // Submit Overtime Request
+  Future<ApiResponse<Map<String, dynamic>>> submitOvertimeRequest(
+    Map<String, dynamic> overtimeData,
+  ) async {
     try {
       // Get session token from AuthService
       final authService = Get.find<AuthService>();
       final sessionToken = authService.sessionToken;
-      
+
       if (sessionToken.isEmpty) {
         developer.log('❌ No session token found', name: 'ApiService');
         return ApiResponse<Map<String, dynamic>>(
@@ -674,17 +742,25 @@ class ApiService extends GetxService {
           message: 'Session token not found. Please login again.',
         );
       }
-      
-      developer.log('📤 Submitting overtime with token: ${sessionToken.substring(0, 10)}...', name: 'ApiService');
+
+      developer.log(
+        '📤 Submitting overtime with token: ${sessionToken.substring(0, 10)}...',
+        name: 'ApiService',
+      );
       developer.log('📋 Overtime data: $overtimeData', name: 'ApiService');
 
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/overtime/submit'),
-        headers: _headersWithAuth(sessionToken),
-        body: json.encode(overtimeData),
-      ).timeout(Duration(seconds: 30));
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/overtime/submit'),
+            headers: _headersWithAuth(sessionToken),
+            body: json.encode(overtimeData),
+          )
+          .timeout(Duration(seconds: 30));
 
-      developer.log('📥 Response status: ${response.statusCode}', name: 'ApiService');
+      developer.log(
+        '📥 Response status: ${response.statusCode}',
+        name: 'ApiService',
+      );
       developer.log('📄 Response body: ${response.body}', name: 'ApiService');
 
       if (response.body.isEmpty) {
@@ -695,7 +771,7 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         return ApiResponse<Map<String, dynamic>>(
           success: true,
@@ -723,16 +799,20 @@ class ApiService extends GetxService {
       // Get session token from AuthService for authenticated request
       final authService = Get.find<AuthService>();
       final sessionToken = authService.sessionToken;
-      
-      // Use authenticated headers if token is available
-      final headers = sessionToken.isNotEmpty ? _headersWithAuth(sessionToken) : _headers;
-      
-      developer.log('📋 Getting overtime types with auth: ${sessionToken.isNotEmpty}', name: 'ApiService');
 
-      final response = await _client.get(
-        Uri.parse('$baseUrl/api/overtime-types'),
-        headers: headers,
-      ).timeout(timeoutDuration);
+      // Use authenticated headers if token is available
+      final headers = sessionToken.isNotEmpty
+          ? _headersWithAuth(sessionToken)
+          : _headers;
+
+      developer.log(
+        '📋 Getting overtime types with auth: ${sessionToken.isNotEmpty}',
+        name: 'ApiService',
+      );
+
+      final response = await _client
+          .get(Uri.parse('$baseUrl/api/overtime-types'), headers: headers)
+          .timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
         return ApiResponse<List<Map<String, dynamic>>>(
@@ -742,9 +822,10 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
-        List<Map<String, dynamic>> overtimeTypes = List<Map<String, dynamic>>.from(data['data']);
+        List<Map<String, dynamic>> overtimeTypes =
+            List<Map<String, dynamic>>.from(data['data']);
         return ApiResponse<List<Map<String, dynamic>>>(
           success: true,
           message: data['message'] ?? 'Overtime types retrieved successfully',
@@ -765,8 +846,10 @@ class ApiService extends GetxService {
       } else if (e is FormatException) {
         errorMessage = 'Invalid response format';
       }
-      
-      print('❌ API Error (getOvertimeTypes): $errorMessage - ${e.toString()}');
+
+      Get.log(
+        '❌ API Error (getOvertimeTypes): $errorMessage - ${e.toString()}',
+      );
       return ApiResponse<List<Map<String, dynamic>>>(
         success: false,
         message: errorMessage,
@@ -783,14 +866,16 @@ class ApiService extends GetxService {
     required String sessionToken,
   }) async {
     try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/auth/change-password'),
-        headers: _headersWithAuth(sessionToken),
-        body: json.encode({
-          'current_password': currentPassword,
-          'new_password': newPassword,
-        }),
-      ).timeout(timeoutDuration);
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/auth/change-password'),
+            headers: _headersWithAuth(sessionToken),
+            body: json.encode({
+              'current_password': currentPassword,
+              'new_password': newPassword,
+            }),
+          )
+          .timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
         return ApiResponse<Map<String, dynamic>>(
@@ -800,7 +885,7 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       // Handle 401 Unauthorized
       if (response.statusCode == 401) {
         try {
@@ -810,13 +895,13 @@ class ApiService extends GetxService {
           developer.log('Error clearing auth session: $e', name: 'ApiService');
         }
         Get.offAllNamed('/auth');
-        
+
         return ApiResponse<Map<String, dynamic>>(
           success: false,
           message: data['message'] ?? 'Session expired. Please login again.',
         );
       }
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         return ApiResponse<Map<String, dynamic>>(
           success: true,
@@ -844,14 +929,16 @@ class ApiService extends GetxService {
     required String reason,
   }) async {
     try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/resignation'),
-        headers: _headersWithAuth(sessionToken),
-        body: json.encode({
-          'resign_date': resignDate.toIso8601String(),
-          'reason': reason,
-        }),
-      ).timeout(timeoutDuration);
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/resignation'),
+            headers: _headersWithAuth(sessionToken),
+            body: json.encode({
+              'resign_date': resignDate.toIso8601String(),
+              'reason': reason,
+            }),
+          )
+          .timeout(timeoutDuration);
 
       if (response.body.isEmpty) {
         return ApiResponse<Map<String, dynamic>>(
@@ -861,7 +948,7 @@ class ApiService extends GetxService {
       }
 
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
         return ApiResponse<Map<String, dynamic>>(
           success: true,
@@ -917,10 +1004,7 @@ class ApiService extends GetxService {
       () => _client.post(
         Uri.parse('$baseUrl/api/attendance/office-location'),
         headers: _headersWithAuth(sessionToken),
-        body: json.encode({
-          'latitude': latitude,
-          'longitude': longitude,
-        }),
+        body: json.encode({'latitude': latitude, 'longitude': longitude}),
       ),
       (data) => data,
     );
@@ -963,7 +1047,9 @@ class ApiService extends GetxService {
   }) async {
     return _handleRequest<List<dynamic>>(
       () => _client.get(
-        Uri.parse('$baseUrl/api/attendance/history?start_date=$startDate&end_date=$endDate'),
+        Uri.parse(
+          '$baseUrl/api/attendance/history?start_date=$startDate&end_date=$endDate',
+        ),
         headers: _headersWithAuth(sessionToken),
       ),
       (data) {
@@ -973,7 +1059,9 @@ class ApiService extends GetxService {
   }
 
   // Get leave history
-  Future<ApiResponse<List<dynamic>>> getLeaveHistory(String sessionToken) async {
+  Future<ApiResponse<List<dynamic>>> getLeaveHistory(
+    String sessionToken,
+  ) async {
     return _handleRequest<List<dynamic>>(
       () => _client.get(
         Uri.parse('$baseUrl/api/leave/history'),
@@ -993,65 +1081,68 @@ class ApiService extends GetxService {
     required String fileName,
   }) async {
     try {
-      print('API: Starting photo upload - Size: ${(photoBytes.length / 1024).toStringAsFixed(1)} KB');
-      
+      Get.log(
+        'API: Starting photo upload - Size: ${(photoBytes.length / 1024).toStringAsFixed(1)} KB',
+      );
+
       final uri = Uri.parse('$baseUrl/api/employees/$userId/photo');
       final request = http.MultipartRequest('POST', uri);
-      
+
       // Add headers with optimized settings
       final headers = _headersWithAuth(sessionToken);
       headers['Connection'] = 'keep-alive'; // Reuse connection
       headers.forEach((key, value) {
         request.headers[key] = value;
       });
-      
+
       // Add file - simpler version without content type
       request.files.add(
-        http.MultipartFile.fromBytes(
-          'photo',
-          photoBytes,
-          filename: fileName,
-        ),
+        http.MultipartFile.fromBytes('photo', photoBytes, filename: fileName),
       );
-      
-      print('API: Sending request...');
-      
+
+      Get.log('API: Sending request...');
+
       // Reduced timeout for faster failure detection
       final streamedResponse = await request.send().timeout(
         const Duration(seconds: 10), // Reduced from default timeout
         onTimeout: () {
-          throw TimeoutException('Upload timeout - try with smaller image', const Duration(seconds: 10));
+          throw TimeoutException(
+            'Upload timeout - try with smaller image',
+            const Duration(seconds: 10),
+          );
         },
       );
-      
-      print('API: Response received - Status: ${streamedResponse.statusCode}');
+
+      Get.log(
+        'API: Response received - Status: ${streamedResponse.statusCode}',
+      );
       final response = await http.Response.fromStream(streamedResponse);
-      
+
       if (response.body.isEmpty) {
         return ApiResponse<Map<String, dynamic>>(
           success: false,
           message: 'Server returned empty response',
         );
       }
-      
+
       final data = json.decode(response.body);
-      
+
       if (response.statusCode == 200 && data['success'] == true) {
-        print('API: Photo upload successful');
+        Get.log('API: Photo upload successful');
         return ApiResponse<Map<String, dynamic>>(
           success: true,
           message: data['message'] ?? 'Photo uploaded successfully',
           data: data['data'],
         );
       } else {
-        print('API: Photo upload failed - ${data['message']}');
+        Get.log('API: Photo upload failed - ${data['message']}');
         return ApiResponse<Map<String, dynamic>>(
           success: false,
           message: data['message'] ?? 'Failed to upload photo',
         );
       }
     } catch (e) {
-      print('API: Photo upload error - $e');
+      Get.log('API: Photo upload error - $e');
       return ApiResponse<Map<String, dynamic>>(
         success: false,
         message: 'Error uploading photo: ${e.toString()}',
@@ -1088,23 +1179,25 @@ class ApiService extends GetxService {
   }
 
   // Download image from URL
-  Future<List<int>?> downloadImage(String imageUrl, {String? sessionToken}) async {
+  Future<List<int>?> downloadImage(
+    String imageUrl, {
+    String? sessionToken,
+  }) async {
     try {
       final headers = <String, String>{
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       };
-      
+
       // Add session token as Authorization Bearer if provided
       if (sessionToken != null && sessionToken.isNotEmpty) {
         headers['Authorization'] = 'Bearer $sessionToken';
       }
-      
-      final response = await _client.get(
-        Uri.parse(imageUrl),
-        headers: headers,
-      ).timeout(timeoutDuration);
-      
+
+      final response = await _client
+          .get(Uri.parse(imageUrl), headers: headers)
+          .timeout(timeoutDuration);
+
       if (response.statusCode == 200) {
         return response.bodyBytes;
       } else {
@@ -1122,11 +1215,7 @@ class ApiResponse<T> {
   final String message;
   final T? data;
 
-  ApiResponse({
-    required this.success,
-    required this.message,
-    this.data,
-  });
+  ApiResponse({required this.success, required this.message, this.data});
 
   @override
   String toString() {

@@ -24,7 +24,7 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: () {
-                        print('Back button tapped'); // Debug print
+                        Get.log('Back button tapped'); // Debug print
                         Get.back();
                       },
                       borderRadius: BorderRadius.circular(20),
@@ -59,16 +59,14 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
               ),
             ),
           ),
-          
+
           // Main content area with rounded corners
           Expanded(
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -85,7 +83,12 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.1),
+                              color: Color.fromARGB(
+                                255,
+                                0,
+                                0,
+                                0,
+                              ).withValues(alpha: 0.1),
                               spreadRadius: 0,
                               blurRadius: 20,
                               offset: const Offset(0, 4),
@@ -101,12 +104,15 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                                 if (controller.imagePath.value.isNotEmpty) {
                                   try {
                                     // Handle base64 string with or without data URI prefix
-                                    String base64String = controller.imagePath.value;
+                                    String base64String =
+                                        controller.imagePath.value;
                                     if (base64String.startsWith('data:image')) {
                                       // Remove data URI prefix if present
-                                      base64String = base64String.split(',').last;
+                                      base64String = base64String
+                                          .split(',')
+                                          .last;
                                     }
-                                    
+
                                     return Image.memory(
                                       base64Decode(base64String),
                                       width: double.infinity,
@@ -114,13 +120,14 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                                       fit: BoxFit.cover,
                                     );
                                   } catch (e) {
-                                    print('Error decoding base64 image: $e');
+                                    Get.log('Error decoding base64 image: $e');
                                     return Container(
                                       width: double.infinity,
                                       height: double.infinity,
                                       color: Colors.grey.shade300,
                                       child: const Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: [
                                           Icon(
                                             Icons.error,
@@ -145,7 +152,8 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                                     height: double.infinity,
                                     color: Colors.grey.shade300,
                                     child: const Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         Icon(
                                           Icons.person,
@@ -155,17 +163,17 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                                         SizedBox(height: 8),
                                         Text(
                                           'Photo Preview',
-                                            style: TextStyle(
-                                              color: Colors.grey,
-                                              fontSize: 16,
-                                            ),
+                                          style: TextStyle(
+                                            color: Colors.grey,
+                                            fontSize: 16,
                                           ),
-                                        ],
-                                      ),
-                                    );
+                                        ),
+                                      ],
+                                    ),
+                                  );
                                 }
                               }),
-                              
+
                               // Retake photo button overlay
                               Positioned(
                                 bottom: 20,
@@ -173,13 +181,17 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                                 right: 20,
                                 child: ElevatedButton(
                                   onPressed: () {
-                                    print('Retake photo tapped'); // Debug print
+                                    Get.log(
+                                      'Retake photo tapped',
+                                    ); // Debug print
                                     controller.retakePhoto();
                                   },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFF6B73FF),
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -199,9 +211,9 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                         ),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 32),
-                    
+
                     // Gray container for Photo Status and Details
                     Container(
                       width: double.infinity,
@@ -214,31 +226,37 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Photo Status
-                          Obx(() => RichText(
-                            text: TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: 'Photo Status: ',
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                          Obx(
+                            () => RichText(
+                              text: TextSpan(
+                                children: [
+                                  const TextSpan(
+                                    text: 'Photo Status: ',
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                TextSpan(
-                                  text: controller.photoStatus.value,
-                                  style: TextStyle(
-                                    color: controller.photoStatus.value == 'Valid' ? Colors.green : Colors.red,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                                  TextSpan(
+                                    text: controller.photoStatus.value,
+                                    style: TextStyle(
+                                      color:
+                                          controller.photoStatus.value ==
+                                              'Valid'
+                                          ? Colors.green
+                                          : Colors.red,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          )),
-                          
+                          ),
+
                           const SizedBox(height: 12),
-                          
+
                           const Text(
                             'Please ensure you are within the check-in area and retake your photo. Otherwise, you will not be able to proceed with the check-in.',
                             style: TextStyle(
@@ -247,9 +265,9 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                               height: 1.5,
                             ),
                           ),
-                          
+
                           const SizedBox(height: 24),
-                          
+
                           // Details section
                           const Text(
                             'Details',
@@ -259,26 +277,46 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                               color: Colors.black,
                             ),
                           ),
-                          
+
                           const SizedBox(height: 16),
-                          
+
                           // Details info
-                          Obx(() => _buildDetailItem('Time:', controller.currentTime.value)),
-                          Obx(() => _buildDetailItem('Address:', controller.address.value)),
-                          Obx(() => _buildDetailItem('Lat:', controller.latitude.value)),
-                          Obx(() => _buildDetailItem('Long:', controller.longitude.value)),
+                          Obx(
+                            () => _buildDetailItem(
+                              'Time:',
+                              controller.currentTime.value,
+                            ),
+                          ),
+                          Obx(
+                            () => _buildDetailItem(
+                              'Address:',
+                              controller.address.value,
+                            ),
+                          ),
+                          Obx(
+                            () => _buildDetailItem(
+                              'Lat:',
+                              controller.latitude.value,
+                            ),
+                          ),
+                          Obx(
+                            () => _buildDetailItem(
+                              'Long:',
+                              controller.longitude.value,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    
+
                     const SizedBox(height: 32),
-                    
+
                     // Check-in button
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () {
-                          print('Check-in button tapped'); // Debug print
+                          Get.log('Check-in button tapped'); // Debug print
                           controller.checkIn();
                         },
                         style: ElevatedButton.styleFrom(
@@ -299,7 +337,7 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
                         ),
                       ),
                     ),
-                    
+
                     const SizedBox(height: 20),
                   ],
                 ),
@@ -343,6 +381,3 @@ class SelfieDetailsView extends GetView<SelfieDetailsController> {
     );
   }
 }
-
-
-

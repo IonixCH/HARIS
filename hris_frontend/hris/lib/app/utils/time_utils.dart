@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 // ignore_for_file: avoid_print
 
 import 'package:intl/intl.dart';
@@ -23,16 +24,16 @@ class TimeUtils {
   // Parse string waktu dari backend ke DateTime
   static DateTime? parseTimeString(String timeString) {
     if (timeString.isEmpty) return null;
-    
+
     try {
       // Jika format sudah lengkap dengan tanggal
       if (timeString.contains('-') || timeString.contains('/')) {
         return DateTime.parse(timeString);
       }
-      
+
       // Jika hanya waktu (contoh: "03:30 PM" atau "15:30")
       final now = DateTime.now();
-      
+
       if (timeString.contains('AM') || timeString.contains('PM')) {
         // Format 12 jam dengan AM/PM
         final format = DateFormat('hh:mm a');
@@ -51,21 +52,14 @@ class TimeUtils {
           final hour = int.tryParse(parts[0]) ?? 0;
           final minute = int.tryParse(parts[1]) ?? 0;
           final second = parts.length > 2 ? (int.tryParse(parts[2]) ?? 0) : 0;
-          
-          return DateTime(
-            now.year,
-            now.month,
-            now.day,
-            hour,
-            minute,
-            second,
-          );
+
+          return DateTime(now.year, now.month, now.day, hour, minute, second);
         }
       }
     } catch (e) {
-      print('Error parsing time string: $timeString, error: $e');
+      Get.log('Error parsing time string: $timeString, error: $e');
     }
-    
+
     return null;
   }
 
@@ -74,33 +68,29 @@ class TimeUtils {
     final hours = duration.inHours;
     final minutes = duration.inMinutes.remainder(60);
     final seconds = duration.inSeconds.remainder(60);
-    
+
     return '${hours.toString().padLeft(2, '0')}:'
-           '${minutes.toString().padLeft(2, '0')}:'
-           '${seconds.toString().padLeft(2, '0')}';
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
   }
 
   // Parse string durasi (contoh: "08:30:45") ke Duration
   static Duration? parseDuration(String durationString) {
     if (durationString.isEmpty) return null;
-    
+
     try {
       final parts = durationString.split(':');
       if (parts.length >= 2) {
         final hours = int.tryParse(parts[0]) ?? 0;
         final minutes = int.tryParse(parts[1]) ?? 0;
         final seconds = parts.length > 2 ? (int.tryParse(parts[2]) ?? 0) : 0;
-        
-        return Duration(
-          hours: hours,
-          minutes: minutes,
-          seconds: seconds,
-        );
+
+        return Duration(hours: hours, minutes: minutes, seconds: seconds);
       }
     } catch (e) {
-      print('Error parsing duration string: $durationString, error: $e');
+      Get.log('Error parsing duration string: $durationString, error: $e');
     }
-    
+
     return null;
   }
 
@@ -121,7 +111,7 @@ class TimeUtils {
   static bool isTimeAfter(String timeString, int hour, int minute) {
     final parsedTime = parseTimeString(timeString);
     if (parsedTime == null) return false;
-    
+
     final targetTime = DateTime(
       parsedTime.year,
       parsedTime.month,
@@ -129,7 +119,7 @@ class TimeUtils {
       hour,
       minute,
     );
-    
+
     return parsedTime.isAfter(targetTime);
   }
 
@@ -139,24 +129,38 @@ class TimeUtils {
   }
 
   // Hitung waktu kerja antara check-in dan check-out
-  static Duration calculateWorkingHours(String checkInTime, String checkOutTime) {
+  static Duration calculateWorkingHours(
+    String checkInTime,
+    String checkOutTime,
+  ) {
     final checkIn = parseTimeString(checkInTime);
     final checkOut = parseTimeString(checkOutTime);
-    
+
     if (checkIn == null || checkOut == null) {
       return Duration.zero;
     }
-    
+
     return checkOut.difference(checkIn);
   }
 
   // Format nama bulan dalam bahasa Indonesia
   static String getMonthNameIndonesian(int month) {
     const months = [
-      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      '',
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
     ];
-    
+
     if (month >= 1 && month <= 12) {
       return months[month];
     }

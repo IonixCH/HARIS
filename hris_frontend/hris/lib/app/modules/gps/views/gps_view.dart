@@ -260,7 +260,7 @@ class GpsView extends GetView<GpsController> {
                               ? () async {
                                   final result = await Get.toNamed('/camera');
                                   if (result != null) {
-                                    print('Image path: $result');
+                                    Get.log('Image path: $result');
                                   }
                                 }
                               : null,

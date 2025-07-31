@@ -6,17 +6,17 @@ import '../../../services/auth_service.dart';
 
 class LeaveController extends GetxController {
   final ApiService _apiService = Get.find<ApiService>();
-  
+
   var department = ''.obs;
   var leaveType = ''.obs;
   var isLoading = false.obs;
   var isLoadingData = false.obs;
 
   final leaveTypes = <Map<String, dynamic>>[].obs;
-  
+
   final staticLeaveTypes = [
     'Paid Time Off',
-    'Sick Time Off', 
+    'Sick Time Off',
     'Unpaid',
     'Compensatory Days',
     'Extra Hours',
@@ -27,7 +27,7 @@ class LeaveController extends GetxController {
     'Emergency Leave',
     'Personal Leave',
     'Maternity Leave',
-    'Paternity Leave'
+    'Paternity Leave',
   ];
 
   final dateFromController = TextEditingController();
@@ -48,51 +48,58 @@ class LeaveController extends GetxController {
   void _setUserDepartment() {
     final authService = Get.find<AuthService>();
     final user = authService.currentUser;
-    
+
     if (user?.departmentName != null && user!.departmentName!.isNotEmpty) {
       // Langsung pakai nama department lengkap tanpa dipotong
       department.value = user.departmentName!;
-      print('Auto-filled department: ${user.departmentName}');
+      Get.log('Auto-filled department: ${user.departmentName}');
     }
   }
 
   Future<void> loadInitialData() async {
     isLoadingData.value = true;
-    
+
     await loadLeaveTypes();
     _setUserDepartment();
-    
+
     isLoadingData.value = false;
   }
 
   Future<void> loadLeaveTypes() async {
     try {
-      print('🔄 Loading leave types from API...');
+      Get.log('🔄 Loading leave types from API...');
       final response = await _apiService.getLeaveTypes();
-      
+
       if (response.success && response.data != null) {
         leaveTypes.value = response.data!;
-        print('✅ Loaded ${leaveTypes.length} leave types from API:');
+        Get.log('✅ Loaded ${leaveTypes.length} leave types from API:');
         for (var type in leaveTypes) {
-          print('   - ID: ${type['id']}, Name: ${type['name']}');
+          Get.log('   - ID: ${type['id']}, Name: ${type['name']}');
         }
       } else {
-        print('⚠️ API failed, using fallback leave types: ${response.message}');
+        Get.log(
+          '⚠️ API failed, using fallback leave types: ${response.message}',
+        );
         // Fallback to static leave types if API fails
-        leaveTypes.value = staticLeaveTypes.map((type) => {
-          'id': staticLeaveTypes.indexOf(type) + 1,
-          'name': type,
-        }).toList();
-        print('📋 Fallback types loaded: ${leaveTypes.length} types');
+        leaveTypes.value = staticLeaveTypes
+            .map(
+              (type) => {
+                'id': staticLeaveTypes.indexOf(type) + 1,
+                'name': type,
+              },
+            )
+            .toList();
+        Get.log('📋 Fallback types loaded: ${leaveTypes.length} types');
       }
     } catch (e) {
-      print('❌ Error loading leave types: $e');
+      Get.log('❌ Error loading leave types: $e');
       // Fallback to static leave types
-      leaveTypes.value = staticLeaveTypes.map((type) => {
-        'id': staticLeaveTypes.indexOf(type) + 1,
-        'name': type,
-      }).toList();
-      print('🔄 Using fallback leave types: ${leaveTypes.length} types');
+      leaveTypes.value = staticLeaveTypes
+          .map(
+            (type) => {'id': staticLeaveTypes.indexOf(type) + 1, 'name': type},
+          )
+          .toList();
+      Get.log('🔄 Using fallback leave types: ${leaveTypes.length} types');
     }
   }
 
@@ -106,7 +113,7 @@ class LeaveController extends GetxController {
     if (datePicked != null) {
       selectedDateFrom.value = datePicked;
       dateFromController.text = DateFormat('yyyy-MM-dd').format(datePicked);
-      
+
       // Auto-clear date To jika sudah ada dan lebih awal dari date From yang baru
       if (dateToController.text.isNotEmpty) {
         DateTime dateTo = DateFormat('yyyy-MM-dd').parse(dateToController.text);
@@ -129,16 +136,19 @@ class LeaveController extends GetxController {
     DateTime? datePicked = await showDatePicker(
       context: Get.context!,
       initialDate: selectedDateTo.value,
-      firstDate: DateTime.now(), // Fix: gunakan DateTime.now() bukan selectedDateFrom
+      firstDate:
+          DateTime.now(), // Fix: gunakan DateTime.now() bukan selectedDateFrom
       lastDate: DateTime(2100),
     );
     if (datePicked != null) {
       selectedDateTo.value = datePicked;
       dateToController.text = DateFormat('yyyy-MM-dd').format(datePicked);
-      
+
       // Validasi: pastikan date To tidak lebih awal dari date From
       if (dateFromController.text.isNotEmpty) {
-        DateTime dateFrom = DateFormat('yyyy-MM-dd').parse(dateFromController.text);
+        DateTime dateFrom = DateFormat(
+          'yyyy-MM-dd',
+        ).parse(dateFromController.text);
         if (datePicked.isBefore(dateFrom)) {
           Get.snackbar(
             'Tanggal Tidak Valid',
@@ -182,7 +192,9 @@ class LeaveController extends GetxController {
       // Check authentication first and try to refresh if needed
       final authService = Get.find<AuthService>();
       if (!authService.isLoggedIn || authService.sessionToken.isEmpty) {
-        print('❌ Authentication failed: isLoggedIn=${authService.isLoggedIn}, token=${authService.sessionToken.length} chars');
+        Get.log(
+          '❌ Authentication failed: isLoggedIn=${authService.isLoggedIn}, token=${authService.sessionToken.length} chars',
+        );
         Get.snackbar(
           'Perlu Login',
           'Silakan login terlebih dahulu untuk mengajukan permohonan cuti.',
@@ -197,12 +209,12 @@ class LeaveController extends GetxController {
 
       // Additional session validation - try to refresh user data to ensure session is still valid
       try {
-        print('🔄 Validating session...');
+        Get.log('🔄 Validating session...');
         // This will throw an error if session is invalid
         await _apiService.getLeaveTypes();
-        print('✅ Session validation successful');
+        Get.log('✅ Session validation successful');
       } catch (sessionError) {
-        print('❌ Session validation failed: $sessionError');
+        Get.log('❌ Session validation failed: $sessionError');
         Get.snackbar(
           'Sesi Berakhir',
           'Sesi login Anda telah berakhir. Silakan login kembali untuk melanjutkan.',
@@ -215,14 +227,18 @@ class LeaveController extends GetxController {
         return;
       }
 
-      print('📤 Submitting leave request...');
-      print('🔑 Session token: ${authService.sessionToken.substring(0, 10)}...');
-      print('📋 Form data: Department=${department.value}, LeaveType=${leaveType.value}, From=${dateFromController.text}, To=${dateToController.text}');
+      Get.log('📤 Submitting leave request...');
+      Get.log(
+        '🔑 Session token: ${authService.sessionToken.substring(0, 10)}...',
+      );
+      Get.log(
+        '📋 Form data: Department=${department.value}, LeaveType=${leaveType.value}, From=${dateFromController.text}, To=${dateToController.text}',
+      );
 
       // Prepare data for Odoo
       final leaveTypeId = _getLeaveTypeId(leaveType.value);
       final leaveData = {
-        'employee_id': 1, 
+        'employee_id': 1,
         'holiday_status_id': leaveTypeId,
         'department_name': department.value, // Langsung pakai nama department
         'request_date_from': dateFromController.text,
@@ -232,16 +248,20 @@ class LeaveController extends GetxController {
         'auto_submit': true,
       };
 
-      print('📋 Leave data: $leaveData');
-      print('🆔 Leave type ID resolved: $leaveTypeId for "${leaveType.value}"');
+      Get.log('📋 Leave data: $leaveData');
+      Get.log(
+        '🆔 Leave type ID resolved: $leaveTypeId for "${leaveType.value}"',
+      );
 
       final response = await _apiService.submitLeaveRequest(leaveData);
-      
-      print('📥 API Response: success=${response.success}, message=${response.message}');
-      print('📊 Response data: ${response.data}');
-      
+
+      Get.log(
+        '📥 API Response: success=${response.success}, message=${response.message}',
+      );
+      Get.log('📊 Response data: ${response.data}');
+
       if (response.success) {
-        print('✅ Leave request submitted successfully!');
+        Get.log('✅ Leave request submitted successfully!');
         Get.snackbar(
           'Permohonan Cuti Berhasil',
           'Permohonan cuti Anda telah berhasil dikirim dan sedang menunggu persetujuan.',
@@ -251,106 +271,132 @@ class LeaveController extends GetxController {
           duration: const Duration(seconds: 3),
           icon: Icon(Icons.check_circle, color: Colors.white),
         );
-        
+
         // Clear form setelah berhasil
         _clearForm();
-        
+
         // Refresh leave types untuk prevent cache issues
-        print('🔄 Refreshing leave types...');
+        Get.log('🔄 Refreshing leave types...');
         await loadLeaveTypes();
-        
+
         // Don't navigate back immediately, let user see success message
         await Future.delayed(const Duration(seconds: 1));
         Get.back();
       } else {
-        print('❌ Server returned error: ${response.message}');
+        Get.log('❌ Server returned error: ${response.message}');
         // Store the response message for use in catch block
         throw Exception('SERVER_ERROR: ${response.message}');
       }
-
     } catch (e) {
-      print('❌ Submit error details: $e');
-      print('📱 Error type: ${e.runtimeType}');
-      
+      Get.log('❌ Submit error details: $e');
+      Get.log('📱 Error type: ${e.runtimeType}');
+
       // Better error messages with more specific debugging
       String errorMessage = 'Gagal mengirim permohonan cuti';
       String errorTitle = 'Pengiriman Gagal';
       bool shouldLogout = false;
-      
+
       final errorString = e.toString().toLowerCase();
-      
+
       // First, try to parse backend error message if available
       if (errorString.startsWith('exception: server_error:')) {
         // Extract backend error message
-        final backendMessage = e.toString().replaceFirst('Exception: SERVER_ERROR: ', '');
-        
+        final backendMessage = e.toString().replaceFirst(
+          'Exception: SERVER_ERROR: ',
+          '',
+        );
+
         // Translate backend messages to user-friendly Indonesian
-        if (backendMessage.toLowerCase().contains('session expired') || 
+        if (backendMessage.toLowerCase().contains('session expired') ||
             backendMessage.toLowerCase().contains('invalid session')) {
           errorTitle = 'Sesi Berakhir';
-          errorMessage = 'Sesi login Anda telah berakhir. Silakan login kembali untuk melanjutkan.';
+          errorMessage =
+              'Sesi login Anda telah berakhir. Silakan login kembali untuk melanjutkan.';
           shouldLogout = true;
-        } else if (backendMessage.toLowerCase().contains('authentication') || 
-                   backendMessage.toLowerCase().contains('login')) {
+        } else if (backendMessage.toLowerCase().contains('authentication') ||
+            backendMessage.toLowerCase().contains('login')) {
           errorTitle = 'Perlu Login';
           errorMessage = 'Silakan login terlebih dahulu untuk mengajukan cuti.';
           shouldLogout = true;
-        } else if (backendMessage.toLowerCase().contains('employee profile') || 
-                   backendMessage.toLowerCase().contains('employee record')) {
+        } else if (backendMessage.toLowerCase().contains('employee profile') ||
+            backendMessage.toLowerCase().contains('employee record')) {
           errorTitle = 'Data Belum Lengkap';
-          errorMessage = 'Data karyawan belum lengkap. Silakan hubungi bagian HR untuk melengkapi profil Anda.';
-        } else if (backendMessage.toLowerCase().contains('working calendar') || 
-                   backendMessage.toLowerCase().contains('calendar not configured')) {
+          errorMessage =
+              'Data karyawan belum lengkap. Silakan hubungi bagian HR untuk melengkapi profil Anda.';
+        } else if (backendMessage.toLowerCase().contains('working calendar') ||
+            backendMessage.toLowerCase().contains('calendar not configured')) {
           errorTitle = 'Jadwal Kerja Belum Diatur';
-          errorMessage = 'Jadwal kerja Anda belum diatur dalam sistem. Silakan hubungi bagian HR untuk pengaturan jadwal kerja.';
-        } else if (backendMessage.toLowerCase().contains('insufficient leave') || 
-                   backendMessage.toLowerCase().contains('leave balance')) {
+          errorMessage =
+              'Jadwal kerja Anda belum diatur dalam sistem. Silakan hubungi bagian HR untuk pengaturan jadwal kerja.';
+        } else if (backendMessage.toLowerCase().contains(
+              'insufficient leave',
+            ) ||
+            backendMessage.toLowerCase().contains('leave balance')) {
           errorTitle = 'Saldo Cuti Tidak Cukup';
-          errorMessage = 'Sisa cuti Anda tidak mencukupi untuk periode yang dipilih. Silakan periksa saldo cuti Anda.';
-        } else if (backendMessage.toLowerCase().contains('date') && 
-                   backendMessage.toLowerCase().contains('invalid')) {
+          errorMessage =
+              'Sisa cuti Anda tidak mencukupi untuk periode yang dipilih. Silakan periksa saldo cuti Anda.';
+        } else if (backendMessage.toLowerCase().contains('date') &&
+            backendMessage.toLowerCase().contains('invalid')) {
           errorTitle = 'Tanggal Tidak Valid';
-          errorMessage = 'Tanggal yang dipilih tidak valid. Pastikan tanggal mulai tidak lebih besar dari tanggal selesai.';
-        } else if (backendMessage.toLowerCase().contains('permission') || 
-                   backendMessage.toLowerCase().contains('access')) {
+          errorMessage =
+              'Tanggal yang dipilih tidak valid. Pastikan tanggal mulai tidak lebih besar dari tanggal selesai.';
+        } else if (backendMessage.toLowerCase().contains('permission') ||
+            backendMessage.toLowerCase().contains('access')) {
           errorTitle = 'Akses Ditolak';
-          errorMessage = 'Anda tidak memiliki izin untuk melakukan tindakan ini. Silakan hubungi administrator.';
+          errorMessage =
+              'Anda tidak memiliki izin untuk melakukan tindakan ini. Silakan hubungi administrator.';
         } else {
           // Use backend message directly if it's already user-friendly
           errorTitle = 'Terjadi Kesalahan';
-          errorMessage = backendMessage.isNotEmpty ? backendMessage : 'Terjadi kesalahan saat memproses permohonan cuti Anda.';
+          errorMessage = backendMessage.isNotEmpty
+              ? backendMessage
+              : 'Terjadi kesalahan saat memproses permohonan cuti Anda.';
         }
       } else {
         // Fallback to client-side error detection with user-friendly messages
-        if (errorString.contains('working calendar') || errorString.contains('calendar not configured')) {
+        if (errorString.contains('working calendar') ||
+            errorString.contains('calendar not configured')) {
           errorTitle = 'Jadwal Kerja Belum Diatur';
-          errorMessage = 'Jadwal kerja Anda belum diatur dalam sistem. Silakan hubungi bagian HR untuk pengaturan jadwal kerja.';
-          print('📅 Working calendar configuration error detected');
-        } else if (errorString.contains('server configuration') || errorString.contains('rpc_error')) {
+          errorMessage =
+              'Jadwal kerja Anda belum diatur dalam sistem. Silakan hubungi bagian HR untuk pengaturan jadwal kerja.';
+          Get.log('📅 Working calendar configuration error detected');
+        } else if (errorString.contains('server configuration') ||
+            errorString.contains('rpc_error')) {
           errorTitle = 'Gangguan Sistem';
-          errorMessage = 'Sistem sedang mengalami gangguan. Silakan coba lagi dalam beberapa saat atau hubungi administrator.';
-          print('⚙️ Server configuration error detected');
-        } else if (errorString.contains('failed to fetch') || errorString.contains('clientexception')) {
+          errorMessage =
+              'Sistem sedang mengalami gangguan. Silakan coba lagi dalam beberapa saat atau hubungi administrator.';
+          Get.log('⚙️ Server configuration error detected');
+        } else if (errorString.contains('failed to fetch') ||
+            errorString.contains('clientexception')) {
           errorTitle = 'Gangguan Koneksi';
-          errorMessage = 'Terjadi gangguan koneksi. Permohonan cuti mungkin sudah berhasil dikirim. Silakan periksa riwayat cuti untuk memastikan.';
-          print('🌐 Network error detected');
-        } else if (errorString.contains('session token') || errorString.contains('401') || errorString.contains('unauthorized')) {
+          errorMessage =
+              'Terjadi gangguan koneksi. Permohonan cuti mungkin sudah berhasil dikirim. Silakan periksa riwayat cuti untuk memastikan.';
+          Get.log('🌐 Network error detected');
+        } else if (errorString.contains('session token') ||
+            errorString.contains('401') ||
+            errorString.contains('unauthorized')) {
           errorTitle = 'Sesi Berakhir';
-          errorMessage = 'Sesi login Anda telah berakhir. Silakan login kembali untuk melanjutkan.';
+          errorMessage =
+              'Sesi login Anda telah berakhir. Silakan login kembali untuk melanjutkan.';
           shouldLogout = true;
-          print('🔑 Authentication error detected');
-        } else if (errorString.contains('timeoutexception') || errorString.contains('timeout')) {
+          Get.log('🔑 Authentication error detected');
+        } else if (errorString.contains('timeoutexception') ||
+            errorString.contains('timeout')) {
           errorTitle = 'Waktu Habis';
-          errorMessage = 'Proses memakan waktu terlalu lama. Permohonan cuti mungkin sudah diproses. Silakan periksa riwayat cuti Anda.';
-          print('⏰ Timeout error detected');
-        } else if (errorString.contains('socket') || errorString.contains('network')) {
+          errorMessage =
+              'Proses memakan waktu terlalu lama. Permohonan cuti mungkin sudah diproses. Silakan periksa riwayat cuti Anda.';
+          Get.log('⏰ Timeout error detected');
+        } else if (errorString.contains('socket') ||
+            errorString.contains('network')) {
           errorTitle = 'Masalah Koneksi';
-          errorMessage = 'Koneksi internet bermasalah. Periksa koneksi internet Anda dan coba lagi.';
-          print('🔌 Socket/Network error detected');
+          errorMessage =
+              'Koneksi internet bermasalah. Periksa koneksi internet Anda dan coba lagi.';
+          Get.log('🔌 Socket/Network error detected');
         } else {
           errorTitle = 'Terjadi Kesalahan';
-          errorMessage = 'Terjadi kesalahan yang tidak terduga. Silakan coba lagi atau hubungi administrator jika masalah berlanjut.';
-          print('❓ Unknown error type');
+          errorMessage =
+              'Terjadi kesalahan yang tidak terduga. Silakan coba lagi atau hubungi administrator jika masalah berlanjut.';
+          Get.log('❓ Unknown error type');
         }
       }
 
@@ -366,14 +412,14 @@ class LeaveController extends GetxController {
           color: Colors.white,
         ),
       );
-      
+
       if (shouldLogout) {
         await Future.delayed(const Duration(seconds: 2));
         Get.offNamed('/login');
       }
     } finally {
       isLoading.value = false;
-      print('🏁 Submit process completed');
+      Get.log('🏁 Submit process completed');
     }
   }
 
@@ -386,8 +432,8 @@ class LeaveController extends GetxController {
   }
 
   void _clearForm() {
-    print('🧹 Clearing form data...');
-    
+    Get.log('🧹 Clearing form data...');
+
     // Jangan clear department, biarkan tetap terisi dengan department user
     // department.value = '';
     final oldLeaveType = leaveType.value;
@@ -395,12 +441,14 @@ class LeaveController extends GetxController {
     dateFromController.clear();
     dateToController.clear();
     reasonController.clear();
-    
-    print('📝 Form cleared: LeaveType changed from "$oldLeaveType" to "${leaveType.value}"');
-    
+
+    Get.log(
+      '📝 Form cleared: LeaveType changed from "$oldLeaveType" to "${leaveType.value}"',
+    );
+
     // Set ulang department user
     _setUserDepartment();
-    print('🏢 Department reset to: ${department.value}');
+    Get.log('🏢 Department reset to: ${department.value}');
   }
 
   // Method untuk reset form secara manual (jika diperlukan)
