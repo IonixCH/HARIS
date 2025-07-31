@@ -188,18 +188,37 @@ class AuthController extends GetxController {
         });
       } else {
         print('❌ Login failed: ${response.message}');
-        errorMessage.value = response.message;
-        Get.snackbar(
-          'Login Failed',
-          response.message,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          duration: const Duration(seconds: 3),
-        );
+        // Deteksi jika pesan error mengandung HTML atau response tidak sesuai JSON
+        final msg = response.message;
+        if (msg != null && (msg.contains('<!DOCTYPE html>') || msg.contains('<html') || msg.contains('Server mengembalikan HTML'))) {
+          errorMessage.value = 'Login gagal: Password salah atau Username Salah.';
+          Get.snackbar(
+            'Login Failed',
+            'Login gagal: Password salah atau Username Salah.',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            duration: const Duration(seconds: 3),
+          );
+        } else {
+          errorMessage.value = msg ?? 'Login gagal: Username/Password salah atau server error.';
+          Get.snackbar(
+            'Login Failed',
+            errorMessage.value,
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            duration: const Duration(seconds: 3),
+          );
+        }
       }
     } catch (e) {
-      errorMessage.value = 'An unexpected error occurred';
-      // Remove extra snackbar - error is already shown via errorMessage
+      errorMessage.value = 'Login gagal: Password salah atau Username Salah.';
+      Get.snackbar(
+        'Login Failed',
+        errorMessage.value,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 3),
+      );
     }
   }
 
