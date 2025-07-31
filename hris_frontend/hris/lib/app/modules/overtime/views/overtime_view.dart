@@ -28,7 +28,7 @@ class OvertimeView extends GetView<OvertimeController> {
                   ),
                   const SizedBox(width: 16),
                   const Text(
-                    'Overtime',
+                    'Overtime Request',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -62,80 +62,145 @@ class OvertimeView extends GetView<OvertimeController> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Department (Read-only, Auto-filled)
                         const Text("Department"),
                         const SizedBox(height: 6),
-                        Obx(() => controller.isLoadingData.value
+                        Obx(() => TextFormField(
+                          controller: TextEditingController(
+                            text: controller.department.value,
+                          ),
+                          readOnly: true,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.business),
+                            border: const OutlineInputBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(10)),
+                            ),
+                            hintText: 'Department',
+                            filled: true,
+                            fillColor: Colors.grey.withValues(alpha: 0.1),
+                          ),
+                        )),
+                        const SizedBox(height: 20),
+
+                        // Overtime Type Dropdown
+                        const Text("Overtime Type"),
+                        const SizedBox(height: 6),
+                        Obx(() => controller.isLoadingOvertimeTypes.value
                           ? const CircularProgressIndicator()
                           : DropdownButtonFormField<String>(
-                              value: controller.selectedDepartment.value.isEmpty
+                              value: controller.selectedOvertimeType.value.isEmpty
                                   ? null
-                                  : controller.selectedDepartment.value,
-                              items: controller.departments
-                                  .map((dept) => DropdownMenuItem(
-                                    value: dept['name'].toString(),
-                                    child: Text(dept['name'].toString())
-                                  )).toList(),
-                              onChanged: (val) => controller.selectedDepartment.value = val ?? '',
-                              decoration: const InputDecoration(
-                                prefixIcon: Icon(Icons.business),
-                                border: OutlineInputBorder(),
-                                hintText: 'Select Department',
+                                  : controller.selectedOvertimeType.value,
+                              items: controller.overtimeTypes
+  .map((type) => DropdownMenuItem<String>(
+        value: type['name'],
+        child: Text(
+          '${type['name']} (${type['type']}, ${type['duration_type']})',
+          style: const TextStyle(fontSize: 16),
+        ),
+      ))
+  .toList(),
+                              onChanged: (value) {
+                                controller.selectedOvertimeType.value = value ?? '';
+                              },
+                              decoration: InputDecoration(
+                                hintText: 'Select Overtime Type',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                prefixIcon: const Icon(Icons.category),
                               ),
-                            )),
+                            ),
+                        ),
+                        const SizedBox(height: 20),
 
-                        const SizedBox(height: 20),
-                        const Text("Overtime Date"),
+                        // Date From
+                        const Text("Date From"),
                         const SizedBox(height: 6),
-                        TextField(
-                          controller: controller.dateController,
+                        TextFormField(
+                          controller: controller.dateFromController,
                           readOnly: true,
-                          onTap: controller.pickDate,
-                          decoration: const InputDecoration(
-                            hintText: "Choose overtime date",
-                            prefixIcon: Icon(Icons.calendar_today),
-                            border: OutlineInputBorder(),
+                          onTap: controller.pickDateFrom,
+                          decoration: InputDecoration(
+                            hintText: 'Select start date and time',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            prefixIcon: const Icon(Icons.calendar_today),
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text("Overtime Hours"),
+
+                        // Date To
+                        const Text("Date To"),
                         const SizedBox(height: 6),
-                        TextField(
-                          controller: controller.hourController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            hintText: "Enter hours",
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.access_time),
+                        TextFormField(
+                          controller: controller.dateToController,
+                          readOnly: true,
+                          onTap: controller.pickDateTo,
+                          decoration: InputDecoration(
+                            hintText: 'Select end date and time',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            prefixIcon: const Icon(Icons.calendar_today_outlined),
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text("Overtime Reason"),
+
+                        // Calculated Hours (Read-only)
+                        const Text("Calculated Hours"),
                         const SizedBox(height: 6),
-                        TextField(
-                          controller: controller.reasonController,
-                          maxLines: 4,
-                          decoration: const InputDecoration(
-                            hintText: "Add a reason to work overtime here ...",
-                            border: OutlineInputBorder(),
+                        Obx(() => Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey),
+                            borderRadius: BorderRadius.circular(10),
+                            color: Colors.grey[100],
                           ),
-                        ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.access_time, color: Colors.grey),
+                              const SizedBox(width: 12),
+                              Text(
+                                _formatHours(controller.calculatedHours.value),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )),
                         const SizedBox(height: 30),
-                        SizedBox(
+
+                        // Submit Button
+                        Obx(() => SizedBox(
                           width: double.infinity,
                           height: 50,
-                          child: Obx(() => ElevatedButton(
-                            onPressed: controller.isLoading.value ? null : controller.submitOvertime,
+                          child: ElevatedButton(
+                            onPressed: controller.isLoading.value 
+                              ? null 
+                              : controller.submitOvertime,
                             style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2567E8),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                              backgroundColor: Color(0xFF2567E8),
                             ),
                             child: controller.isLoading.value
-                                ? const CircularProgressIndicator(color: Colors.white)
-                                : const Text("Submit", style: TextStyle(fontSize: 16, color: Colors.white)),
-                          )),
-                        ),
+                              ? const CircularProgressIndicator(color: Colors.white)
+                              : const Text(
+                                  'Submit',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                          ),
+                        )),
                       ],
                     ),
                   ),
@@ -146,5 +211,17 @@ class OvertimeView extends GetView<OvertimeController> {
         ),
       ),
     );
+  }
+
+  String _formatHours(double hours) {
+    final int jam = hours.floor();
+    final int menit = ((hours - jam) * 60).round();
+    if (jam > 0 && menit > 0) {
+      return '$jam hours $menit minutes';
+    } else if (jam > 0) {
+      return '$jam hours';
+    } else {
+      return '$menit minutes';
+    }
   }
 }

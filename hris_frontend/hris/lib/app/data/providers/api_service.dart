@@ -606,14 +606,86 @@ class ApiService extends GetxService {
     }
   }
 
+  // Get Leave Types
+  Future<ApiResponse<List<Map<String, dynamic>>>> getLeaveTypes() async {
+    try {
+      // Get session token from AuthService for authenticated request
+      final authService = Get.find<AuthService>();
+      final sessionToken = authService.sessionToken;
+      
+      // Use authenticated headers if token is available
+      final headers = sessionToken.isNotEmpty ? _headersWithAuth(sessionToken) : _headers;
+      
+      developer.log('📋 Getting leave types with auth: ${sessionToken.isNotEmpty}', name: 'ApiService');
+      
+      final response = await _client.get(
+        Uri.parse('$baseUrl/api/leave-types'),
+        headers: headers,
+      ).timeout(timeoutDuration);
+
+      if (response.body.isEmpty) {
+        developer.log('❌ Empty response for leave types', name: 'ApiService');
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: 'Server returned empty response',
+        );
+      }
+
+      final data = json.decode(response.body);
+      developer.log('📥 Leave types response: $data', name: 'ApiService');
+      
+      if (response.statusCode == 200 && data['success'] == true) {
+        final leaveTypesList = List<Map<String, dynamic>>.from(data['data']);
+        developer.log('✅ Retrieved ${leaveTypesList.length} leave types', name: 'ApiService');
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: true,
+          message: data['message'] ?? 'Leave types retrieved successfully',
+          data: leaveTypesList,
+        );
+      } else {
+        developer.log('❌ Leave types API error: ${data['message']}', name: 'ApiService');
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: data['message'] ?? 'Failed to retrieve leave types',
+        );
+      }
+    } catch (e) {
+      developer.log('❌ Leave types exception: $e', name: 'ApiService');
+      return ApiResponse<List<Map<String, dynamic>>>(
+        success: false,
+        message: 'Error: ${e.toString()}',
+      );
+    }
+  }
+
+  // === OVERTIME METHODS === //
+
   // Submit Overtime Request  
   Future<ApiResponse<Map<String, dynamic>>> submitOvertimeRequest(Map<String, dynamic> overtimeData) async {
     try {
+      // Get session token from AuthService
+      final authService = Get.find<AuthService>();
+      final sessionToken = authService.sessionToken;
+      
+      if (sessionToken.isEmpty) {
+        developer.log('❌ No session token found', name: 'ApiService');
+        return ApiResponse<Map<String, dynamic>>(
+          success: false,
+          message: 'Session token not found. Please login again.',
+        );
+      }
+      
+      developer.log('📤 Submitting overtime with token: ${sessionToken.substring(0, 10)}...', name: 'ApiService');
+      developer.log('📋 Overtime data: $overtimeData', name: 'ApiService');
+
       final response = await _client.post(
-        Uri.parse('$baseUrl/api/overtime'),
-        headers: _headers,
+        Uri.parse('$baseUrl/api/overtime/submit'),
+        headers: _headersWithAuth(sessionToken),
         body: json.encode(overtimeData),
-      ).timeout(timeoutDuration);
+      ).timeout(Duration(seconds: 30));
+
+      developer.log('📥 Response status: ${response.statusCode}', name: 'ApiService');
+      developer.log('📄 Response body: ${response.body}', name: 'ApiService');
 
       if (response.body.isEmpty) {
         return ApiResponse<Map<String, dynamic>>(
@@ -637,12 +709,72 @@ class ApiService extends GetxService {
         );
       }
     } catch (e) {
+      developer.log('❌ Overtime submission error: $e', name: 'ApiService');
       return ApiResponse<Map<String, dynamic>>(
         success: false,
         message: 'Error: ${e.toString()}',
       );
     }
   }
+
+  // Get Overtime Types
+  Future<ApiResponse<List<Map<String, dynamic>>>> getOvertimeTypes() async {
+    try {
+      // Get session token from AuthService for authenticated request
+      final authService = Get.find<AuthService>();
+      final sessionToken = authService.sessionToken;
+      
+      // Use authenticated headers if token is available
+      final headers = sessionToken.isNotEmpty ? _headersWithAuth(sessionToken) : _headers;
+      
+      developer.log('📋 Getting overtime types with auth: ${sessionToken.isNotEmpty}', name: 'ApiService');
+
+      final response = await _client.get(
+        Uri.parse('$baseUrl/api/overtime-types'),
+        headers: headers,
+      ).timeout(timeoutDuration);
+
+      if (response.body.isEmpty) {
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: 'Server returned empty response',
+        );
+      }
+
+      final data = json.decode(response.body);
+      
+      if (response.statusCode == 200 && data['success'] == true) {
+        List<Map<String, dynamic>> overtimeTypes = List<Map<String, dynamic>>.from(data['data']);
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: true,
+          message: data['message'] ?? 'Overtime types retrieved successfully',
+          data: overtimeTypes,
+        );
+      } else {
+        return ApiResponse<List<Map<String, dynamic>>>(
+          success: false,
+          message: data['message'] ?? 'Failed to get overtime types',
+        );
+      }
+    } catch (e) {
+      String errorMessage = 'Network error occurred';
+      if (e is SocketException) {
+        errorMessage = 'No internet connection';
+      } else if (e is TimeoutException) {
+        errorMessage = 'Request timeout';
+      } else if (e is FormatException) {
+        errorMessage = 'Invalid response format';
+      }
+      
+      print('❌ API Error (getOvertimeTypes): $errorMessage - ${e.toString()}');
+      return ApiResponse<List<Map<String, dynamic>>>(
+        success: false,
+        message: errorMessage,
+      );
+    }
+  }
+
+  // === END OVERTIME METHODS === //
 
   // Change Password
   Future<ApiResponse<Map<String, dynamic>>> changePassword({
@@ -744,58 +876,6 @@ class ApiService extends GetxService {
       }
     } catch (e) {
       return ApiResponse<Map<String, dynamic>>(
-        success: false,
-        message: 'Error: ${e.toString()}',
-      );
-    }
-  }
-
-  // Get Leave Types
-  Future<ApiResponse<List<Map<String, dynamic>>>> getLeaveTypes() async {
-    try {
-      // Get session token from AuthService for authenticated request
-      final authService = Get.find<AuthService>();
-      final sessionToken = authService.sessionToken;
-      
-      // Use authenticated headers if token is available
-      final headers = sessionToken.isNotEmpty ? _headersWithAuth(sessionToken) : _headers;
-      
-      developer.log('📋 Getting leave types with auth: ${sessionToken.isNotEmpty}', name: 'ApiService');
-      
-      final response = await _client.get(
-        Uri.parse('$baseUrl/api/leave-types'),
-        headers: headers,
-      ).timeout(timeoutDuration);
-
-      if (response.body.isEmpty) {
-        developer.log('❌ Empty response for leave types', name: 'ApiService');
-        return ApiResponse<List<Map<String, dynamic>>>(
-          success: false,
-          message: 'Server returned empty response',
-        );
-      }
-
-      final data = json.decode(response.body);
-      developer.log('📥 Leave types response: $data', name: 'ApiService');
-      
-      if (response.statusCode == 200 && data['success'] == true) {
-        final leaveTypesList = List<Map<String, dynamic>>.from(data['data']);
-        developer.log('✅ Retrieved ${leaveTypesList.length} leave types', name: 'ApiService');
-        return ApiResponse<List<Map<String, dynamic>>>(
-          success: true,
-          message: data['message'] ?? 'Leave types retrieved successfully',
-          data: leaveTypesList,
-        );
-      } else {
-        developer.log('❌ Leave types API error: ${data['message']}', name: 'ApiService');
-        return ApiResponse<List<Map<String, dynamic>>>(
-          success: false,
-          message: data['message'] ?? 'Failed to retrieve leave types',
-        );
-      }
-    } catch (e) {
-      developer.log('❌ Leave types exception: $e', name: 'ApiService');
-      return ApiResponse<List<Map<String, dynamic>>>(
         success: false,
         message: 'Error: ${e.toString()}',
       );

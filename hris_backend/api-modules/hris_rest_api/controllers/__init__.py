@@ -6,3 +6,4 @@ from . import leave
 from . import attendance
 from . import resignation
 from . import course
+from . import overtime
