@@ -19,7 +19,6 @@ hris_frontend/hris/build/
 hris_frontend/hris/android/app/build/
 hris_frontend/hris/android/.gradle/
 hris_frontend/hris/android/.kotlin/
-hris_frontend/hris/android/local.properties
 hris_frontend/hris/android/*.log
 
 hris_frontend/hris/ios/Flutter/Generated.xcconfig
