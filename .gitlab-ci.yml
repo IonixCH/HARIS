@@ -6,13 +6,15 @@ apk_build_job:
   stage: build
   script:
     - echo "Building Android application..."
-    # Ganti perintah di bawah ini dengan perintah yang benar untuk project Android Anda.
-    # Contoh untuk Gradle:
+    # Pindah ke direktori Android yang berisi gradlew
+    - cd hris_frontend/hris/android
+    # Jalankan perintah build dari direktori ini
     - ./gradlew assembleRelease
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
-      - app/build/outputs/apk/release/app-release.apk
+      # Ubah path artifacts agar sesuai dengan lokasi file APK
+      - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
 
 release_job:
   stage: release
@@ -28,4 +30,5 @@ release_job:
     assets:
       links:
         - name: 'app-release.apk'
-          url: "https://gitlab.com/$CI_PROJECT_PATH/-/jobs/artifacts/$CI_COMMIT_TAG/raw/app/build/outputs/apk/release/app-release.apk?job=apk_build_job"
+          # Perbarui URL artifacts untuk menunjuk ke lokasi yang benar
+          url: "https://gitlab.com/$CI_PROJECT_PATH/-/jobs/artifacts/$CI_COMMIT_TAG/raw/hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk?job=apk_build_job"
