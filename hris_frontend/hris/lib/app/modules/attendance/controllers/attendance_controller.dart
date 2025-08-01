@@ -11,6 +11,7 @@ class AttendanceHistoryModel {
   final String checkOut;
   final String status;
   final Color statusColor;
+  final String workingHours;
 
   AttendanceHistoryModel({
     required this.date,
@@ -18,16 +19,20 @@ class AttendanceHistoryModel {
     required this.checkOut,
     required this.status,
     required this.statusColor,
+    required this.workingHours,
   });
 
   factory AttendanceHistoryModel.fromJson(Map<String, dynamic> json) {
-    // You may want to map status to color more dynamically
+    // Working hours sudah dalam format HH:MM:SS dari backend
+    String workingHours = json['working_hours'] ?? '00:00:00';
+
     return AttendanceHistoryModel(
       date: json['date'] ?? '',
       checkIn: json['check_in'] ?? '',
       checkOut: json['check_out'] ?? '',
       status: json['status'] ?? '',
       statusColor: Color(0xFF2491F5),
+      workingHours: workingHours,
     );
   }
 }

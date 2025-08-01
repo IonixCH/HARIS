@@ -203,6 +203,7 @@ class _AttendanceViewState extends State<AttendanceView> {
                                 date: item.date,
                                 checkIn: item.checkIn,
                                 checkOut: item.checkOut,
+                                workingHours: item.workingHours,
                                 status: item.status,
                                 statusColor: statusColor,
                                 cardColor: cardHistoryBg,
@@ -271,6 +272,7 @@ class AttendanceHistoryCard extends StatelessWidget {
   final String date;
   final String checkIn;
   final String checkOut;
+  final String workingHours;
   final String status;
   final Color statusColor;
   final Color cardColor;
@@ -281,6 +283,7 @@ class AttendanceHistoryCard extends StatelessWidget {
     required this.date,
     required this.checkIn,
     required this.checkOut,
+    required this.workingHours,
     required this.status,
     required this.statusColor,
     required this.cardColor,
@@ -291,7 +294,7 @@ class AttendanceHistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.all(Radius.circular(cardRadius)),
@@ -307,22 +310,27 @@ class AttendanceHistoryCard extends StatelessWidget {
                 Text(date, style: const TextStyle(
                   fontWeight: FontWeight.w700, fontSize: 14,
                 )),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     const Text("Check-in",
-                        style: TextStyle(fontSize: 11)),
+                        style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB))),
                     const SizedBox(width: 12),
                     const Text("Check-out",
-                        style: TextStyle(fontSize: 11)),
+                        style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB))),
+                    const SizedBox(width: 12),
+                    const Text("Hours",
+                        style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB))),
                   ],
                 ),
-                const SizedBox(height: 1),
+                const SizedBox(height: 2),
                 Row(
                   children: [
                     Text(checkIn, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
                     const SizedBox(width: 18),
                     Text(checkOut, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                    const SizedBox(width: 20),
+                    Text(workingHours, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2491F5))),
                   ],
                 ),
               ],

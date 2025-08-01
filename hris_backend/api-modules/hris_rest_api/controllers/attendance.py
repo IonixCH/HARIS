@@ -179,45 +179,52 @@ class AttendanceController(http.Controller):
             working_hours = '00:00:00'
             if today_attendance and today_attendance.check_in:
                 if today_attendance.check_out:
-                    # Calculate actual working hours using local times
-                    check_in = today_attendance.check_in
-                    check_out = today_attendance.check_out
+                    # Calculate actual working hours using UTC times (both stored in UTC)
+                    check_in_utc = today_attendance.check_in
+                    check_out_utc = today_attendance.check_out
                     
-                    # Convert to local timezone if needed
-                    indonesia_tz = pytz.timezone('Asia/Jakarta')
-                    if check_in.tzinfo is None:
-                        check_in = indonesia_tz.localize(check_in)
-                    else:
-                        check_in = check_in.astimezone(indonesia_tz)
-                        
-                    if check_out.tzinfo is None:
-                        check_out = indonesia_tz.localize(check_out)
-                    else:
-                        check_out = check_out.astimezone(indonesia_tz)
+                    # Ensure both times are treated as UTC if they are naive
+                    if check_in_utc.tzinfo is None:
+                        check_in_utc = pytz.utc.localize(check_in_utc)
+                    if check_out_utc.tzinfo is None:
+                        check_out_utc = pytz.utc.localize(check_out_utc)
                     
-                    duration = check_out - check_in
+                    # Calculate duration using UTC times (no timezone conversion needed for calculation)
+                    duration = check_out_utc - check_in_utc
                     hours = int(duration.total_seconds() // 3600)
                     minutes = int((duration.total_seconds() % 3600) // 60)
                     seconds = int(duration.total_seconds() % 60)
                     working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
                     
                     # Debug logging for dashboard working hours
-                    _logger.info(f"[DASHBOARD WORKING HOURS] Check-in: {check_in}, Check-out: {check_out}")
+                    _logger.info(f"[DASHBOARD WORKING HOURS] Check-in UTC: {check_in_utc}, Check-out UTC: {check_out_utc}")
                     _logger.info(f"[DASHBOARD WORKING HOURS] Duration: {duration}, Working hours: {working_hours}")
                 else:
                     # Calculate current working hours (still checked in)
-                    check_in = today_attendance.check_in
+                    check_in_utc = today_attendance.check_in
                     now = self._get_current_datetime_local()
                     
-                    # Convert check_in to local timezone if needed
+                    # Convert both times to the same timezone for accurate calculation
                     indonesia_tz = pytz.timezone('Asia/Jakarta')
-                    if check_in.tzinfo is None:
-                        check_in = indonesia_tz.localize(check_in)
-                    else:
-                        check_in = check_in.astimezone(indonesia_tz)
                     
-                    duration = now - check_in
+                    # Convert check_in from UTC to local timezone
+                    if check_in_utc.tzinfo is None:
+                        # If stored as naive datetime, treat as UTC
+                        check_in_utc = pytz.utc.localize(check_in_utc)
+                    check_in_local = check_in_utc.astimezone(indonesia_tz)
+                    
+                    # Calculate duration between local times
+                    duration = now - check_in_local
                     hours = int(duration.total_seconds() // 3600)
+                    minutes = int((duration.total_seconds() % 3600) // 60)
+                    seconds = int(duration.total_seconds() % 60)
+                    working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                    
+                    # Debug logging for working hours calculation while checked in
+                    _logger.info(f"[DASHBOARD CURRENT WORKING HOURS] Check-in UTC: {check_in_utc}")
+                    _logger.info(f"[DASHBOARD CURRENT WORKING HOURS] Check-in Local: {check_in_local}")
+                    _logger.info(f"[DASHBOARD CURRENT WORKING HOURS] Now Local: {now}")
+                    _logger.info(f"[DASHBOARD CURRENT WORKING HOURS] Duration: {duration}, Working hours: {working_hours}")
                     minutes = int((duration.total_seconds() % 3600) // 60)
                     seconds = int(duration.total_seconds() % 60)
                     working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
@@ -415,19 +422,6 @@ class AttendanceController(http.Controller):
                         
                         # Simple direct SQL update to avoid ORM constraints
                         _logger.info(f"Updating checkout for attendance ID: {today_attendance.id}")
-                        request.env.cr.execute("""
-                            UPDATE hr_attendance 
-                            SET check_out = %s 
-                            WHERE id = %s AND check_out IS NULL
-                        """, (check_out_utc, today_attendance.id))
-                        
-                        # Check if update was successful
-                        if request.env.cr.rowcount == 0:
-                            return self._error_response("Failed to update checkout", 500)
-                        
-                        # Commit the transaction
-                        request.env.cr.commit()
-                        _logger.info(f"Checkout committed successfully for attendance ID: {today_attendance.id}")
                         
                         # Calculate working hours using UTC times
                         check_in_utc = today_attendance.check_in
@@ -437,10 +431,26 @@ class AttendanceController(http.Controller):
                         seconds = int(duration.total_seconds() % 60)
                         working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
                         
+                        # Update both check_out and working_hours in single SQL query
+                        request.env.cr.execute("""
+                            UPDATE hr_attendance 
+                            SET check_out = %s, working_hours = %s 
+                            WHERE id = %s AND check_out IS NULL
+                        """, (check_out_utc, working_hours, today_attendance.id))
+                        
+                        # Check if update was successful
+                        if request.env.cr.rowcount == 0:
+                            return self._error_response("Failed to update checkout", 500)
+                        
+                        # Commit the transaction
+                        request.env.cr.commit()
+                        _logger.info(f"Checkout committed successfully for attendance ID: {today_attendance.id}")
+                        
                         # Debug logging for working hours calculation
                         _logger.info(f"[TOGGLE WORKING HOURS] Check-in UTC: {check_in_utc}")
                         _logger.info(f"[TOGGLE WORKING HOURS] Check-out UTC: {check_out_utc}")
                         _logger.info(f"[TOGGLE WORKING HOURS] Duration: {duration}")
+                        _logger.info(f"[TOGGLE WORKING HOURS] Working hours: {working_hours}")
                         _logger.info(f"[TOGGLE WORKING HOURS] Working hours: {working_hours}")
                         
                         check_out_formatted = self._format_time_local(check_out_utc)
@@ -699,9 +709,19 @@ class AttendanceController(http.Controller):
                 indonesia_tz = pytz.timezone('Asia/Jakarta')
                 checkout_time_local = datetime.now(indonesia_tz)
                 checkout_time_utc = checkout_time_local.astimezone(pytz.UTC).replace(tzinfo=None)
+                
+                # Calculate working hours
+                check_in_utc = attendance.check_in
+                duration = checkout_time_utc - check_in_utc
+                hours = int(duration.total_seconds() // 3600)
+                minutes = int((duration.total_seconds() % 3600) // 60)
+                seconds = int(duration.total_seconds() % 60)
+                working_hours = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                
+                # Update both check_out and working_hours
                 request.env.cr.execute(
-                    "UPDATE hr_attendance SET check_out = %s WHERE id = %s",
-                    (checkout_time_utc, attendance.id)
+                    "UPDATE hr_attendance SET check_out = %s, working_hours = %s WHERE id = %s",
+                    (checkout_time_utc, working_hours, attendance.id)
                 )
                 request.env.cr.commit()
                 
@@ -1006,7 +1026,7 @@ class AttendanceController(http.Controller):
                             'date': date_str,
                             'check_in': None,
                             'check_out': None,
-                            'working_hours': 0,
+                            'working_hours': '00:00:00',
                             'status': 'Present'
                         }
                     
@@ -1018,10 +1038,15 @@ class AttendanceController(http.Controller):
                     if attendance.check_out:
                         attendance_by_date[date_str]['check_out'] = self._format_time_local(attendance.check_out)
                         
-                        # Calculate working hours
+                        # Calculate working hours in HH:MM:SS format
                         if attendance.check_in:
-                            working_hours = attendance.check_out - attendance.check_in
-                            attendance_by_date[date_str]['working_hours'] = working_hours.total_seconds() / 3600
+                            working_duration = attendance.check_out - attendance.check_in
+                            hours = int(working_duration.total_seconds() // 3600)
+                            minutes = int((working_duration.total_seconds() % 3600) // 60)
+                            seconds = int(working_duration.total_seconds() % 60)
+                            attendance_by_date[date_str]['working_hours'] = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+                        else:
+                            attendance_by_date[date_str]['working_hours'] = '00:00:00'
                     
                     # Determine status (late if check-in after 10:30 AM)
                     if attendance.check_in:
