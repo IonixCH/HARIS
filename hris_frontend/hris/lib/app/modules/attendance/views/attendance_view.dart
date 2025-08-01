@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import '../../../config/app_theme.dart';
 import '../../../widgets/app_widgets.dart';
 import '../controllers/attendance_controller.dart';
@@ -39,7 +40,6 @@ class _AttendanceViewState extends State<AttendanceView> {
               height: 240, // sesuaikan tinggi agar proporsional
               width: double.infinity,
             ),
-
           ),
           // Main content
           SafeArea(
@@ -50,7 +50,12 @@ class _AttendanceViewState extends State<AttendanceView> {
                 const SizedBox(height: 48),
                 // Judul tanpa tombol back
                 Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 14, top: 0, bottom: 0),
+                  padding: const EdgeInsets.only(
+                    left: 14,
+                    right: 14,
+                    top: 0,
+                    bottom: 0,
+                  ),
                   child: Row(
                     children: const [
                       Text(
@@ -74,7 +79,12 @@ class _AttendanceViewState extends State<AttendanceView> {
                     borderRadius: BorderRadius.circular(cardMainRadius),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.045),
+                        color: const Color.fromARGB(
+                          255,
+                          0,
+                          0,
+                          0,
+                        ).withValues(alpha: 0.045),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -140,7 +150,12 @@ class _AttendanceViewState extends State<AttendanceView> {
                       borderRadius: BorderRadius.circular(historyWrapperRadius),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color.fromARGB(255, 0, 0, 0).withValues(alpha: 0.035),
+                          color: const Color.fromARGB(
+                            255,
+                            0,
+                            0,
+                            0,
+                          ).withValues(alpha: 0.035),
                           blurRadius: 12,
                           offset: const Offset(0, 3),
                         ),
@@ -158,9 +173,9 @@ class _AttendanceViewState extends State<AttendanceView> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          "Period: March 2025",
-                          style: TextStyle(
+                        Text(
+                          "Period: ${DateFormat('MMMM yyyy').format(DateTime.now())}",
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
                             color: Color(0xFF7D8FAB),
@@ -174,7 +189,10 @@ class _AttendanceViewState extends State<AttendanceView> {
                             return const Center(
                               child: Text(
                                 'No attendance history.',
-                                style: TextStyle(color: Colors.grey, fontSize: 14),
+                                style: TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 14,
+                                ),
                               ),
                             );
                           }
@@ -182,7 +200,8 @@ class _AttendanceViewState extends State<AttendanceView> {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: _controller.historyList.length,
-                            separatorBuilder: (context, index) => const SizedBox(height: 10),
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 10),
                             itemBuilder: (context, index) {
                               final item = _controller.historyList[index];
                               Color statusColor;
@@ -231,7 +250,7 @@ class _ModeAttendanceItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  
+
   const _ModeAttendanceItem({
     required this.icon,
     required this.label,
@@ -307,30 +326,59 @@ class AttendanceHistoryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(date, style: const TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 14,
-                )),
+                Text(
+                  date,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Text("Check-in",
-                        style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB))),
+                    const Text(
+                      "Check-in",
+                      style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB)),
+                    ),
                     const SizedBox(width: 12),
-                    const Text("Check-out",
-                        style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB))),
+                    const Text(
+                      "Check-out",
+                      style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB)),
+                    ),
                     const SizedBox(width: 12),
-                    const Text("Hours",
-                        style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB))),
+                    const Text(
+                      "Hours",
+                      style: TextStyle(fontSize: 11, color: Color(0xFF7D8FAB)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    Text(checkIn, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                    Text(
+                      checkIn,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     const SizedBox(width: 18),
-                    Text(checkOut, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                    Text(
+                      checkOut,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     const SizedBox(width: 20),
-                    Text(workingHours, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2491F5))),
+                    Text(
+                      workingHours,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2491F5),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -359,20 +407,14 @@ class CurvedHeader extends StatelessWidget {
   final double height;
   final Color color;
 
-  const CurvedHeader({
-    super.key,
-    required this.height,
-    required this.color,
-  });
+  const CurvedHeader({super.key, required this.height, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _CurvedHeaderPainter(color),
-      ),
+      child: CustomPaint(painter: _CurvedHeaderPainter(color)),
     );
   }
 }
@@ -388,7 +430,12 @@ class _CurvedHeaderPainter extends CustomPainter {
     final paint = Paint()..color = color;
     final path = Path()
       ..lineTo(0, size.height)
-      ..quadraticBezierTo(size.width / 2, size.height - 50, size.width, size.height)
+      ..quadraticBezierTo(
+        size.width / 2,
+        size.height - 50,
+        size.width,
+        size.height,
+      )
       ..lineTo(size.width, 0)
       ..close();
     canvas.drawPath(path, paint);
