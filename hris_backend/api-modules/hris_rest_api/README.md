@@ -314,3 +314,11 @@ docker exec -it hris_backend-db-1 psql -U odoo -d odoo -c "SELECT id, login, act
 # Restart containers
 docker-compose restart
 ```
+### Module yang harus di install
+- Open HRMS Core
+- Open HRMS Overtime
+- eLearning
+- Skills Management 
+- Skills eLearning
+- hris_attendance_gps
+- HRIS REST API
