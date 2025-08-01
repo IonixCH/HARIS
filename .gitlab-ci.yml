@@ -47,9 +47,9 @@ apk_build_job:
     - echo "android.useAndroidX=true" >> gradle.properties
     # Disable configuration cache di project level juga
     - echo "org.gradle.configuration-cache=false" >> gradle.properties
-    # Build dengan lebih banyak error reporting tanpa configuration cache
-    - ./gradlew clean --build-cache --info --no-configuration-cache
-    - ./gradlew assembleRelease --build-cache --stacktrace --info --no-daemon --no-configuration-cache
+    # Build dengan error reporting minimal untuk mengurangi log size
+    - ./gradlew clean --build-cache --warn --no-configuration-cache
+    - ./gradlew assembleRelease --build-cache --warn --no-daemon --no-configuration-cache
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
