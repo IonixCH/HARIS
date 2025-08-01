@@ -76,7 +76,7 @@ All API endpoints return JSON responses in the following format:
 ### Health Check
 ```bash
 # Test API availability
-curl -X GET http://localhost:8069/api/health
+curl -X GET http://localhost:8070/api/health
 ```
 
 ### Authentication
@@ -84,10 +84,10 @@ curl -X GET http://localhost:8069/api/health
 #### Login
 ```bash
 # PowerShell
-Invoke-RestMethod -Uri "http://localhost:8069/api/auth/login" -Method POST -ContentType "application/json" -Body '{"username": "apitest@test.com", "password": "test123"}'
+Invoke-RestMethod -Uri "http://localhost:8070/api/auth/login" -Method POST -ContentType "application/json" -Body '{"username": "apitest@test.com", "password": "test123"}'
 
 # cURL
-curl -X POST http://localhost:8069/api/auth/login \
+curl -X POST http://localhost:8070/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username": "apitest@test.com", "password": "test123"}'
 
@@ -108,30 +108,30 @@ curl -X POST http://localhost:8069/api/auth/login \
 #### Logout
 ```bash
 # PowerShell
-Invoke-RestMethod -Uri "http://localhost:8069/api/auth/logout" -Method POST -Headers @{"Cookie"="session_id=YOUR_SESSION_TOKEN"}
+Invoke-RestMethod -Uri "http://localhost:8070/api/auth/logout" -Method POST -Headers @{"Cookie"="session_id=YOUR_SESSION_TOKEN"}
 
 # cURL
-curl -X POST http://localhost:8069/api/auth/logout \
+curl -X POST http://localhost:8070/api/auth/logout \
   -H "Cookie: session_id=YOUR_SESSION_TOKEN"
 ```
 
 #### Get Profile
 ```bash
 # PowerShell
-Invoke-RestMethod -Uri "http://localhost:8069/api/auth/profile" -Method GET -Headers @{"Cookie"="session_id=YOUR_SESSION_TOKEN"}
+Invoke-RestMethod -Uri "http://localhost:8070/api/auth/profile" -Method GET -Headers @{"Cookie"="session_id=YOUR_SESSION_TOKEN"}
 
 # cURL
-curl -X GET http://localhost:8069/api/auth/profile \
+curl -X GET http://localhost:8070/api/auth/profile \
   -H "Cookie: session_id=YOUR_SESSION_TOKEN"
 ```
 
 ### Get Employees
 ```bash
 # PowerShell
-Invoke-RestMethod -Uri "http://localhost:8069/api/employees" -Method GET
+Invoke-RestMethod -Uri "http://localhost:8070/api/employees" -Method GET
 
 # cURL
-curl -X GET "http://localhost:8069/api/employees?limit=10&search=john" \
+curl -X GET "http://localhost:8070/api/employees?limit=10&search=john" \
   -H "Cookie: session_id=your_session_id"
 ```
 
@@ -146,10 +146,10 @@ $leaveData = @{
   name = "Summer Vacation"
 } | ConvertTo-Json
 
-Invoke-RestMethod -Uri "http://localhost:8069/api/leaves" -Method POST -ContentType "application/json" -Body $leaveData -Headers @{"Cookie"="session_id=YOUR_SESSION_TOKEN"}
+Invoke-RestMethod -Uri "http://localhost:8070/api/leaves" -Method POST -ContentType "application/json" -Body $leaveData -Headers @{"Cookie"="session_id=YOUR_SESSION_TOKEN"}
 
 # cURL
-curl -X POST http://localhost:8069/api/leaves \
+curl -X POST http://localhost:8070/api/leaves \
   -H "Content-Type: application/json" \
   -H "Cookie: session_id=your_session_id" \
   -d '{
@@ -171,7 +171,7 @@ curl -X POST http://localhost:8069/api/leaves \
    ```
 
 2. **Module Installation**: Install HRIS REST API module in Odoo
-   - Go to http://localhost:8069
+   - Go to http://localhost:8070
    - Login to Odoo admin
    - Go to Apps > Search "HRIS REST API" > Install
 
@@ -197,7 +197,7 @@ curl -X POST http://localhost:8069/api/leaves \
 #### 1. Test Health Check
 ```bash
 # PowerShell
-Invoke-RestMethod -Uri "http://localhost:8069/api/health" -Method GET
+Invoke-RestMethod -Uri "http://localhost:8070/api/health" -Method GET
 
 # Expected Response
 {
@@ -214,7 +214,7 @@ $loginData = @{
   password = "test123"
 } | ConvertTo-Json
 
-$response = Invoke-RestMethod -Uri "http://localhost:8069/api/auth/login" -Method POST -ContentType "application/json" -Body $loginData
+$response = Invoke-RestMethod -Uri "http://localhost:8070/api/auth/login" -Method POST -ContentType "application/json" -Body $loginData
 
 # Save session token for other requests
 $sessionToken = $response.data.session_token
@@ -224,19 +224,19 @@ Write-Host "Session Token: $sessionToken"
 #### 3. Test Authenticated Endpoints
 ```bash
 # PowerShell - Get Profile
-Invoke-RestMethod -Uri "http://localhost:8069/api/auth/profile" -Method GET -Headers @{"Cookie"="session_id=$sessionToken"}
+Invoke-RestMethod -Uri "http://localhost:8070/api/auth/profile" -Method GET -Headers @{"Cookie"="session_id=$sessionToken"}
 
 # PowerShell - Get Employees
-Invoke-RestMethod -Uri "http://localhost:8069/api/employees" -Method GET -Headers @{"Cookie"="session_id=$sessionToken"}
+Invoke-RestMethod -Uri "http://localhost:8070/api/employees" -Method GET -Headers @{"Cookie"="session_id=$sessionToken"}
 
 # PowerShell - Logout
-Invoke-RestMethod -Uri "http://localhost:8069/api/auth/logout" -Method POST -Headers @{"Cookie"="session_id=$sessionToken"}
+Invoke-RestMethod -Uri "http://localhost:8070/api/auth/logout" -Method POST -Headers @{"Cookie"="session_id=$sessionToken"}
 ```
 
 ### Testing with Postman
 
 1. **Import Collection**: Create a new collection in Postman
-2. **Set Base URL**: `http://localhost:8069`
+2. **Set Base URL**: `http://localhost:8070`
 3. **Add Authentication**: 
    - Type: Cookie
    - Cookie: `session_id={{session_token}}`
@@ -271,13 +271,13 @@ Invoke-RestMethod -Uri "http://localhost:8069/api/auth/logout" -Method POST -Hea
 pip install httpie
 
 # Health Check
-http GET localhost:8069/api/health
+http GET localhost:8070/api/health
 
 # Login
-http POST localhost:8069/api/auth/login username=apitest@test.com password=test123
+http POST localhost:8070/api/auth/login username=apitest@test.com password=test123
 
 # Get Profile (with session)
-http GET localhost:8069/api/auth/profile Cookie:session_id=YOUR_SESSION_TOKEN
+http GET localhost:8070/api/auth/profile Cookie:session_id=YOUR_SESSION_TOKEN
 ```
 
 ### Troubleshooting

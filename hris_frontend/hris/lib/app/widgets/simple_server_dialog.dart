@@ -11,32 +11,32 @@ class SimpleServerDialog extends StatefulWidget {
 
 class _SimpleServerDialogState extends State<SimpleServerDialog> {
   final SettingsService _settingsService = Get.find<SettingsService>();
-  
+
   late TextEditingController _urlController;
   bool _isLoading = false;
   String? _connectionStatus;
-  
+
   @override
   void initState() {
     super.initState();
     _urlController = TextEditingController(text: _settingsService.baseUrl);
   }
-  
+
   @override
   void dispose() {
     _urlController.dispose();
     super.dispose();
   }
-  
+
   Future<void> _testAndSave() async {
     setState(() {
       _isLoading = true;
       _connectionStatus = null;
     });
-    
+
     try {
       final url = _urlController.text.trim();
-      
+
       // Parse URL
       final uri = Uri.tryParse(url);
       if (uri == null) {
@@ -46,18 +46,18 @@ class _SimpleServerDialogState extends State<SimpleServerDialog> {
         });
         return;
       }
-      
+
       final host = uri.host;
       final port = uri.hasPort ? uri.port : (uri.scheme == 'https' ? 443 : 80);
       final useHttps = uri.scheme == 'https';
-      
+
       // Update settings
       final success = await _settingsService.updateServerSettings(
         host: host,
         port: port,
         useHttps: useHttps,
       );
-      
+
       if (!success) {
         setState(() {
           _connectionStatus = 'Failed to save settings';
@@ -65,22 +65,23 @@ class _SimpleServerDialogState extends State<SimpleServerDialog> {
         });
         return;
       }
-      
+
       // Test connection
       final connectionOk = await _settingsService.testConnection();
-      
+
       setState(() {
-        _connectionStatus = connectionOk ? 'Connection successful!' : 'Connection failed - check URL and server';
+        _connectionStatus = connectionOk
+            ? 'Connection successful!'
+            : 'Connection failed - check URL and server';
         _isLoading = false;
       });
-      
+
       if (connectionOk) {
         // Close dialog after 1 second
         Future.delayed(Duration(seconds: 1), () {
           if (mounted) Navigator.of(context).pop(true);
         });
       }
-      
     } catch (e) {
       setState(() {
         _connectionStatus = 'Error: ${e.toString()}';
@@ -88,11 +89,11 @@ class _SimpleServerDialogState extends State<SimpleServerDialog> {
       });
     }
   }
-  
+
   void _usePreset(String url) {
     _urlController.text = url;
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -116,47 +117,45 @@ class _SimpleServerDialogState extends State<SimpleServerDialog> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 8),
-            
+
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildPresetChip('Localhost', 'http://localhost:8069'),
-                _buildPresetChip('Android Emu', 'http://10.0.2.2:8069'),
-                _buildPresetChip('Local IP', 'http://192.168.1.100:8069'),
+                _buildPresetChip('Localhost', 'http://localhost:8070'),
+                _buildPresetChip('Android Emu', 'http://10.0.2.2:8070'),
+                _buildPresetChip('Local IP', 'http://192.168.1.100:8070'),
               ],
             ),
-            
+
             SizedBox(height: 16),
             Divider(),
             SizedBox(height: 16),
-            
+
             // Manual URL input
-            Text(
-              'Server URL:',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+            Text('Server URL:', style: TextStyle(fontWeight: FontWeight.bold)),
             SizedBox(height: 8),
-            
+
             TextField(
               controller: _urlController,
               decoration: InputDecoration(
-                hintText: 'http://localhost:8069 or https://abc123.ngrok-free.app',
+                hintText:
+                    'http://localhost:8070 or https://abc123.ngrok-free.app',
                 prefixIcon: Icon(Icons.link),
                 border: OutlineInputBorder(),
                 helperText: 'Enter complete URL with http:// or https://',
                 helperMaxLines: 2,
               ),
             ),
-            
+
             SizedBox(height: 16),
-            
+
             // Connection status
             if (_connectionStatus != null)
               Container(
                 padding: EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: _connectionStatus!.contains('successful') 
+                  color: _connectionStatus!.contains('successful')
                       ? Colors.green.shade50
                       : Colors.red.shade50,
                   borderRadius: BorderRadius.circular(8),
@@ -212,7 +211,7 @@ class _SimpleServerDialogState extends State<SimpleServerDialog> {
       ],
     );
   }
-  
+
   Widget _buildPresetChip(String label, String url) {
     return ActionChip(
       label: Text(label),

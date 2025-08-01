@@ -44,7 +44,7 @@ class AttendanceController extends GetxController {
         historyList.clear();
         return;
       }
-      final url = Uri.parse('http://localhost:8069/api/attendance/history');
+      final url = Uri.parse('http://localhost:8070/api/attendance/history');
       final response = await http.get(
         url,
         headers: {

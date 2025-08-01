@@ -167,7 +167,7 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
                   controller: _portController,
                   decoration: InputDecoration(
                     labelText: 'Port',
-                    hintText: '8069 (default), 80 (HTTP), 443 (HTTPS)',
+                    hintText: '8070 (default), 80 (HTTP), 443 (HTTPS)',
                     prefixIcon: Icon(Icons.router),
                     border: OutlineInputBorder(),
                     helperText: 'For ngrok: use 80 (HTTP) or 443 (HTTPS)',
@@ -270,9 +270,9 @@ class _ServerSettingsDialogState extends State<ServerSettingsDialog> {
         ? 'localhost'
         : _cleanHost(_hostController.text.trim());
     final port = _portController.text.trim().isEmpty
-        ? '8069'
+        ? '8070'
         : _portController.text.trim();
-    final portInt = int.tryParse(port) ?? 8069;
+    final portInt = int.tryParse(port) ?? 8070;
 
     // Handle standard ports
     if ((protocol == 'https' && portInt == 443) ||

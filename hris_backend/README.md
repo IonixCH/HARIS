@@ -30,14 +30,14 @@ docker-compose ps
 ```
 
 ### 2. Install REST API Module
-1. Open browser: http://localhost:8069
+1. Open browser: http://localhost:8070
 2. Create/Login to Odoo database
 3. Go to Apps > Search "HRIS REST API" > Install
 
 ### 3. Test API
 ```powershell
 # Health check
-Invoke-RestMethod -Uri "http://localhost:8069/api/health" -Method GET
+Invoke-RestMethod -Uri "http://localhost:8070/api/health" -Method GET
 
 # Run comprehensive test
 .\api-modules\hris_rest_api\test-api.ps1
@@ -88,7 +88,7 @@ hris_backend/
 .\api-modules\hris_rest_api\test-api.ps1
 
 # With custom parameters
-.\api-modules\hris_rest_api\test-api.ps1 -BaseUrl "http://localhost:8069" -Username "test@test.com"
+.\api-modules\hris_rest_api\test-api.ps1 -BaseUrl "http://localhost:8070" -Username "test@test.com"
 ```
 
 ### Method 2: VS Code REST Client
@@ -99,10 +99,10 @@ hris_backend/
 ### Method 3: Manual cURL
 ```bash
 # Health check
-curl -X GET http://localhost:8069/api/health
+curl -X GET http://localhost:8070/api/health
 
 # Login
-curl -X POST http://localhost:8069/api/auth/login \
+curl -X POST http://localhost:8070/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username": "apitest@test.com", "password": "test123"}'
 ```
@@ -155,7 +155,7 @@ docker-compose restart
 #### API Issues
 ```bash
 # Check if module is installed
-# Go to http://localhost:8069 > Apps > Search "HRIS REST API"
+# Go to http://localhost:8070 > Apps > Search "HRIS REST API"
 
 # Create test user
 # See api-modules/hris_rest_api/TESTING.md
