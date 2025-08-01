@@ -50,11 +50,18 @@ apk_build_job:
     # Build dengan conservative approach
     - ./gradlew clean --build-cache --no-configuration-cache --no-parallel
     - ./gradlew assembleRelease --build-cache --no-daemon --no-configuration-cache --no-parallel --max-workers=1
-    - ls -l app/build/outputs/apk/release/
+    # Check all possible APK locations
+    - find . -name "*.apk" -type f | head -10
+    - ls -la app/build/outputs/ || echo "app/build/outputs/ not found"
+    - ls -la build/outputs/ || echo "build/outputs/ not found"
+    - ls -la ../build/outputs/ || echo "../build/outputs/ not found"
   artifacts:
     paths:
       - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
+      - hris_frontend/hris/android/build/outputs/apk/release/app-release.apk
+      - hris_frontend/hris/build/app/outputs/apk/release/app-release.apk
     expire_in: 1 week
+    when: always
   cache:
     key: 
       files:
