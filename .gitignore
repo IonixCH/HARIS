@@ -1,48 +1,78 @@
-# HRIS Project Specific Ignores
+# =========================================================
+# File dan folder yang diabaikan secara umum
+# =========================================================
 
-# Python Cache Files (most important!)
+# IDE & Editor Files
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+
+# Project Cache & Temporary Files
+*.log
+*.tmp
+*.temp
+*.bak
 __pycache__/
 *.py[cod]
 *.pyc
 *.pyo
+
+# Build & Dependency Directories
+# Baris ini mengabaikan seluruh folder 'build' di mana pun ia berada.
+
+/build/
+.dart_tool/
+.flutter-plugins/
+.flutter-plugins-dependencies/
+.packages
+.pub-cache/
+.pub/
+.cxx/
+.gradle/
+.kotlin/
+gradle/wrapper/gradle-wrapper.jar
+.swiftpm/
+
+# Platform-specific build files
+android/app/build/
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+ios/Flutter/.last_build_id
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Runner/GeneratedPluginRegistrant.*
+linux/flutter/ephemeral/
+macos/Flutter/ephemeral/
+windows/flutter/ephemeral/
+**/doc/api/
+app.*.symbols
+app.*.map.json
+
+# File penting untuk keamanan
+key.properties
+**/*.keystore
+**/*.jks
+
+# **File yang perlu disertakan untuk CI/CD**
+!android/gradlew
+!android/gradlew.bat
+
+# =========================================================
+# Pengabaian khusus untuk proyek HRIS
+# =========================================================
 
 # Odoo Backend
 hris_backend/filestore/
 hris_backend/sessions/
 hris_backend/log/
 
-# Flutter Frontend
-hris_frontend/hris/.dart_tool/
-hris_frontend/hris/.flutter-plugins*
-hris_frontend/hris/.packages
-hris_frontend/hris/build/
-hris_frontend/hris/android/app/build/
-hris_frontend/hris/android/.gradle/
-hris_frontend/hris/android/.kotlin/
-hris_frontend/hris/android/*.log
-
-hris_frontend/hris/ios/Flutter/Generated.xcconfig
-hris_frontend/hris/ios/Flutter/ephemeral/
-hris_frontend/hris/ios/Flutter/flutter_export_environment.sh
-hris_frontend/hris/ios/Runner/GeneratedPluginRegistrant.*
-hris_frontend/hris/linux/flutter/ephemeral/
-hris_frontend/hris/macos/Flutter/ephemeral/
-hris_frontend/hris/windows/flutter/ephemeral/
-
-# **Tambahan: Mengabaikan file APK secara eksplisit**
-hris_frontend/hris/build/app/outputs/apk/*.apk
-
-# IDE Files
-.idea/
-.vscode/settings.json
-*.swp
-*.swo
-
-# Project specific
+# Project Specific
 config/local_settings.py
 docker-compose.override.yml
-
-# Temporary files
-*.tmp
-*.temp
-*.bak
