@@ -609,7 +609,8 @@ class HomeController extends GetxController {
               subtitle: 'Request overtime work',
               onTap: () => Get.toNamed("/overtime"),
             ),
-            _buildRequestOption(
+           /* UNTUK ATTENDANCE CORRECTION 
+           _buildRequestOption(
               icon: Icons.error_outline,
               title: 'Correction Request',
               subtitle: 'Request attendance correction',
@@ -617,7 +618,7 @@ class HomeController extends GetxController {
                 Get.back();
                 Get.toNamed('/correction');
               },
-            ),
+            ),*/
             const SizedBox(height: 20),
           ],
         ),

@@ -20,7 +20,6 @@ class HomeHeader extends GetView<HomeController> {
           const SizedBox(height: 20),
           _buildWelcomeText(),
           const SizedBox(height: 20),
-          _buildHomeOfficeButtons(),
         ],
       ),
     );
@@ -45,10 +44,6 @@ class HomeHeader extends GetView<HomeController> {
         ),
         Row(
           children: [
-            AppBadge(
-              label: '3',
-              child: const Icon(Icons.notifications, color: AppTheme.textWhite, size: 20),
-            ),
             const SizedBox(width: 12),
             GestureDetector(
               onTap: controller.logout,
@@ -81,17 +76,6 @@ class HomeHeader extends GetView<HomeController> {
       ),
     ));
   }
-
-  Widget _buildHomeOfficeButtons() {
-    return Row(
-      children: [
-        Expanded(child: _buildLocationButton('Home', Icons.home, true)),
-        const SizedBox(width: 12),
-        Expanded(child: _buildLocationButton('Office', Icons.business, false)),
-      ],
-    );
-  }
-
   Widget _buildLocationButton(String label, IconData icon, bool isSelected) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
