@@ -9,6 +9,8 @@ apk_build_job:
   script:
     - echo "Building Android application..."
     - cd hris_frontend/hris/android
+    # Tambahkan baris ini untuk membuat file local.properties
+    - echo "sdk.dir=$ANDROID_HOME" > local.properties
     - ./gradlew assembleRelease
     - ls -l app/build/outputs/apk/release/
   artifacts:
