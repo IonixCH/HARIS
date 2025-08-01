@@ -22,7 +22,6 @@ hris_frontend/hris/android/.kotlin/
 hris_frontend/hris/android/local.properties
 hris_frontend/hris/android/*.log
 
-hris_frontend/hris/android/gradle/wrapper/gradle-wrapper.jar
 hris_frontend/hris/ios/Flutter/Generated.xcconfig
 hris_frontend/hris/ios/Flutter/ephemeral/
 hris_frontend/hris/ios/Flutter/flutter_export_environment.sh
