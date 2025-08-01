@@ -6,29 +6,46 @@ apk_build_job:
   stage: build
   # Menggunakan image Docker yang memiliki semua dependensi yang diperlukan.
   image: ghcr.io/cirruslabs/flutter:stable
+  timeout: 30m
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+  variables:
+    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   before_script:
     - cd hris_frontend/hris
     # Clean cache dan dependencies sebelum build
     - flutter clean
     - flutter pub get
     - flutter pub deps
+    # Prebuild untuk memastikan semua dependencies siap
+    - flutter build apk --debug --verbose
   script:
     - echo "Building Android application..."
     - cd android
     # Menulis path Android SDK dan Flutter SDK ke local.properties
     - echo "sdk.dir=$ANDROID_HOME" > local.properties
     - echo "flutter.sdk=$FLUTTER_HOME" >> local.properties
-    # Build dengan lebih banyak error reporting
-    - ./gradlew clean assembleRelease --stacktrace --info
+    # Pastikan gradlew executable
+    - chmod +x gradlew
+    # Build dengan lebih banyak error reporting dan retry mechanism
+    - ./gradlew clean --info
+    - ./gradlew assembleRelease --stacktrace --info --no-daemon
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
       - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
     expire_in: 1 week
   cache:
+    key: "$CI_COMMIT_REF_SLUG"
     paths:
       - $HOME/.pub-cache
       - hris_frontend/hris/.dart_tool
+      - hris_frontend/hris/.gradle
+      - hris_frontend/hris/android/.gradle
 
 release_job:
   stage: release
