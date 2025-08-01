@@ -8,7 +8,7 @@ services:
     depends_on:
       - db
     ports:
-      - "8070:8070" # Odoo dapat diakses melalui http://localhost:8070
+      - "8070:8069" # Odoo dapat diakses melalui http://localhost:8070
     volumes:
       - odoo-web-data:/var/lib/odoo
       # Pastikan folder custom-addons ini ada di direktori yang sama dengan docker-compose.yml Anda di host
