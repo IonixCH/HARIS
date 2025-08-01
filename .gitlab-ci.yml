@@ -6,17 +6,29 @@ apk_build_job:
   stage: build
   # Menggunakan image Docker yang memiliki semua dependensi yang diperlukan.
   image: ghcr.io/cirruslabs/flutter:stable
+  before_script:
+    - cd hris_frontend/hris
+    # Clean cache dan dependencies sebelum build
+    - flutter clean
+    - flutter pub get
+    - flutter pub deps
   script:
     - echo "Building Android application..."
-    - cd hris_frontend/hris/android
+    - cd android
     # Menulis path Android SDK dan Flutter SDK ke local.properties
     - echo "sdk.dir=$ANDROID_HOME" > local.properties
     - echo "flutter.sdk=$FLUTTER_HOME" >> local.properties
-    - ./gradlew assembleRelease
+    # Build dengan lebih banyak error reporting
+    - ./gradlew clean assembleRelease --stacktrace --info
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
       - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
+    expire_in: 1 week
+  cache:
+    paths:
+      - $HOME/.pub-cache
+      - hris_frontend/hris/.dart_tool
 
 release_job:
   stage: release

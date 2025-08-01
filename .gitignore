@@ -1,8 +1,10 @@
 # =========================================================
-# File dan folder yang diabaikan secara umum
+# HRIS Project - Unified .gitignore untuk Frontend & Backend
 # =========================================================
 
-# IDE & Editor Files
+# =========================================================
+# General - IDE & Editor Files
+# =========================================================
 .idea/
 .vscode/
 *.iml
@@ -10,69 +12,151 @@
 *.ipr
 *.swp
 *.swo
+*~
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
 
-# Project Cache & Temporary Files
+# =========================================================
+# Backend - Python/Odoo Related
+# =========================================================
+*.pyc
+*.pyo
+*.py[cod]
+__pycache__/
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
 *.log
 *.tmp
 *.temp
 *.bak
-__pycache__/
-*.py[cod]
-*.pyc
-*.pyo
 
-# Build & Dependency Directories
-# Baris ini mengabaikan seluruh folder 'build' di mana pun ia berada.
-
-/build/
-.dart_tool/
-.flutter-plugins/
-.flutter-plugins-dependencies/
-.packages
-.pub-cache/
-.pub/
-.cxx/
-.gradle/
-.kotlin/
-gradle/wrapper/gradle-wrapper.jar
-.swiftpm/
-
-# Platform-specific build files
-android/app/build/
-android/local.properties
-android/app/debug/
-android/app/profile/
-android/app/release/
-ios/Flutter/.last_build_id
-ios/Flutter/ephemeral/
-ios/Flutter/Generated.xcconfig
-ios/Flutter/flutter_export_environment.sh
-ios/Runner/GeneratedPluginRegistrant.*
-linux/flutter/ephemeral/
-macos/Flutter/ephemeral/
-windows/flutter/ephemeral/
-**/doc/api/
-app.*.symbols
-app.*.map.json
-
-# File penting untuk keamanan
-key.properties
-**/*.keystore
-**/*.jks
-
-# **File yang perlu disertakan untuk CI/CD**
-!android/gradlew
-!android/gradlew.bat
-
-# =========================================================
-# Pengabaian khusus untuk proyek HRIS
-# =========================================================
-
-# Odoo Backend
+# Odoo specific
 hris_backend/filestore/
 hris_backend/sessions/
 hris_backend/log/
+hris_backend/.odoo_version
+hris_backend/odoo.conf.local
 
-# Project Specific
-config/local_settings.py
+# Docker
 docker-compose.override.yml
+.docker/
+.env.local
+.env.*.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# =========================================================
+# Frontend - Flutter/Dart Related  
+# =========================================================
+hris_frontend/hris/.dart_tool/
+hris_frontend/hris/.flutter-plugins
+hris_frontend/hris/.flutter-plugins-dependencies
+hris_frontend/hris/.packages
+hris_frontend/hris/.pub-cache/
+hris_frontend/hris/.pub/
+hris_frontend/hris/pubspec.lock
+hris_frontend/hris/build/
+
+# Flutter/Dart specific files
+**/doc/api/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+
+# =========================================================
+# Platform Specific Build Files
+# =========================================================
+
+# Android
+hris_frontend/hris/android/app/build/
+hris_frontend/hris/android/app/debug/
+hris_frontend/hris/android/app/profile/
+hris_frontend/hris/android/app/release/
+hris_frontend/hris/android/local.properties
+hris_frontend/hris/android/.gradle/
+**/android/.gradle/
+**/android/gradle/wrapper/gradle-wrapper.jar
+.gradle/
+.kotlin/
+
+# iOS  
+hris_frontend/hris/ios/Flutter/.last_build_id
+hris_frontend/hris/ios/Flutter/Generated.xcconfig
+hris_frontend/hris/ios/Flutter/flutter_export_environment.sh
+hris_frontend/hris/ios/Flutter/ephemeral/
+hris_frontend/hris/ios/Runner/GeneratedPluginRegistrant.*
+**/ios/**/*.mode1v3
+**/ios/**/*.mode2v3
+**/ios/**/*.moved-aside
+**/ios/**/*.pbxuser
+**/ios/**/*.perspectivev3
+**/ios/**/UserInterfaceState.xcuserstate
+**/ios/.DS_Store
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/app.flx
+**/ios/Flutter/app.zip
+**/ios/Flutter/flutter_assets/
+**/ios/ServiceDefinitions.json
+
+# Windows
+hris_frontend/hris/windows/flutter/generated_plugin_registrant.cc
+hris_frontend/hris/windows/flutter/generated_plugin_registrant.h
+hris_frontend/hris/windows/flutter/generated_plugins.cmake
+hris_frontend/hris/windows/flutter/ephemeral/
+
+# macOS
+hris_frontend/hris/macos/Flutter/GeneratedPluginRegistrant.swift
+hris_frontend/hris/macos/Flutter/ephemeral/
+
+# Linux
+hris_frontend/hris/linux/flutter/ephemeral/
+
+# Web
+hris_frontend/hris/web/
+
+# =========================================================
+# Security & Credentials
+# =========================================================
+*.keystore
+*.jks
+key.properties
+config/local_settings.py
+.env
+.env.local
+.env.*.local
+secrets/
+
+# =========================================================
+# Development & Testing
+# =========================================================
+coverage/
+.nyc_output/
+*.coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Debug & Profiling
+app.*.symbols
+app.*.map.json
+*.dSYM/
+
+# =========================================================
+# Keep Important Files for CI/CD
+# =========================================================
+!hris_frontend/hris/android/gradlew
+!hris_frontend/hris/android/gradlew.bat
+!hris_frontend/hris/android/gradle/wrapper/gradle-wrapper.properties
