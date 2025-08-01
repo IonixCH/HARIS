@@ -6,25 +6,25 @@ apk_build_job:
   stage: build
   # Menggunakan image Docker yang memiliki semua dependensi yang diperlukan.
   image: ghcr.io/cirruslabs/flutter:stable
-  timeout: 45m
+  timeout: 60m
   retry:
     max: 2
     when:
       - runner_system_failure
       - stuck_or_timeout_failure
   variables:
-    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=false"
+    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1 -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=false"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
     GRADLE_BUILD_CACHE: "true"
-    JAVA_OPTS: "--add-opens=java.base/java.lang.ref=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED"
+    JAVA_OPTS: "--add-opens=java.base/java.lang.ref=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED"
   before_script:
     - cd hris_frontend/hris
     # Setup gradle properties untuk optimisasi
     - mkdir -p ~/.gradle
     - echo "org.gradle.caching=true" >> ~/.gradle/gradle.properties
-    - echo "org.gradle.configureondemand=true" >> ~/.gradle/gradle.properties
-    - echo "org.gradle.parallel=true" >> ~/.gradle/gradle.properties
-    - echo "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC --add-opens=java.base/java.lang.ref=ALL-UNNAMED" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.configureondemand=false" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.parallel=false" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+UseG1GC --add-opens=java.base/java.lang.ref=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED" >> ~/.gradle/gradle.properties
     # Disable configuration cache untuk menghindari Java Module issues
     - echo "org.gradle.configuration-cache=false" >> ~/.gradle/gradle.properties
     # Clean cache dan dependencies sebelum build
@@ -41,15 +41,15 @@ apk_build_job:
     - chmod +x gradlew
     # Setup gradle wrapper properties untuk optimisasi
     - echo "org.gradle.caching=true" >> gradle.properties
-    - echo "org.gradle.configureondemand=true" >> gradle.properties
-    - echo "org.gradle.parallel=true" >> gradle.properties
+    - echo "org.gradle.configureondemand=false" >> gradle.properties
+    - echo "org.gradle.parallel=false" >> gradle.properties
     - echo "android.enableJetifier=true" >> gradle.properties
     - echo "android.useAndroidX=true" >> gradle.properties
     # Disable configuration cache di project level juga
     - echo "org.gradle.configuration-cache=false" >> gradle.properties
-    # Build dengan error reporting minimal untuk mengurangi log size
-    - ./gradlew clean --build-cache --warn --no-configuration-cache
-    - ./gradlew assembleRelease --build-cache --warn --no-daemon --no-configuration-cache
+    # Build dengan conservative approach
+    - ./gradlew clean --build-cache --no-configuration-cache --no-parallel
+    - ./gradlew assembleRelease --build-cache --no-daemon --no-configuration-cache --no-parallel --max-workers=1
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
