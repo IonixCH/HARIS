@@ -57,13 +57,12 @@ apk_build_job:
     - ls -la ../build/outputs/ || echo "../build/outputs/ not found"
   artifacts:
     paths:
-      - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
-      - hris_frontend/hris/android/build/outputs/apk/release/app-release.apk
+      # Mengubah path artifacts ke lokasi yang benar
       - hris_frontend/hris/build/app/outputs/apk/release/app-release.apk
     expire_in: 1 week
     when: always
   cache:
-    key: 
+    key:
       files:
         - hris_frontend/hris/pubspec.lock
         - hris_frontend/hris/android/build.gradle
@@ -71,9 +70,12 @@ apk_build_job:
       - $CI_PROJECT_DIR/.gradle/caches
       - $CI_PROJECT_DIR/.gradle/wrapper
       - hris_frontend/hris/.dart_tool
-      - hris_frontend/hris/.pub-cache
       - hris_frontend/hris/android/.gradle
       - hris_frontend/hris/build
+      # Menghapus path .pub-cache yang menyebabkan warning
+      # hris_frontend/hris/.pub-cache: no matching files.
+      
+---
 
 release_job:
   stage: release
@@ -89,4 +91,5 @@ release_job:
     assets:
       links:
         - name: 'app-release.apk'
-          url: "https://gitlab.com/$CI_PROJECT_PATH/-/jobs/artifacts/$CI_COMMIT_TAG/raw/hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk?job=apk_build_job"
+          # Memperbaiki URL artifacts agar sesuai dengan lokasi file APK yang sebenarnya
+          url: "https://gitlab.com/$CI_PROJECT_PATH/-/jobs/artifacts/$CI_COMMIT_TAG/raw/hris_frontend/hris/build/app/outputs/apk/release/app-release.apk?job=apk_build_job"
