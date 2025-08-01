@@ -4,13 +4,14 @@ stages:
 
 apk_build_job:
   stage: build
-  # Ubah image menjadi image yang memiliki Flutter, Android SDK, dan Java.
+  # Menggunakan image Docker yang memiliki semua dependensi yang diperlukan.
   image: ghcr.io/cirruslabs/flutter:stable
   script:
     - echo "Building Android application..."
     - cd hris_frontend/hris/android
-    # Tambahkan baris ini untuk membuat file local.properties
+    # Menulis path Android SDK dan Flutter SDK ke local.properties
     - echo "sdk.dir=$ANDROID_HOME" > local.properties
+    - echo "flutter.sdk=$FLUTTER_HOME" >> local.properties
     - ./gradlew assembleRelease
     - ls -l app/build/outputs/apk/release/
   artifacts:
