@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../../services/auth_service.dart';
+import '../../../services/settings_service.dart';
 
 class AttendanceHistoryModel {
   final String date;
@@ -39,12 +40,13 @@ class AttendanceController extends GetxController {
     try {
       // Get token from AuthService if not provided
       final authService = Get.find<AuthService>();
+      final settingsService = Get.find<SettingsService>();
       final sessionToken = token ?? authService.sessionToken;
       if (sessionToken.isEmpty) {
         historyList.clear();
         return;
       }
-      final url = Uri.parse('http://localhost:8070/api/attendance/history');
+      final url = Uri.parse('${settingsService.baseUrl}/api/attendance/history');
       final response = await http.get(
         url,
         headers: {
@@ -53,7 +55,7 @@ class AttendanceController extends GetxController {
         },
       );
 
-      Get.log('Attendance API response: \\n${response.body}');
+      Get.log('Attendance API response: \n[32m${response.body}\u001b[0m');
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> result = jsonDecode(response.body);
