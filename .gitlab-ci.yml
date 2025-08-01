@@ -4,16 +4,15 @@ stages:
 
 apk_build_job:
   stage: build
+  # Ubah image menjadi image yang memiliki Flutter, Android SDK, dan Java.
+  image: ghcr.io/cirruslabs/flutter:stable
   script:
     - echo "Building Android application..."
-    # Pindah ke direktori Android yang berisi gradlew
     - cd hris_frontend/hris/android
-    # Jalankan perintah build dari direktori ini
     - ./gradlew assembleRelease
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
-      # Ubah path artifacts agar sesuai dengan lokasi file APK
       - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
 
 release_job:
@@ -30,5 +29,4 @@ release_job:
     assets:
       links:
         - name: 'app-release.apk'
-          # Perbarui URL artifacts untuk menunjuk ke lokasi yang benar
           url: "https://gitlab.com/$CI_PROJECT_PATH/-/jobs/artifacts/$CI_COMMIT_TAG/raw/hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk?job=apk_build_job"
