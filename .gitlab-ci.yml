@@ -6,17 +6,24 @@ apk_build_job:
   stage: build
   # Menggunakan image Docker yang memiliki semua dependensi yang diperlukan.
   image: ghcr.io/cirruslabs/flutter:stable
-  timeout: 30m
+  timeout: 45m
   retry:
     max: 2
     when:
       - runner_system_failure
       - stuck_or_timeout_failure
   variables:
-    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
+    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=true"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+    GRADLE_BUILD_CACHE: "true"
   before_script:
     - cd hris_frontend/hris
+    # Setup gradle properties untuk optimisasi
+    - mkdir -p ~/.gradle
+    - echo "org.gradle.caching=true" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.configureondemand=true" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.parallel=true" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m" >> ~/.gradle/gradle.properties
     # Clean cache dan dependencies sebelum build
     - flutter clean
     - flutter pub get
@@ -31,21 +38,32 @@ apk_build_job:
     - echo "flutter.sdk=$FLUTTER_HOME" >> local.properties
     # Pastikan gradlew executable
     - chmod +x gradlew
+    # Setup gradle wrapper properties untuk optimisasi
+    - echo "org.gradle.caching=true" >> gradle.properties
+    - echo "org.gradle.configureondemand=true" >> gradle.properties
+    - echo "org.gradle.parallel=true" >> gradle.properties
+    - echo "android.enableJetifier=true" >> gradle.properties
+    - echo "android.useAndroidX=true" >> gradle.properties
     # Build dengan lebih banyak error reporting dan retry mechanism
-    - ./gradlew clean --info
-    - ./gradlew assembleRelease --stacktrace --info --no-daemon
+    - ./gradlew clean --build-cache --info
+    - ./gradlew assembleRelease --build-cache --stacktrace --info --no-daemon
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
       - hris_frontend/hris/android/app/build/outputs/apk/release/app-release.apk
     expire_in: 1 week
   cache:
-    key: "$CI_COMMIT_REF_SLUG"
+    key: 
+      files:
+        - hris_frontend/hris/pubspec.lock
+        - hris_frontend/hris/android/build.gradle
     paths:
-      - $HOME/.pub-cache
+      - $CI_PROJECT_DIR/.gradle/caches
+      - $CI_PROJECT_DIR/.gradle/wrapper
       - hris_frontend/hris/.dart_tool
-      - hris_frontend/hris/.gradle
+      - hris_frontend/hris/.pub-cache
       - hris_frontend/hris/android/.gradle
+      - hris_frontend/hris/build
 
 release_job:
   stage: release
