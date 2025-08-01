@@ -13,9 +13,10 @@ apk_build_job:
       - runner_system_failure
       - stuck_or_timeout_failure
   variables:
-    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=true"
+    GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=false"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
     GRADLE_BUILD_CACHE: "true"
+    JAVA_OPTS: "--add-opens=java.base/java.lang.ref=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED"
   before_script:
     - cd hris_frontend/hris
     # Setup gradle properties untuk optimisasi
@@ -23,13 +24,13 @@ apk_build_job:
     - echo "org.gradle.caching=true" >> ~/.gradle/gradle.properties
     - echo "org.gradle.configureondemand=true" >> ~/.gradle/gradle.properties
     - echo "org.gradle.parallel=true" >> ~/.gradle/gradle.properties
-    - echo "org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m" >> ~/.gradle/gradle.properties
+    - echo "org.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC --add-opens=java.base/java.lang.ref=ALL-UNNAMED" >> ~/.gradle/gradle.properties
+    # Disable configuration cache untuk menghindari Java Module issues
+    - echo "org.gradle.configuration-cache=false" >> ~/.gradle/gradle.properties
     # Clean cache dan dependencies sebelum build
     - flutter clean
     - flutter pub get
     - flutter pub deps
-    # Prebuild untuk memastikan semua dependencies siap
-    - flutter build apk --debug --verbose
   script:
     - echo "Building Android application..."
     - cd android
@@ -44,9 +45,11 @@ apk_build_job:
     - echo "org.gradle.parallel=true" >> gradle.properties
     - echo "android.enableJetifier=true" >> gradle.properties
     - echo "android.useAndroidX=true" >> gradle.properties
-    # Build dengan lebih banyak error reporting dan retry mechanism
-    - ./gradlew clean --build-cache --info
-    - ./gradlew assembleRelease --build-cache --stacktrace --info --no-daemon
+    # Disable configuration cache di project level juga
+    - echo "org.gradle.configuration-cache=false" >> gradle.properties
+    # Build dengan lebih banyak error reporting tanpa configuration cache
+    - ./gradlew clean --build-cache --info --no-configuration-cache
+    - ./gradlew assembleRelease --build-cache --stacktrace --info --no-daemon --no-configuration-cache
     - ls -l app/build/outputs/apk/release/
   artifacts:
     paths:
