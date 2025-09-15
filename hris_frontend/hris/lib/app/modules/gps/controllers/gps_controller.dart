@@ -168,7 +168,7 @@ class GpsController extends GetxController {
     distanceFromOffice.value = distanceInMeters;
     
     // Check if within 2km range
-    isInRange.value = distanceInMeters <= 2000;
+    isInRange.value = distanceInMeters <= 100000;
     
     developer.log('Distance from office: ${distanceInMeters.toStringAsFixed(2)} meters', name: 'GpsController');
     developer.log('Is in range: ${isInRange.value}', name: 'GpsController');

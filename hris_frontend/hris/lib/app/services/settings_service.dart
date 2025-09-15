@@ -9,8 +9,8 @@ class SettingsService extends GetxService {
   static const String _useHttpsKey = 'use_https';
 
   // Default values
-  static const String _defaultHost = 'localhost';
-  static const int _defaultPort = 8070;
+  static const String _defaultHost = 'wibicon.com';
+  static const int _defaultPort = 80;
   static const bool _defaultUseHttps = false;
 
   final RxString _currentHost = _defaultHost.obs;
@@ -154,22 +154,10 @@ class SettingsService extends GetxService {
       useHttps: false,
     ),
     ServerConfig(
-      name: 'Local Network IP',
-      host: '192.168.1.100', // User can change this
-      port: 8070,
-      useHttps: false,
-    ),
-    ServerConfig(
-      name: 'Ngrok HTTP',
-      host: 'abc123.ngrok-free.app', // User needs to replace abc123
+      name: 'Wibicon',
+      host: 'wibicon.com ', // User can change this
       port: 80,
       useHttps: false,
-    ),
-    ServerConfig(
-      name: 'Ngrok HTTPS',
-      host: 'abc123.ngrok-free.app', // User needs to replace abc123
-      port: 443,
-      useHttps: true,
     ),
   ];
 

@@ -392,7 +392,7 @@ class AttendanceController(http.Controller):
                 office_lat_f = float(office_lat)
                 office_lon_f = float(office_lon)
                 distance = geodesic((user_lat_f, user_lon_f), (office_lat_f, office_lon_f)).meters
-                within_radius = self._is_within_radius(latitude, longitude, office_lat, office_lon, 2000)
+                within_radius = self._is_within_radius(latitude, longitude, office_lat, office_lon, 100000)
                 
                 _logger.info(f"[TOGGLE] Distance: {distance} meter, Within radius: {within_radius}")
                 
@@ -532,7 +532,7 @@ class AttendanceController(http.Controller):
                 pass
             return self._error_response(f"Error during check-in/out: {str(e)}", 500)
 
-    def _is_within_radius(self, user_lat, user_lon, office_lat, office_lon, radius_m=2000):
+    def _is_within_radius(self, user_lat, user_lon, office_lat, office_lon, radius_m=10000):
         try:
             user_loc = (float(user_lat), float(user_lon))
             office_loc = (float(office_lat), float(office_lon))
@@ -600,7 +600,7 @@ class AttendanceController(http.Controller):
                 office_lat_f = float(office_lat)
                 office_lon_f = float(office_lon)
                 distance = geodesic((user_lat_f, user_lon_f), (office_lat_f, office_lon_f)).meters
-                within_radius = self._is_within_radius(latitude, longitude, office_lat, office_lon, 2000)
+                within_radius = self._is_within_radius(latitude, longitude, office_lat, office_lon, 100000)
                 
                 _logger.info(f"[CHECKIN] DISTANCE: {distance} meter, RADIUS: 2000 meter, WITHIN_RADIUS: {within_radius}")
                 

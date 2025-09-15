@@ -26,12 +26,12 @@ class AppConfig {
 
   // Debugging URLs
   static Map<String, String> get debugUrls => {
-    'Web (localhost)': 'http://localhost:8070',
-    'Android (emulator)': 'http://10.0.2.2:8070',
+    'Web (localhost)': 'wibicon.com',
+    'Android (emulator)': 'wibicon.com',
     'Android (device)':
-        'http://192.168.1.100:8070', // Ganti dengan IP komputer Anda
-    'iOS (simulator)': 'http://localhost:8070',
-    'Production': 'https://your-production-domain.com',
+        'wibicon.com', // Ganti dengan IP komputer Anda
+    'iOS (simulator)': 'wibicon.com',
+    'Production': 'wibicon.com',
   };
 
   // Development helpers
